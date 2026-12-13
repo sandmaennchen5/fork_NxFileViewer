@@ -1,4 +1,4 @@
-"""Count real viewer release ZIP downloads (GitHub + Forgejo)."""
+"""Count real viewer release downloads (GitHub + Forgejo)."""
 import json
 import os
 import re
@@ -9,17 +9,22 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-VIEWER_ZIP = re.compile(
+VIEWER_ASSET = re.compile(
     r"^(NxFileViewerFork|NxFileViewer)_v(\d+)\.(\d+)\.(\d+)"
-    r"(?:-[0-9a-z]+(?:[.-][0-9a-z]+)*)?(?:(?:_self-contained)?_(?:x64|x86|arm64)|_(?:win|linux|osx)-(?:x64|x86|arm64)-(?:with|without)-net(?:-appimage|-dmg)?)\.zip$",
+    r"(?:-[0-9a-z]+(?:[.-][0-9a-z]+)*)?_"
+    r"(?:(?:self-contained_)?(?:x64|x86|arm64)\.zip"
+    r"|win-(?:x64|x86|arm64)-(?:with|without)-net\.zip"
+    r"|linux-(?:x64|arm64|arm)-(?:with|without)-net(?:\.zip|\.appimage(?:\.zip)?|-appimage\.zip)"
+    r"|osx-(?:x64|arm64)-(?:with|without)-net(?:\.zip|\.app\.zip|\.dmg(?:\.zip)?|-dmg\.zip))$",
     re.IGNORECASE,
 )
 TIMEOUT = 20
 MAX_PAGES = 10000
+GITHUB_MIRROR_DOWNLOADS_PER_ASSET = 2
 
 
-def is_viewer_zip(name):
-    match = VIEWER_ZIP.fullmatch(name) if isinstance(name, str) else None
+def is_viewer_asset(name):
+    match = VIEWER_ASSET.fullmatch(name) if isinstance(name, str) else None
     if not match:
         return False
     # Since 4.1.0, the old product name denotes the transition updater.
@@ -67,19 +72,20 @@ def pages(url, headers, size_parameter="per_page"):
     raise ValueError(f"API pagination exceeded {MAX_PAGES} pages: {url}")
 
 
-def asset_count(assets):
+def asset_count(assets, mirror_downloads_per_asset=0):
     total = 0
     for asset in assets:
-        if is_viewer_zip(asset.get("name")):
+        if is_viewer_asset(asset.get("name")):
             count = asset.get("download_count")
             if type(count) is not int or count < 0:
                 raise ValueError("A viewer asset has no valid download_count")
-            total += count
+            total += max(0, count - mirror_downloads_per_asset)
     return total
 
 
 def count_source(base, provider, headers):
     total = 0
+    mirror_downloads = GITHUB_MIRROR_DOWNLOADS_PER_ASSET if provider == "github" else 0
     for release in pages(base + "/releases", headers, "limit" if provider == "forgejo" else "per_page"):
         if release.get("draft"):
             continue
@@ -89,7 +95,7 @@ def count_source(base, provider, headers):
         else:
             # Forgejo's attachment endpoint returns the entire list, without page/limit.
             assets = require_items(get_json(assets_url, headers), assets_url)
-        total += asset_count(assets)
+        total += asset_count(assets, mirror_downloads)
     return total
 
 
@@ -119,7 +125,7 @@ def generate(output):
     temporary = output.with_name(output.name + ".tmp")
     temporary.write_text(json.dumps(badge, ensure_ascii=False) + "\n", encoding="utf-8")
     temporary.replace(output)
-    print(f"Viewer downloads: GitHub={github}, Forgejo={forgejo}, total={github + forgejo}.")
+    print(f"Viewer downloads: GitHub after mirror adjustment={github}, Forgejo={forgejo}, total={github + forgejo}.")
     print("GitLab release links expose no download counter and are not counted.")
 
 

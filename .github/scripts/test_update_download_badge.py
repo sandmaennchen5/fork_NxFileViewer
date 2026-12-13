@@ -19,7 +19,7 @@ class DownloadBadgeTests(unittest.TestCase):
             for runtime in ("", "_self-contained"):
                 for arch in ("x64", "x86", "arm64"):
                     with self.subTest(prefix=prefix, runtime=runtime, arch=arch):
-                        self.assertTrue(badge.is_viewer_zip(f"{prefix}{runtime}_{arch}.zip"))
+                        self.assertTrue(badge.is_viewer_asset(f"{prefix}{runtime}_{arch}.zip"))
         for name in (
             "NxFileViewer_v4.1.0_x64.zip",
             "NxFileViewer_v4.1.0-beta1_self-contained_x86.zip",
@@ -30,7 +30,28 @@ class DownloadBadgeTests(unittest.TestCase):
             "NxFileViewerFork_v4.2.0_x64.zip.extra", None,
         ):
             with self.subTest(name=name):
-                self.assertFalse(badge.is_viewer_zip(name))
+                self.assertFalse(badge.is_viewer_asset(name))
+
+    def test_native_viewer_assets_match_release_names(self):
+        for suffix in (
+            "linux-x64-with-net.AppImage.zip", "linux-arm64-with-net.AppImage",
+            "linux-arm-without-net.zip", "osx-x64-with-net.app.zip",
+            "osx-arm64-with-net.dmg", "win-x64-with-net.zip",
+        ):
+            with self.subTest(suffix=suffix):
+                self.assertTrue(badge.is_viewer_asset("NxFileViewerFork_v4.2.1-beta4_" + suffix))
+        for suffix in ("win-x64-with-net.dmg", "linux-x64-with-net.app.zip", "osx-arm64-with-net.AppImage"):
+            with self.subTest(suffix=suffix):
+                self.assertFalse(badge.is_viewer_asset("NxFileViewerFork_v4.2.1-beta4_" + suffix))
+
+    def test_github_mirror_adjustment_is_capped_per_file(self):
+        assets = [
+            asset("NxFileViewerFork_v4.2.1-beta4_win-x64-with-net.zip", 0),
+            asset("NxFileViewerFork_v4.2.1-beta4_linux-x64-with-net.AppImage.zip", 1),
+            asset("NxFileViewerFork_v4.2.1-beta4_osx-arm64-with-net.dmg", 7),
+        ]
+        self.assertEqual(5, badge.asset_count(assets, badge.GITHUB_MIRROR_DOWNLOADS_PER_ASSET))
+        self.assertEqual(8, badge.asset_count(assets))
 
     def test_bad_download_counts_are_not_silently_zero(self):
         for count in (None, -1, "10", True):
@@ -63,7 +84,7 @@ class DownloadBadgeTests(unittest.TestCase):
             [],
         ]
         with patch.object(badge, "get_json", side_effect=replies):
-            self.assertEqual(10, badge.count_source("https://example.test/repo", "github", {}))
+            self.assertEqual(6, badge.count_source("https://example.test/repo", "github", {}))
 
     def test_forgejo_assets_endpoint_is_not_repeated_with_unsupported_page_parameter(self):
         replies = [[{"id": 10}], [asset("NxFileViewerFork_v4.2.0_x64.zip", 6)], []]

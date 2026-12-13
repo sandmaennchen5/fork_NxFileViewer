@@ -1,26 +1,43 @@
 # Download badge
 
-The badge data is stored in [downloads.json](downloads.json).
-[The workflow](workflows/update-download-badge.yml) refreshes it every six hours
-or on manual dispatch. Its filter is defined in
-[update_download_badge.py](scripts/update_download_badge.py).
+[The workflow](workflows/update-download-badge.yml) generates fresh Shields JSON every six
+hours or on manual dispatch. It publishes the file to the webspace over FTPS without
+writing to the repository. The README badge reads its data via Shields from `https://nxfile.sandmaennchen5.de/downloads.json`.
+
+## All-inkl webspace setup
+
+Configure these Actions repository secrets in NxFileViewer, using the same names
+as the HBStore workflow:
+
+| Secret | Value |
+| --- | --- |
+| `FTPS_HOST` | All-inkl FTP hostname from KAS, without a protocol or port |
+| `FTPS_USER` | FTP username |
+| `FTPS_PASSWORD` | FTP account password |
+| `FTPS_SERVER_DIR` | FTP path for the document root of `nxfile.sandmaennchen5.de`, relative to the FTP account root or absolute within its FTP view |
+
+Use the NxFileViewer directory for `FTPS_SERVER_DIR`. The workflow uses explicit
+FTPS on port 21, verifies the server certificate, uploads to a temporary file,
+renames it to `downloads.json`, and compares the public HTTPS response with the
+generated file. Run **Update Download Badge** manually to verify the configuration and publish the badge.
 
 ## Counted downloads
 
-All published releases, including betas, are included for x64/x86/ARM64, with and without
-the runtime:
+The [asset filter](scripts/update_download_badge.py) includes published releases and betas
+from GitHub and Forgejo, with and without bundled .NET:
 
-- `NxFileViewerFork_v<Version>[_self-contained]_<x64|x86|arm64>.zip`
-- Legacy `NxFileViewer_v<Version>...zip` files only for versions before 4.1.0.
+- Versioned Windows viewer ZIPs for x64, x86 and ARM64.
+- Versioned Linux viewer ZIPs and AppImage packages, including `.AppImage.zip`.
+- Versioned macOS viewer ZIPs, `.app.zip` bundles and DMGs.
+- Legacy `NxFileViewer` viewer ZIPs for versions before 4.1.0.
 
 Transition updaters from 4.1.0 onward, LogViewer, Explorer packages, firmware hashes,
-manifests, source archives and Actions artifacts are excluded. Other or unversioned
-filenames are not inferred.
+manifests, source archives and Actions artifacts are excluded. GitLab is excluded
+because its release links API does not expose a download counter.
 
-GitHub and Forgejo expose `download_count`. GitLab release links do not expose an
-equivalent counter; the previously used `direct_asset_download_count` field does
-not exist there. GitLab is therefore explicitly excluded. See the
-[GitLab release links API](https://docs.gitlab.com/api/releases/links/).
+Each counted GitHub asset has two downloads subtracted to account for the
+GitLab and Forgejo syncs. The adjusted count is floored at zero per asset.
+Forgejo asset counters are added in full.
 
 ## Pagination and failures
 

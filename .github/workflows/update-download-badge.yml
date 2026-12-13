@@ -12,7 +12,7 @@ on:
       - .github/scripts/test_update_download_badge.py
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: download-badge
@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: master
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -44,16 +45,49 @@ jobs:
           FORGEJO_URL: "https://git.sandmaennchen5.de/"
           FORGEJO_OWNER: "sandmaennchen5"
           FORGEJO_REPO: "fork_NxFileViewer"
-        run: python -B .github/scripts/update_download_badge.py
+        run: python -B .github/scripts/update_download_badge.py "${RUNNER_TEMP}/downloads.json"
 
-      - name: Commit badge
+      - name: Install lftp
+        timeout-minutes: 5
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add .github/downloads.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update viewer download badge"
-            # Retain unrelated pushes made while counting; never force-push.
-            git pull --rebase origin master
-            git push origin HEAD:master
+          if ! command -v lftp >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 update
+            sudo apt-get -o Acquire::Retries=2 install -y --no-install-recommends lftp
           fi
+
+      - name: Upload badge to All-inkl via FTPS
+        env:
+          FTPS_HOST: ${{ secrets.FTPS_HOST }}
+          FTPS_USER: ${{ secrets.FTPS_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTPS_PASSWORD }}
+          FTPS_SERVER_DIR: ${{ secrets.FTPS_SERVER_DIR }}
+        run: |
+          : "${FTPS_HOST:?Set FTPS_HOST}"
+          : "${FTPS_USER:?Set FTPS_USER}"
+          : "${LFTP_PASSWORD:?Set FTPS_PASSWORD}"
+          : "${FTPS_SERVER_DIR:?Set FTPS_SERVER_DIR}"
+          [[ "$FTPS_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ "$FTPS_USER" =~ ^[A-Za-z0-9_][A-Za-z0-9_.@-]*$ ]]
+          [[ "$FTPS_SERVER_DIR" =~ ^[A-Za-z0-9_./-]+$ ]]
+          temporary=".downloads-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tmp"
+          lftp <<EOF
+          set cmd:fail-exit yes
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ftp:passive-mode true
+          set ssl:verify-certificate yes
+          set net:max-retries 3
+          set net:timeout 30
+          open --env-password -u "$FTPS_USER" "ftp://$FTPS_HOST:21"
+          cd "$FTPS_SERVER_DIR"
+          put "${RUNNER_TEMP}/downloads.json" -o "$temporary"
+          mv "$temporary" downloads.json
+          bye
+          EOF
+
+      - name: Verify published badge
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            "https://nxfile.sandmaennchen5.de/downloads.json?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --output "$RUNNER_TEMP/published-downloads.json"
+          cmp "$RUNNER_TEMP/downloads.json" "$RUNNER_TEMP/published-downloads.json"
