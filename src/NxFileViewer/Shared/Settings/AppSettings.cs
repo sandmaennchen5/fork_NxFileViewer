@@ -168,6 +168,11 @@ public class AppSettings : NotifyPropertyChangedBase, IAppSettings
     public bool NandPluginActive => NandActive && (_nandPluginActive ?? EnableNandPlugin);
     [JsonIgnore]
     public bool NandActive => _nandActive ?? EnableNand;
+    public bool EnableNszComponent { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableNszComponent");
+    public bool EnableRustComponent { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableRustComponent");
+    public bool EnableDesktopComponent { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableDesktopComponent");
+    public bool EnableKronosComponent { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableKronosComponent");
+    public bool EnableNxPressComponent { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableNxPressComponent");
     public bool EnableStandardNsp { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableStandardNsp");
     public bool EnableNup { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableNup");
     [JsonIgnore]

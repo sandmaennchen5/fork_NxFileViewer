@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -14,9 +13,6 @@ namespace NxFileViewer.Avalonia;
 
 public partial class MainWindow
 {
-    private static string StandardNspText(string german, string english) =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? german : english;
-
     private async void CheckStandardNspClicked(object? sender, RoutedEventArgs e) => await RunStandardNsp(false);
 
     private async void RebuildStandardNspClicked(object? sender, RoutedEventArgs e) => await RunStandardNsp(true);
@@ -26,7 +22,7 @@ public partial class MainWindow
         if (!_preferences.SharedSettings.EnableStandardNsp || _openedPath is not { } path || _overviewPackage?.Type != "NSP" || _workspaceJobs.Count > 0) return;
         if (_keysPath is not { } keys)
         {
-            StatusText.Text = StandardNspText("StandardNSP benötigt prod.keys.", "StandardNSP requires prod.keys.");
+            StatusText.Text = _text.StandardNsp_KeysRequired;
             return;
         }
 
@@ -45,7 +41,7 @@ public partial class MainWindow
                 if (output == null) return;
             }
 
-            StatusText.Text = StandardNspText("StandardNSP wird geprüft…", "Checking StandardNSP…");
+            StatusText.Text = _text.StandardNsp_Checking;
             FileStatusProgress.IsIndeterminate = FileStatusProgress.IsVisible = true;
             var progress = new Progress<string>(name =>
             {
@@ -56,11 +52,11 @@ public partial class MainWindow
             if (_closed || version != _openVersion) return;
 
             var summary = result.Differences.Count == 0
-                ? StandardNspText("StandardNSP-konform", "StandardNSP compliant")
-                : StandardNspText("StandardNSP-Abweichungen (normalisierbar)", "StandardNSP differences (can be normalized)");
+                ? _text.StandardNsp_Compliant
+                : _text.StandardNsp_Differences;
             StatusText.Text = result.OutputHash == null
                 ? (result.Differences.Count == 0 ? summary : $"{summary} · {result.Differences[0]}")
-                : $"{StandardNspText("StandardNSP gespeichert", "StandardNSP saved")} · SHA-256 {result.OutputHash}";
+                : $"{_text.StandardNsp_Saved} · SHA-256 {result.OutputHash}";
             LogFileSection(_openedDisplayPath ?? path, new[] { ("INFO", summary) }
                 .Concat(result.Differences.Select(message => ("WARN", message)))
                 .Concat(result.OutputHash == null ? [] : new[] { ("INFO", $"{output} · SHA-256 {result.OutputHash}") }));
@@ -73,8 +69,8 @@ public partial class MainWindow
         {
             if (_closed || version != _openVersion) return;
             var summary = error is MissingKeyException
-                ? StandardNspText("StandardNSP unvollständig geprüft", "StandardNSP check incomplete")
-                : StandardNspText("StandardNSP-Prüfung fehlgeschlagen", "StandardNSP check failed");
+                ? _text.StandardNsp_CheckIncomplete
+                : _text.StandardNsp_CheckFailed;
             StatusText.Text = $"{summary} · {error.Message}";
             LogFileSection(_openedDisplayPath ?? path, [("ERROR", StatusText.Text)]);
         }
@@ -95,14 +91,13 @@ public partial class MainWindow
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = StandardNspText("StandardNSP speichern", "Save StandardNSP"),
+            Title = _text.StandardNsp_Save,
             SuggestedFileName = Path.GetFileNameWithoutExtension(path) + ".standard.nsp",
             DefaultExtension = "nsp",
             FileTypeChoices = [new FilePickerFileType("NSP") { Patterns = ["*.nsp"] }]
         });
         var output = file?.TryGetLocalPath();
-        if (output != null && File.Exists(output)) throw new IOException(StandardNspText(
-            "Für den Neuaufbau einen freien Dateinamen wählen.", "Choose an unused filename for the rebuilt NSP."));
+        if (output != null && File.Exists(output)) throw new IOException(_text.StandardNsp_UnusedOutputName);
         return output;
     }
 
@@ -112,8 +107,8 @@ public partial class MainWindow
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = signedTicket
-                ? StandardNspText("Referenz-NSP mit signiertem Update-Ticket auswählen", "Select reference NSP with signed update ticket")
-                : StandardNspText("StandardNSP oder Common-Zertifikat auswählen", "Select a StandardNSP or common certificate"),
+                ? _text.StandardNsp_SelectSignedTicket
+                : _text.StandardNsp_SelectCertificate,
             FileTypeFilter = signedTicket ? [new FilePickerFileType("NSP") { Patterns = ["*.nsp"] }]
                 : [new FilePickerFileType("NSP / CERT") { Patterns = ["*.nsp", "*.cert"] }]
         });
@@ -127,7 +122,7 @@ public partial class MainWindow
         if (!_preferences.SharedSettings.EnableStandardNsp || _workspaceJobs.Count > 0 || _batchCancellation != null || _mtpCancellation != null) return;
         if (_keysPath is not { } keys)
         {
-            StatusText.Text = StandardNspText("StandardNSP benötigt prod.keys.", "StandardNSP requires prod.keys.");
+            StatusText.Text = _text.StandardNsp_KeysRequired;
             return;
         }
 
@@ -155,11 +150,11 @@ public partial class MainWindow
                         selectReference: signed => PickStandardNspReference(signed, cancellation)));
                     if (_closed) return;
                     summary = result.Differences.Count == 0
-                        ? StandardNspText("Konform", "Compliant")
-                        : StandardNspText("Normalisierbare Abweichungen", "Normalizable differences");
+                        ? _text.StandardNsp_BatchCompliant
+                        : _text.StandardNsp_BatchDifferences;
                     StatusText.Text = result.OutputHash == null
                         ? $"{row.FileName} · StandardNSP · {summary}"
-                        : $"{StandardNspText("StandardNSP gespeichert", "StandardNSP saved")} · SHA-256 {result.OutputHash}";
+                        : $"{_text.StandardNsp_Saved} · SHA-256 {result.OutputHash}";
                     LogFileSection(row.DisplayPath, new[] { ("INFO", StatusText.Text) }
                         .Concat(result.Differences.Select(message => ("WARN", message)))
                         .Concat(output == null ? [] : new[] { ("INFO", output) }));
@@ -168,8 +163,8 @@ public partial class MainWindow
                 {
                     if (_closed) return;
                     summary = error is MissingKeyException
-                        ? StandardNspText("Unvollständig geprüft", "Check incomplete")
-                        : StandardNspText("Prüfung fehlgeschlagen", "Check failed");
+                        ? _text.StandardNsp_BatchCheckIncomplete
+                        : _text.StandardNsp_BatchCheckFailed;
                     StatusText.Text = $"StandardNSP · {row.FileName} · {error.Message}";
                     LogFileSection(row.DisplayPath, [("ERROR", StatusText.Text)]);
                     if (rebuild)

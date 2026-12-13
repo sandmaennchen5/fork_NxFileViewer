@@ -178,7 +178,6 @@ jobs:
         with:
           name: release-avalonia-${{ matrix.platform }}-native
           path: |
-            Publish-Native/*.AppImage
             Publish-Native/*.AppImage.zip
             Publish-Native/*.app.zip
             Publish-Native/*.dmg
@@ -275,7 +274,7 @@ jobs:
                       foreach ($variant in $package.variants) {
                           $name = "NxFileViewerFork_v$($env:RELEASE_VERSION)_$rid-$variant"
                           switch ($package.format) {
-                              AppImage { "$name.AppImage"; "$name.AppImage.zip" }
+                              AppImage { "$name.AppImage.zip" }
                               App { "$name.app.zip" }
                               Dmg { "$name.dmg" }
                           }
@@ -343,7 +342,7 @@ jobs:
           }
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           ./.github/scripts/Add-ReleaseAssetGuide.ps1 -Version $env:RELEASE_VERSION -PackageDirectory Publish-Release -NotesPath $notes
-          $packages = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object { ($_.Extension -in @('.zip','.AppImage','.dmg')) -and $_.Name -cnotin $existingPackageNames } | ForEach-Object FullName)
+          $packages = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object { ($_.Extension -in @('.zip','.dmg')) -and $_.Name -cnotin $existingPackageNames } | ForEach-Object FullName)
           $metadata = @(Get-Item -LiteralPath 'Publish-Release/nxfileviewer-update.json','Publish-Release/nxfileviewer-packages.json' | ForEach-Object FullName)
           if (!$existing) {
               gh release create $env:RELEASE_TAG --verify-tag --draft --notes-file $notes --title "$env:RELEASE_DISPLAY_NAME $env:RELEASE_VERSION" "--prerelease=$env:RELEASE_PRERELEASE" @packages @metadata

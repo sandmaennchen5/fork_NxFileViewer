@@ -620,7 +620,7 @@
                   <TextBox x:Name="RenameInputPath" TextChanged="RenameInputChanged" />
                   <Button Grid.Column="1" Content="…" Click="ChooseRenameFolder" />
                 </Grid>
-                <TextBlock Classes="overview-label" Text="Zielordner (leer = bisheriger Ordner)" />
+                <TextBlock Classes="overview-label" Text="{Binding RenamingTool_TargetDirectory}" />
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBox x:Name="RenameOutputPath" TextChanged="RenamePreviewInputChanged" />
                   <Button Grid.Column="1" Content="…" Click="ChooseRenameDestination" />
@@ -638,10 +638,10 @@
           </StackPanel>
           <DataGrid x:Name="RenameBatchRows" Grid.Row="1" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="All" CanUserResizeColumns="True">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Alter Name" Binding="{Binding Source}" SortMemberPath="Source" Width="2*" />
-              <DataGridTextColumn Header="Neuer Name" Binding="{Binding Destination}" SortMemberPath="Destination" Width="2*" />
-              <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
-              <DataGridTextColumn Header="Fehler" Binding="{Binding Error}" Width="220" />
+              <DataGridTextColumn Binding="{Binding Source}" SortMemberPath="Source" Width="2*" />
+              <DataGridTextColumn Binding="{Binding Destination}" SortMemberPath="Destination" Width="2*" />
+              <DataGridTextColumn Binding="{Binding Status}" Width="120" />
+              <DataGridTextColumn Binding="{Binding Error}" Width="220" />
             </DataGrid.Columns>
           </DataGrid>
           <TextBlock x:Name="RenameBatchStatus" Grid.Row="3" TextWrapping="Wrap" />
@@ -714,12 +714,12 @@
                 <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" ResizeDirection="Columns" />
                 <DataGrid SelectionChanged="NandSelectionChanged" x:Name="NandFiles" Grid.Column="2" IsReadOnly="True" AutoGenerateColumns="False" DoubleTapped="OpenNandFolder">
                   <DataGrid.Columns>
-                    <DataGridTextColumn Header="Datei" Binding="{Binding Name}" Width="2*" />
-                    <DataGridTextColumn Header="Titel" Binding="{Binding Title}" Width="2*" />
-                    <DataGridTextColumn Header="Titel-ID" Binding="{Binding TitleId}" Width="145" />
-                    <DataGridTextColumn Header="Benutzer-ID" Binding="{Binding UserId}" Width="210" />
-                    <DataGridTextColumn Header="Typ" Binding="{Binding Type}" Width="120" />
-                    <DataGridTextColumn Header="Dateigröße" Binding="{Binding Size}" Width="120" />
+                    <DataGridTextColumn Binding="{Binding Name}" Width="2*" />
+                    <DataGridTextColumn Binding="{Binding Title}" Width="2*" />
+                    <DataGridTextColumn Binding="{Binding TitleId}" Width="145" />
+                    <DataGridTextColumn Binding="{Binding UserId}" Width="210" />
+                    <DataGridTextColumn Binding="{Binding Type}" Width="120" />
+                    <DataGridTextColumn Binding="{Binding Size}" Width="120" />
                   </DataGrid.Columns>
                 </DataGrid>
                 </Grid>
@@ -954,7 +954,7 @@
                         <TextBlock x:Name="ApplicationUpdateMessage" TextWrapping="Wrap" IsVisible="False" />
                         <TextBlock x:Name="DockerUpdateHint" TextWrapping="Wrap" IsVisible="False" Text="{Binding Update_DockerImageHint}" />
                         <WrapPanel x:Name="ApplicationUpdateActions">
-                          <Button x:Name="ApplicationInstallUpdate" Content="{Binding Update_Install}" IsVisible="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
+                          <Button x:Name="ApplicationInstallUpdate" Content="{Binding Update_Show}" IsVisible="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
                           <Button x:Name="ApplicationSwitchToX64" Content="{Binding Update_SwitchToX64}" IsVisible="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
                           <Button x:Name="MigrateDataButton" IsVisible="False" Click="MigrateData" Margin="0,0,8,0" />
                           <Button x:Name="ApplicationRollback" Content="{Binding Nsz_Rollback}" IsEnabled="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
@@ -973,7 +973,7 @@
                         <TextBlock x:Name="UpdateExplorerSummary" IsVisible="False" />
                       </StackPanel>
                     </Border>
-                    <TextBlock Text="PLUGINS" FontWeight="Bold" Margin="4,8,4,0" />
+                    <TextBlock x:Name="ManagedPluginHeading" Text="{Binding Workspace_Plugins}" FontWeight="Bold" Margin="4,8,4,0" />
                     <Border Classes="overview-group" Padding="0">
                       <StackPanel x:Name="ManagedPluginRows" />
                     </Border>
@@ -1027,7 +1027,7 @@
                           </StackPanel>
                         </Border>
                         <Border Classes="overview-group">
-                          <StackPanel Spacing="8">
+                          <StackPanel Spacing="8" IsEnabled="{Binding IsChecked, ElementName=NxPressPluginEnabledSetting}">
                             <TextBlock Text="NXPress" FontWeight="Bold" />
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                               <TextBox x:Name="NxPressPath" TextChanged="EnginePathChanged" />
@@ -1037,7 +1037,7 @@
                           </StackPanel>
                         </Border>
                         <Border Classes="overview-group">
-                          <StackPanel Spacing="8">
+                          <StackPanel Spacing="8" IsEnabled="{Binding IsChecked, ElementName=NszPluginEnabledSetting}">
                             <TextBlock Text="NSZ" FontWeight="Bold" />
                             <TextBlock Text="NSZ CLI" />
                             <TextBox x:Name="NszCliPath" TextChanged="EnginePathChanged" />
@@ -1053,12 +1053,12 @@
                           <StackPanel Spacing="8">
                             <TextBlock Text="nscb_rust / NSCB Desktop" FontWeight="Bold" />
                             <TextBlock Text="nscb_rust (Backend)" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsEnabled="{Binding IsChecked, ElementName=RustPluginEnabledSetting}">
                               <TextBox x:Name="RustBackendPath" TextChanged="EnginePathChanged" />
                               <Button Grid.Column="1" Content="…" Tag="Backend" Click="BrowsePlugin" />
                             </Grid>
                             <TextBlock Text="NSCB Desktop" />
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" IsEnabled="{Binding IsEffectivelyEnabled, ElementName=RustDirectSetting}">
                               <TextBox x:Name="RustDesktopPath" />
                               <Button Grid.Column="1" Content="…" Tag="Rust" Click="BrowsePlugin" />
                               <Button Grid.Column="2" Content="{Binding MenuItem_Open}" Tag="Rust" Click="LaunchPlugin" />
@@ -1068,7 +1068,7 @@
                       </StackPanel>
                     </ScrollViewer>
                   </TabItem>
-                  <TabItem x:Name="PackagePluginSettingsTab" Header="Zusammenführen / Inhalte aufteilen / Umwandeln (experimentell)">
+                  <TabItem x:Name="PackagePluginSettingsTab" Header="{Binding Package_Title}">
                     <ScrollViewer>
                       <StackPanel Margin="16" Spacing="8">
                         <Border Classes="overview-group">
@@ -1096,7 +1096,7 @@
                           </StackPanel>
                         </Border>
                         <Border Classes="overview-group">
-                          <StackPanel Spacing="8">
+                          <StackPanel Spacing="8" IsEnabled="{Binding IsChecked, ElementName=NxPressPluginEnabledSetting}">
                             <TextBlock Text="NXPress" FontWeight="Bold" />
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                               <TextBox Text="{Binding Text, ElementName=NxPressPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding PlaceholderText, ElementName=NxPressPath}" />
@@ -1106,7 +1106,7 @@
                           </StackPanel>
                         </Border>
                         <Border Classes="overview-group">
-                          <StackPanel Spacing="8">
+                          <StackPanel Spacing="8" IsEnabled="{Binding IsChecked, ElementName=KronosPluginEnabledSetting}">
                             <TextBlock Text="Kronos / NSC_BUILDER" FontWeight="Bold" />
                             <TextBlock Text="Kronos GUI" />
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
@@ -1120,12 +1120,12 @@
                           <StackPanel Spacing="8">
                             <TextBlock Text="nscb_rust / NSCB Desktop" FontWeight="Bold" />
                             <TextBlock Text="nscb_rust (Backend)" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsEnabled="{Binding IsChecked, ElementName=RustPluginEnabledSetting}">
                               <TextBox Text="{Binding Text, ElementName=RustBackendPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding PlaceholderText, ElementName=RustBackendPath}" />
                               <Button Grid.Column="1" Content="…" Tag="Backend" Click="BrowsePlugin" />
                             </Grid>
                             <TextBlock Text="NSCB Desktop" />
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" IsEnabled="{Binding IsEffectivelyEnabled, ElementName=RustDirectSetting}">
                               <TextBox Text="{Binding Text, ElementName=RustDesktopPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{Binding PlaceholderText, ElementName=RustDesktopPath}" />
                               <Button Grid.Column="1" Content="…" Tag="Rust" Click="BrowsePlugin" />
                               <Button Grid.Column="2" Content="{Binding MenuItem_Open}" Tag="Rust" Click="LaunchPlugin" />
@@ -1161,30 +1161,39 @@
                 <TextBlock x:Name="PluginStatus" Grid.Row="1" TextWrapping="Wrap" />
               </Grid>
             </TabItem>
-            <TabItem Header="{Binding Features_Title}">
+            <TabItem x:Name="FeaturesSettingsTab" Header="{Binding Features_Title}">
               <ScrollViewer>
                 <StackPanel Margin="16" Spacing="12">
                   <Border Classes="overview-group">
                     <StackPanel Spacing="12">
-                      <TextBlock Text="{Binding Features_Title}" FontWeight="Bold" />
+                      <TextBlock Text="{Binding Features_FunctionsHeading}" FontWeight="Bold" />
                       <CheckBox x:Name="NszActiveSetting" Content="{Binding Features_NszPlugin}" />
                       <CheckBox x:Name="StandardNspActiveSetting" Content="{Binding Features_StandardNsp}" />
                       <CheckBox x:Name="NupActiveSetting" Content="{Binding Features_Nup}" />
                       <CheckBox x:Name="NandActiveSetting" Content="{Binding Features_Nand}" />
-                      <CheckBox x:Name="NandPluginActiveSetting" IsEnabled="{Binding IsChecked, ElementName=NandActiveSetting}" Content="{Binding Features_NandPlugin}" />
                       <CheckBox x:Name="MtpActiveSetting" Content="{Binding Features_Mtp}" />
                       <CheckBox x:Name="FirmwareActiveSetting" Content="{Binding Features_Firmware}" />
                       <CheckBox x:Name="PackageOperationsActiveSetting" Content="{Binding Features_PackageOperations}" />
-                      <Border Classes="overview-group">
-                        <StackPanel Spacing="8">
-                          <TextBlock Text="{Binding Features_DirectStarts}" FontWeight="Bold" />
-                          <CheckBox x:Name="NszDirectSetting" Content="{Binding Features_NszGui}" />
-                          <CheckBox x:Name="NandDirectSetting" Content="{Binding Features_NandGui}" />
-                          <CheckBox x:Name="RustDirectSetting" Content="{Binding Features_RustDesktopGui}" />
-                          <CheckBox x:Name="KronosDirectSetting" Content="{Binding Features_KronosGui}" />
-                          <CheckBox x:Name="NxPressDirectSetting" />
-                        </StackPanel>
-                      </Border>
+                    </StackPanel>
+                  </Border>
+                  <Border Classes="overview-group">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="{Binding Workspace_Plugins}" FontWeight="Bold" />
+                      <StackPanel Spacing="8" IsEnabled="{Binding IsChecked, ElementName=NandActiveSetting}">
+                        <CheckBox x:Name="NandPluginActiveSetting" Content="{Binding Features_NandPlugin}" />
+                        <CheckBox x:Name="NandDirectSetting" Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=NandPluginActiveSetting}" Content="{Binding Features_NandGui}" />
+                      </StackPanel>
+                      <CheckBox x:Name="NszPluginEnabledSetting" Content="nicoboss/nsz" IsCheckedChanged="PluginEnabledSettingChanged" />
+                      <CheckBox x:Name="NszDirectSetting" Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=NszPluginEnabledSetting}" Content="{Binding Features_NszGui}" />
+                      <CheckBox x:Name="RustPluginEnabledSetting" Content="nscb_rust" IsCheckedChanged="PluginEnabledSettingChanged" />
+                      <StackPanel Margin="24,0,0,0" Spacing="8" IsEnabled="{Binding IsChecked, ElementName=RustPluginEnabledSetting}">
+                        <CheckBox x:Name="DesktopPluginEnabledSetting" Content="NSCB Desktop" IsCheckedChanged="PluginEnabledSettingChanged" />
+                        <CheckBox x:Name="RustDirectSetting" Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=DesktopPluginEnabledSetting}" Content="{Binding Features_RustDesktopGui}" />
+                      </StackPanel>
+                      <CheckBox x:Name="KronosPluginEnabledSetting" Content="Kronos / NSC_BUILDER" IsCheckedChanged="PluginEnabledSettingChanged" />
+                      <CheckBox x:Name="KronosDirectSetting" Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=KronosPluginEnabledSetting}" Content="{Binding Features_KronosGui}" />
+                      <CheckBox x:Name="NxPressPluginEnabledSetting" Content="NXPress" IsCheckedChanged="PluginEnabledSettingChanged" />
+                      <CheckBox x:Name="NxPressDirectSetting" Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=NxPressPluginEnabledSetting}" />
                     </StackPanel>
                   </Border>
                 </StackPanel>
@@ -1193,7 +1202,7 @@
           </TabControl>
           <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="4">
             <Button Content="{Binding SettingsView_Button_Reset}" Click="ResetSettings" Margin="0,0,120,0" />
-            <Button Content="{Binding SettingsView_Button_Apply}" Click="SavePreferences" />
+            <Button x:Name="ApplySettingsButton" Content="{Binding SettingsView_Button_Apply}" Click="SavePreferences" />
             <Button x:Name="CancelSettingsButton" Content="{Binding SettingsView_Button_Cancel}" Click="CancelSettings" />
           </StackPanel>
           <TextBlock x:Name="SettingsStatus" TextWrapping="Wrap" Grid.Row="1" />

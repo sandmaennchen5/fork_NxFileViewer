@@ -14,6 +14,51 @@ public sealed class AvaloniaUpdaterTest : IDisposable
     public AvaloniaUpdaterTest() => Directory.CreateDirectory(_root);
 
     [Fact]
+    public void BackupMaintenanceDoesNotCreateALockInAnEmptyLegacyDirectory()
+    {
+        var install = Directory.CreateDirectory(Path.Combine(_root, "install")).FullName;
+        var data = Directory.CreateDirectory(Path.Combine(_root, "data")).FullName;
+        var legacy = Directory.CreateDirectory(Path.Combine(install, "Updates")).FullName;
+        var lockPath = Path.Combine(legacy, "update.lock");
+
+        AvaloniaAppUpdater.RelocateCompletedStages(install, data);
+        AvaloniaAppUpdater.ArchiveCompletedProgramBackups(install, data);
+        AvaloniaAppUpdater.TrimCompletedStages(install, data);
+        Assert.Empty(Directory.GetFileSystemEntries(legacy));
+
+        if (!OperatingSystem.IsWindows()) return;
+        using (var held = new FileStream(lockPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            AvaloniaAppUpdater.CleanEmptyLegacyUpdateDirectory(install, data);
+            Assert.True(File.Exists(lockPath));
+        }
+
+        AvaloniaAppUpdater.CleanEmptyLegacyUpdateDirectory(install, data);
+        Assert.False(Directory.Exists(legacy));
+    }
+
+    [Fact]
+    public void SeparatesReleaseNotesAndPreservesChangelogAfterDownloadGuide()
+    {
+        var (changelog, notices) = AvaloniaAppUpdater.SplitReleaseNotes("""
+            <!-- nxfileviewer-release-notices -->
+            ### Migration
+            Important upgrade information.
+            <!-- /nxfileviewer-release-notices -->
+            <!-- nxfileviewer-release-asset-guide -->
+            Package instructions.
+            <!-- /nxfileviewer-release-asset-guide -->
+            ### Added
+            - Batch StandardNSP.
+            """);
+        Assert.Equal("### Added\n- Batch StandardNSP.", changelog.ReplaceLineEndings("\n"));
+        Assert.Equal("### Migration\nImportant upgrade information.", notices.ReplaceLineEndings("\n"));
+        Assert.Equal(("Changes", ""), AvaloniaAppUpdater.SplitReleaseNotes(
+            "Changes\n<!-- nxfileviewer-release-asset-guide -->\nLegacy download guide."));
+        Assert.Equal(("", ""), AvaloniaAppUpdater.SplitReleaseNotes(null));
+    }
+
+    [Fact]
     public void ReadinessForAnOlderVersionUsesATemporaryMarkerBesideTheInstallation()
     {
         var install = Directory.CreateDirectory(Path.Combine(_root, "install")).FullName;

@@ -124,6 +124,41 @@ public sealed partial class PluginVersionStorage
             yield return new(engines, Path.Combine(engines, name, "active.json"));
     }
 
+    internal string? ManagedActiveDirectory()
+    {
+        if (Read() is not { } current || (!File.Exists(current.Current) && !Directory.Exists(current.Current))) return null;
+        return IsInside(current.Current, Active) || IsLegacyManagedPath(current.Current)
+            ? InstallationDirectory(current.Current) : null;
+    }
+
+    internal string? UninstallManaged()
+    {
+        using var locked = LockCatalog();
+        var directory = ManagedActiveDirectory();
+        if (directory == null) return null;
+        if (!OldVersionCleanup.SafeTree(directory))
+            throw new IOException("The managed plugin contains a symbolic link or cannot be removed safely.");
+        var catalog = ReadCatalog();
+        catalog.Plugins.TryGetValue(Component, out var existing);
+        var retired = Path.Combine(Owner, ".removed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Owner);
+        Directory.Move(directory, retired);
+        try
+        {
+            catalog.Plugins[Component] = new("", existing?.Installation ?? new PluginInstallation(""), existing?.Backups ?? []);
+            AtomicWrite(CatalogPath, catalog);
+        }
+        catch
+        {
+            Directory.Move(retired, directory);
+            throw;
+        }
+
+        OldVersionCleanup.TryTrimBackups(RemoveLegacyPointers);
+        Directory.Delete(retired, recursive: true);
+        return directory;
+    }
+
     internal bool CanMigrateLegacyInstallation()
     {
         if (IsModern || ReadLegacyCandidate() is not { } candidate || !IsLegacyManagedPath(candidate.Paths.Current)) return false;

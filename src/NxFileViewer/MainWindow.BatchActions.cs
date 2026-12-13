@@ -247,8 +247,8 @@ public partial class MainWindow
         var standardNsps = files.Where(row => row.RawFileType == "NSP" && IsAvailableBatchSource(row.Path)).ToArray();
         if (_preferences.SharedSettings.EnableStandardNsp && standardNsps.Length > 0)
         {
-            Add(StandardNspText("StandardNSP prüfen", "Check StandardNSP"), () => RunBatchStandardNsp(standardNsps, false));
-            Add(StandardNspText("Als StandardNSP neu bauen…", "Rebuild as StandardNSP…"), () => RunBatchStandardNsp(standardNsps, true));
+            Add(_text.StandardNsp_Check, () => RunBatchStandardNsp(standardNsps, false));
+            Add(_text.StandardNsp_Rebuild, () => RunBatchStandardNsp(standardNsps, true));
         }
 
         var renameable = _batchRows.Where(row => paths.Contains(row.Path) && row.RawFileType is "NSP" or "NSZ" or "XCI" or "XCZ" &&
@@ -279,8 +279,7 @@ public partial class MainWindow
             {
                 AddPackageAction(_text.Package_ConvertNsp, "Nsp", packages.Where(row => row.RawFileType is "XCI" or "XCZ").ToArray());
                 AddPackageAction(_text.Package_ConvertXci, "Xci", packages.Where(row => row.RawFileType is "NSP" or "NSZ").ToArray());
-                AddPackageAction(NxPressText("Split contents (NXPress)", "Inhalte aufteilen (NXPress)",
-                    "Scinder le contenu (NXPress)", "Dividir contenido (NXPress)"), "Split", combined);
+                AddPackageAction(_text.Package_SplitNxPress, "Split", combined);
                 if (packages.Length > 1)
                 {
                     var card = packages.Any(row => row.RawFileType is "XCI" or "XCZ");

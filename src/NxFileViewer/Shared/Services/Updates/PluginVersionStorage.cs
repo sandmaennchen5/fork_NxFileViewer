@@ -30,6 +30,7 @@ public sealed partial class PluginVersionStorage(string rootDirectory, string po
     {
         if (ReadCatalog().Plugins.TryGetValue(Component, out var current))
         {
+            if (current.Active.Length == 0) return null;
             var active = ResolveCatalogPath(current.Active);
             if (!IsInside(active, Active)) throw new InvalidDataException("Invalid active plugin path.");
             return new(active, null);

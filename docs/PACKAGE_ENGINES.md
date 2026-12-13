@@ -128,11 +128,12 @@ to 127.0.0.1 on an automatically selected port. Existing installation keys are
 not replaced. When the GUI exits, its copied keys are removed; produced files
 and the workspace are retained.
 
-Under **Settings → Optional features → Direct launches of external interfaces**,
-NSZ, NxNandManager, NSCB Desktop and Kronos can each be disabled independently.
-These switches affect GUI launch buttons and commands immediately after applying
-settings. Internal plugin operations and update/install commands stay available.
-Their default values are configurable in src/config/default-settings.json.
+Under **Settings → Optional features**, the **Features** box controls application
+features and the **Plugins** box contains the plugin and direct-launch switches.
+Turn off a direct-launch switch to hide its Start-page shortcut. Disabling a
+plugin also removes it from eligible engine choices and update checks. If a
+managed copy is installed, the viewer offers to uninstall it. Defaults are
+configurable in `src/config/default-settings.json`.
 
 Explorer package commands accept NSP, XCI, NSZ and XCZ, including mixed merge
 selections. Before Split starts hashing or decompressing, the viewer opens the

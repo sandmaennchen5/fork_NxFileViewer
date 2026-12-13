@@ -17,11 +17,10 @@ public partial class MainWindow
 {
     private Action? _refreshShortcutStatus;
     private int _integrationStatusVersion;
-    private bool IntegrationStatusGerman => _text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase);
 
-    private string IntegrationActive => IntegrationStatusGerman ? "Aktiv" : "Active";
-    private string IntegrationOther => IntegrationStatusGerman ? "Andere App" : "Other app";
-    private string IntegrationInactive => IntegrationStatusGerman ? "Inaktiv" : "Inactive";
+    private string IntegrationActive => _text.Integration_Active;
+    private string IntegrationOther => _text.Integration_OtherApp;
+    private string IntegrationInactive => _text.Integration_Inactive;
 
     private string IntegrationStatus(string? registered, bool current) => registered == null ? IntegrationInactive :
         (current ? IntegrationActive : IntegrationOther) + (registered.Length == 0 ? "" : " — " + registered);
@@ -65,7 +64,7 @@ public partial class MainWindow
             using var classic = user.OpenSubKey(@"Software\Classes\*\shell\NxFileViewerFork");
             var classicRegistered = string.Equals(classic?.GetValue("ExplorerCommandHandler") as string, ExplorerIntegration.ClassId,
                 StringComparison.OrdinalIgnoreCase);
-            ClassicExplorerActivity.Text = (IntegrationStatusGerman ? "Klassisch" : "Classic") + " — " + IntegrationStatus(classicRegistered ? registered : null,
+            ClassicExplorerActivity.Text = (_text.Integration_Classic) + " — " + IntegrationStatus(classicRegistered ? registered : null,
                 IsExplorerRegisteredForViewer(registered, current));
 
             AssociationActivity.Text = FormatAssociationStatus(ForkFileAssociations.Extensions.Select(extension =>
@@ -75,10 +74,10 @@ public partial class MainWindow
             }));
 
             if (!ModernExplorerActions.IsVisible) return;
-            ModernExplorerActivity.Text = IntegrationStatusGerman ? "Modernes Menü wird geprüft …" : "Checking modern menu …";
+            ModernExplorerActivity.Text = _text.Integration_CheckingModernMenu;
             var installed = await ExplorerIntegration.InstalledModernVersionAsync();
             if (!_closed && version == _integrationStatusVersion)
-                ModernExplorerActivity.Text = "Modern — " + IntegrationStatus(installed != null ? registered : null,
+                ModernExplorerActivity.Text = _text.Integration_Modern + " — " + IntegrationStatus(installed != null ? registered : null,
                     IsExplorerRegisteredForViewer(registered, current)) + (installed == null ? "" : " · Version " + installed);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or
@@ -136,7 +135,7 @@ public partial class MainWindow
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var startMenu = new Button
         {
-            Content = IntegrationStatusGerman ? "Im Startmenü erstellen" : "Create in Start menu",
+            Content = _text.Integration_CreateStartMenuShortcut,
             Margin = new global::Avalonia.Thickness(0, 0, 8, 4)
         };
         var desktop = new Button { Content = _text.LinuxShortcutDesktop };
@@ -181,7 +180,7 @@ public partial class MainWindow
                         var sharedPrograms = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
                         var location = new[] { programs, sharedPrograms }.Any(path => path.Length > 0 &&
                             link.StartsWith(Path.TrimEndingDirectorySeparator(path) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                            ? (IntegrationStatusGerman ? "Startmenü" : "Start menu") : "Desktop";
+                            ? (_text.Integration_StartMenu) : _text.Integration_Desktop;
                         lines.Add(location + " — " + name + " — " + IntegrationStatus(string.IsNullOrEmpty(target) ? null : target,
                             IsExplorerRegisteredForViewer(target, current)));
                     }
@@ -207,7 +206,7 @@ public partial class MainWindow
                 var directory = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create);
                 if (string.IsNullOrEmpty(directory))
                     throw new IOException(folder == Environment.SpecialFolder.DesktopDirectory ? _text.LinuxShortcutNoDesktop :
-                        IntegrationStatusGerman ? "Kein Startmenü-Ordner eingerichtet." : "No Start menu folder is available.");
+                        _text.Integration_StartMenuUnavailable);
                 var link = Path.Combine(directory, ViewerBrand.DisplayName + ".lnk");
                 var shell = CreateWindowsShortcutShell();
                 try { WindowsShortcutTarget(shell, link, executable); }
@@ -224,10 +223,10 @@ public partial class MainWindow
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static object CreateWindowsShortcutShell()
+    private object CreateWindowsShortcutShell()
     {
-        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Windows Script Host unavailable.");
-        return Activator.CreateInstance(type) ?? throw new InvalidOperationException("Could not start Windows Script Host.");
+        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException(_text.Integration_ScriptHostUnavailable);
+        return Activator.CreateInstance(type) ?? throw new InvalidOperationException(_text.Integration_ScriptHostStartFailed);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
@@ -252,7 +251,7 @@ public partial class MainWindow
     private void AddMacApplicationStatus()
     {
         var group = ProgramGroup(_text.LinuxShortcuts);
-        ProgramLabel(group, IntegrationStatusGerman ? "macOS-App-Bundle" : "macOS app bundle");
+        ProgramLabel(group, _text.Integration_MacAppBundle);
         var status = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
         group.Children.Add(status);
         _refreshShortcutStatus = () =>

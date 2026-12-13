@@ -4,6 +4,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/statistics-texts.php';
 
 function usageBadge(string $label, int|string $value): never {
+    if (($_GET['badge_format'] ?? '') === 'json') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: public, max-age=300');
+        echo json_encode(['schemaVersion' => 1, 'label' => $label, 'message' => (string)$value, 'color' => '2563eb'], JSON_THROW_ON_ERROR);
+        exit;
+    }
     $left = max(80, 18 + preg_match_all('/./us', $label) * 7);
     $value = (string)$value;
     $right = max(38, preg_match_all('/./us', $value) * 7 + 20);

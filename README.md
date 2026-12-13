@@ -1,15 +1,15 @@
 # NxFileViewer Fork v4
 
-[![Viewer downloads](https://img.shields.io/endpoint?url=https://nxfile.sandmaennchen5.de/downloads.json)](.github/Download-badge.md)
-##
-![Release](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer)
-![PreRelease](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?include_prereleases)
-![ReleaseOS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-success)
-![ReleaseArchitecture](https://img.shields.io/badge/Architecture-x86%20%7C%20x64%20%7C%20arm64-blue)
-![Release.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet)
-![ReleaseUI](https://img.shields.io/badge/UI-Avalonia-512BD4)
-![ReleaseDesktop App](https://img.shields.io/badge/Application-Desktop-orange)
-##
+[![Viewer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fdownloads.json&style=flat-square)](.github/Download-badge.md)
+
+![Release](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?label=release&style=flat-square)
+![Prerelease](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?include_prereleases&label=prerelease&style=flat-square)
+![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-success?style=flat-square)
+![Architecture](https://img.shields.io/badge/Architecture-x86%20%7C%20x64%20%7C%20arm64-blue?style=flat-square)
+
+[![.NET](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Fmaster%2Fsrc%2Fglobal.json&query=%24.sdk.version&logo=dotnet&label=.&color=512BD4&style=flat-square)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+![Avalonia](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Frefs%2Fheads%2Fmaster%2Fsrc%2FDirectory.Build.props&query=%2FProject%2FPropertyGroup%2FAvaloniaVersion&label=Avalonia&color=512BD4&style=flat-square)
+![Application](https://img.shields.io/badge/Application-Desktop-orange?style=flat-square)
 
 Browse, verify and manage Nintendo Switch packages on Windows, Linux and macOS with a desktop application based on [LibHac](https://github.com/Thealexbarney/LibHac).
 

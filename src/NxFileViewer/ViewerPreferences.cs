@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -50,6 +51,17 @@ internal sealed record ViewerPreferences(string Language = "", string Theme = ""
     public NszCompressionEngine? CompressionBackupEngine { get; init; }
     public PackageEngine? PackageBackupEngine { get; init; }
 
+    internal bool IsPluginEnabled(string component) => component switch
+    {
+        "NSZ" => SharedSettings.EnableNszComponent,
+        "NxNandManager" => NandActive && SharedSettings.EnableNandPlugin,
+        "Rust" => SharedSettings.EnableRustComponent,
+        "Desktop" => SharedSettings.EnableRustComponent && SharedSettings.EnableDesktopComponent,
+        "Kronos" => SharedSettings.EnableKronosComponent,
+        "NXPress" => SharedSettings.EnableNxPressComponent,
+        _ => false
+    };
+
     internal NszCompressionEngine PrimaryCompressionEngine() => CompressionEngine switch
     {
         1 or 3 => NszCompressionEngine.Nsz,
@@ -67,9 +79,13 @@ internal sealed record ViewerPreferences(string Language = "", string Theme = ""
             3 => NszCompressionEngine.Rust,
             _ => NszCompressionEngine.None
         });
-        if (backup is not (NszCompressionEngine.Rust or NszCompressionEngine.Nsz or NszCompressionEngine.NxPress) || backup == primary)
-            return primary == NszCompressionEngine.None ? [] : [primary];
-        return primary == NszCompressionEngine.None ? [backup] : [primary, backup];
+        return new[] { primary, backup }.Distinct().Where(engine => engine switch
+        {
+            NszCompressionEngine.Rust => IsPluginEnabled("Rust"),
+            NszCompressionEngine.Nsz => IsPluginEnabled("NSZ"),
+            NszCompressionEngine.NxPress => IsPluginEnabled("NXPress"),
+            _ => false
+        }).ToArray();
     }
 
     internal PackageEngine[] PackageEngines()
@@ -82,9 +98,13 @@ internal sealed record ViewerPreferences(string Language = "", string Theme = ""
             PackageEngine.KronosWithRustBackup => PackageEngine.Rust,
             _ => PackageEngine.None
         });
-        if (backup is not (PackageEngine.Rust or PackageEngine.Kronos or PackageEngine.NxPress) || backup == primary)
-            return primary == PackageEngine.None ? [] : [primary];
-        return primary == PackageEngine.None ? [backup] : [primary, backup];
+        return new[] { primary, backup }.Distinct().Where(engine => engine switch
+        {
+            PackageEngine.Rust => IsPluginEnabled("Rust"),
+            PackageEngine.Kronos => IsPluginEnabled("Kronos"),
+            PackageEngine.NxPress => IsPluginEnabled("NXPress"),
+            _ => false
+        }).ToArray();
     }
 
     public string? NxPressPath { get; init; }

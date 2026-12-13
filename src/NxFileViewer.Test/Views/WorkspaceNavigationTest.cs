@@ -59,6 +59,81 @@ public sealed class WorkspaceNavigationTest
 
 
     [Fact]
+    public Task KeepingAnInstalledPluginStillSavesItAsDisabled() =>
+        AvaloniaWorkspace.RunAsync(() =>
+        {
+            var root = System.IO.Path.Combine(ViewerDataDirectory.Root, "Plugins", "NXPress");
+            var staging = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "version-" + Guid.NewGuid().ToString("N")));
+            var file = System.IO.Path.Combine(staging.FullName, "nxpress.exe");
+            System.IO.File.WriteAllText(file, "fixture");
+            var storage = new Emignatik.NxFileViewer.Services.Updates.PluginVersionStorage(root,
+                System.IO.Path.Combine(root, "active.json"));
+            var active = storage.Publish(file, new("fixture/nxpress", "1.0"));
+            var window = new MainWindow();
+            try
+            {
+                window.Show();
+                window.FindControl<CheckBox>("NxPressPluginEnabledSetting")!.IsChecked = false;
+                window.FindControl<Button>("ApplySettingsButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var confirmation = Assert.Single(window.OwnedWindows, child => child.GetType() == typeof(Window));
+                var buttons = Assert.IsType<StackPanel>(Assert.IsType<StackPanel>(confirmation.Content).Children[1]);
+                Assert.Single(buttons.Children.OfType<Button>(), button => button.IsCancel)
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                Assert.DoesNotContain(confirmation, window.OwnedWindows);
+                Assert.False(ViewerPreferences.Load().SharedSettings.EnableNxPressComponent);
+                Assert.Equal(active, storage.Read()!.Current);
+                Assert.True(System.IO.File.Exists(active));
+            }
+            finally { window.Close(); }
+        }, TestContext.Current.CancellationToken);
+
+
+    [Fact]
+    public Task DisabledPluginIsHiddenFromEnginesUpdatesAndDirectLaunch() =>
+        AvaloniaWorkspace.RunAsync(() =>
+        {
+            var window = new MainWindow();
+            try
+            {
+                var nsz = window.FindControl<CheckBox>("NszPluginEnabledSetting")!;
+                var nszDirect = window.FindControl<CheckBox>("NszDirectSetting")!;
+                nsz.IsChecked = false;
+                Assert.False(nszDirect.IsEnabled);
+                nsz.IsChecked = true;
+                Assert.True(nszDirect.IsEnabled);
+                var rust = window.FindControl<CheckBox>("RustPluginEnabledSetting")!;
+                var desktop = window.FindControl<CheckBox>("DesktopPluginEnabledSetting")!;
+                var desktopDirect = window.FindControl<CheckBox>("RustDirectSetting")!;
+                var features = window.FindControl<TabItem>("FeaturesSettingsTab")!;
+                window.FindControl<TabControl>("SettingsPages")!.SelectedItem = features;
+                rust.IsChecked = false;
+                Assert.False(desktop.IsEffectivelyEnabled);
+                Assert.False(desktopDirect.IsEffectivelyEnabled);
+                Assert.True(desktop.IsChecked == true);
+                rust.IsChecked = true;
+                Assert.True(desktop.IsEffectivelyEnabled);
+                var toggle = window.FindControl<CheckBox>("NxPressPluginEnabledSetting")!;
+                var engine = window.FindControl<ComboBox>("CompressionEngineSetting")!;
+                var direct = window.FindControl<CheckBox>("NxPressDirectSetting")!;
+                var rows = window.FindControl<StackPanel>("ManagedPluginRows")!;
+                engine.SelectedIndex = 2;
+                toggle.IsChecked = false;
+                Assert.False(((ComboBoxItem)engine.Items[2]!).IsVisible);
+                Assert.False(direct.IsEnabled);
+                Assert.NotEqual(2, engine.SelectedIndex);
+
+                window.FindControl<Button>("ApplySettingsButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.False(ViewerPreferences.Load().SharedSettings.EnableNxPressComponent);
+                Assert.False(window.FindControl<Button>("HomeNxPressLaunch")!.IsVisible);
+                Assert.DoesNotContain(rows.GetLogicalDescendants().OfType<TextBlock>(),
+                    text => text.Text?.Contains("NXPress", StringComparison.Ordinal) == true);
+            }
+            finally { window.Close(); }
+        }, TestContext.Current.CancellationToken);
+
+
+    [Fact]
     public Task ManagedPluginPathIsAPlaceholderAndCustomPathIsEditable() =>
         AvaloniaWorkspace.RunAsync(() =>
         {

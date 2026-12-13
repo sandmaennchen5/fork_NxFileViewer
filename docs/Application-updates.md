@@ -1,6 +1,6 @@
 # Application updates and release packages
 
-Open **Settings → Updates** to check for an application update or download and install an offered release. Start also links to this page. Automatic startup checks are optional and never install without confirmation. Network failures are logged and leave the viewer usable.
+Open **Settings → Updates** to check for an application update. Choose **Show update** to review its changelog and any release notices, then confirm **Download and install**. Start also links to this page. Automatic startup checks are optional and never install without confirmation. Network failures are logged and leave the viewer usable.
 
 By default only stable releases are offered. Enable **Include pre-releases in application updates** and apply settings to include published previews. Drafts and older/equal semantic versions are ignored; changing the channel invalidates the current offer.
 
@@ -15,7 +15,7 @@ By default only stable releases are offered. Enable **Include pre-releases in ap
 | Running installation | Download it looks for |
 | --- | --- |
 | Portable viewer on Windows, Linux or macOS | A ZIP such as `NxFileViewerFork_v4.1.2_win-x64-with-net.zip`. The architecture must match. |
-| Linux AppImage | A matching `.AppImage.zip` containing `NxFileViewerFork.AppImage`, or a direct `.AppImage`. For example, `NxFileViewerFork_v4.1.2_linux-x64-with-net.AppImage.zip` identifies the version and variant while the file inside keeps a fixed name. Updates replace the AppImage at its existing path. Older AppImage updaters require the direct asset. |
+| Linux AppImage | A matching `.AppImage.zip` containing `NxFileViewerFork.AppImage`. The current release workflow publishes the ZIP. Direct `.AppImage` assets from older releases remain readable by the updater. Updates replace the AppImage at its existing path. |
 | Installed macOS app bundle | A matching `.dmg` if available, otherwise a matching `.app.zip` from that release. |
 
 When updating a standalone Linux or macOS viewer executable with an existing
@@ -57,10 +57,11 @@ both at startup and in Settings → Updates.
 - On x86 Windows, the newer release is listed as requiring **64-bit Windows**.
   It is not installable. If an older compatible x86 update is still available, that
   update remains installable and both versions are listed.
-- If the same new version is available for x86 and x64, the normal update stays on
-  x86. An older x64 release never replaces a newer compatible x86 update.
-- The standard / self-contained distribution is retained. A standard x64 package
-  requires the x64 .NET Desktop Runtime, as stated in the switch confirmation.
+- If the same new version is available for x86 and x64, an x86 Viewer running on
+  x64 Windows prefers the compatible x64 package and asks for confirmation.
+  An older x64 release never replaces a newer compatible x86 update.
+- The architecture switch prefers bundled .NET. A standard x64 package requires
+  the x64 .NET Desktop Runtime, as stated in the switch confirmation.
 - Native x64/ARM64 checks and x86 emulation on ARM64 retain their existing behavior.
 
 Publish a final x86 release containing this updater **before** removing x86 assets
@@ -71,7 +72,7 @@ without the normal user-initiated installation and confirmation.
 
 ## Automatic releases from version tags
 
-Push a tag such as `4.1.2` or `v4.1.2` for a stable release. A tag such as `4.1.2-beta3` selects the pre-release channel. The tagged commit supplies both the workflow and its package selections.
+Push a tag such as `4.2.1` or `v4.2.1` for a stable release. A tag such as `4.2.1-beta4` selects the pre-release channel. The tagged commit supplies both the workflow and its package selections.
 
 Edit `RELEASE_TARGETS` and `PRERELEASE_TARGETS` in `.github/workflows/release.yml`, or open **Publish.ps1 → GitHub-Workflows…**. The lists control the architectures, package formats, and .NET variants independently. For example, `macOS arch osx-arm64` enables Apple Silicon, `macOS dmg with-net` selects a DMG, and `macOS app with-net` selects a separate App ZIP. Each compatibility entry can be disabled separately with `##`: `compatibility win40` builds the stable-release Windows helper for 4.0.0-beta.1 through 4.0.x, `compatibility wpf41` adds the legacy ZIP names for Windows WPF 4.1.0-beta1 through 4.1.2-beta1, and `compatibility avalonia-beta1` adds the old Avalonia ZIP layout for 4.1.2-beta1. The Windows helper still needs matching Windows entries in the manifest even when the WPF ZIP aliases are disabled. The standard update manifest is still generated for portable ZIPs. The tag sets the viewer version. Explorer keeps its separately configured version. The notes come from the matching section of the tagged `CHANGELOG.md`.
 

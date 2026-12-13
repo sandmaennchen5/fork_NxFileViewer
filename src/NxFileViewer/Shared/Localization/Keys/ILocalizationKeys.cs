@@ -125,6 +125,7 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string Features_NandPlugin { get; }
     string Features_Firmware { get; }
     string Features_FirmwareDisabled { get; }
+    string Features_FunctionsHeading { get; }
     string Features_Title { get; }
     string Features_Plugins { get; }
     string Features_Mtp { get; }
@@ -162,6 +163,43 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string Nand_ExportDone { get; }
     string Nand_Cancelled { get; }
     string DataUpdate_Firmware { get; }
+    string Update_ExtrasAvailable { get; }
+    string Update_ExplorerRegistered { get; }
+    string Update_FinishTasks { get; }
+    string Update_SingleFileRequired { get; }
+    string Update_ConfigurationMissing { get; }
+    string Update_RepositoryInvalid { get; }
+    string Update_ExecutablePathUnavailable { get; }
+    string Update_AppImagePathUnavailable { get; }
+    string Update_GitHubReleases { get; }
+    string Update_InstalledVersion { get; }
+    string KeysValidation_DifferentDestinations { get; }
+    string KeysValidation_BackupPathConflict { get; }
+    string KeysValidation_NoValidKeys { get; }
+    string Integration_Active { get; }
+    string Integration_OtherApp { get; }
+    string Integration_Inactive { get; }
+    string Integration_Classic { get; }
+    string Integration_Modern { get; }
+    string Integration_CheckingModernMenu { get; }
+    string Integration_CreateStartMenuShortcut { get; }
+    string Integration_StartMenu { get; }
+    string Integration_Desktop { get; }
+    string Integration_StartMenuUnavailable { get; }
+    string Integration_ScriptHostUnavailable { get; }
+    string Integration_ScriptHostStartFailed { get; }
+    string Integration_MacAppBundle { get; }
+    string Integration_ApplicationMenu { get; }
+    string Explorer_LocalMsixUntrusted { get; }
+    string Associations_UnixTitle { get; }
+    string Associations_SetDefault { get; }
+    string Associations_RunAppBundle { get; }
+    string Associations_ChangeTimedOut { get; }
+    string Associations_CheckingDefaults { get; }
+    string Associations_DefaultsUnknown { get; }
+    string Associations_ExecutableUnavailable { get; }
+    string Associations_RunPublishedApp { get; }
+    string Associations_MacNoPreviousDefaults { get; }
     string DataUpdate_Title { get; }
     string DataUpdate_Titles { get; }
     string BatchNaming_Unchecked { get; }
@@ -193,6 +231,10 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string Update_IncludePrereleases { get; }
     string Update_Prerelease { get; }
     string Update_Check { get; }
+    string Update_Show { get; }
+    string Update_Changelog { get; }
+    string Update_ReleaseNotices { get; }
+    string Update_NoReleaseNotes { get; }
     string Update_Install { get; }
     string Update_DockerImageHint { get; }
     string Update_RateLimited { get; }
@@ -419,6 +461,38 @@ public interface ILocalizationKeys : ILocalizationKeysBase
 
     string FileNotSupported_Log { get; }
     string OpenFile_Filter { get; }
+    string StandardNsp_Check { get; }
+    string StandardNsp_Rebuild { get; }
+    string StandardNsp_KeysRequired { get; }
+    string StandardNsp_Checking { get; }
+    string StandardNsp_Compliant { get; }
+    string StandardNsp_Differences { get; }
+    string StandardNsp_Saved { get; }
+    string StandardNsp_CheckIncomplete { get; }
+    string StandardNsp_CheckFailed { get; }
+    string StandardNsp_Save { get; }
+    string StandardNsp_UnusedOutputName { get; }
+    string StandardNsp_SelectSignedTicket { get; }
+    string StandardNsp_SelectCertificate { get; }
+    string StandardNsp_BatchCompliant { get; }
+    string StandardNsp_BatchDifferences { get; }
+    string StandardNsp_BatchCheckIncomplete { get; }
+    string StandardNsp_BatchCheckFailed { get; }
+    string Package_SplitNxPress { get; }
+    string NxPress_OutputFormatMismatch { get; }
+    string Plugin_UninstallManagedPrompt { get; }
+    string Plugin_UninstallManaged { get; }
+    string Plugin_KeepInstalled { get; }
+    string Nup_PackFolder { get; }
+    string Nup_UnpackOpened { get; }
+    string NxPress_NoUsableOutput { get; }
+    string Features_NxPressGui { get; }
+    string Plugin_PrimaryEngine { get; }
+    string Plugin_BackupEngine { get; }
+    string Plugin_NoEngine { get; }
+    string Plugin_EngineNotInstalled { get; }
+    string RenamingTool_CompactPaths { get; }
+    string RenamingTool_BatchCheck { get; }
     string Features_StandardNsp { get; }
     string Features_Nup { get; }
     string Features_NupDisabled { get; }
@@ -571,6 +645,8 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string SettingsView_CheckBox_AlwaysReloadKeysBeforeOpen { get; }
     string SettingsView_CheckBox_InjectTicketKeys { get; }
     string SettingsView_Title_Language { get; }
+    string Settings_DisableSystemReport { get; }
+    string Settings_DisableSystemReportHint { get; }
     string SettingsView_Title_Theme { get; }
 
     string SettingsView_Title_NczOptions { get; }
@@ -770,6 +846,7 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string RenamingTool_FolderTip { get; }
     string RenamingTool_OldName { get; }
     string RenamingTool_NewName { get; }
+    string RenamingTool_ColumnStatus { get; }
     string RenamingTool_StatusError { get; }
     string RenamingTool_StatusUnchanged { get; }
     string RenamingTool_StatusSimulation { get; }

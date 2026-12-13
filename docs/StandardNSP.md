@@ -1,6 +1,6 @@
 # StandardNSP verification and rebuilding
 
-NxFileViewer Fork 4.2.1-beta1 adds **StandardNSP** to the file toolbar for uncompressed NSPs. Use it to check a dump for preservation, rebuild a compatible dump into a reproducible layout, or compare a rebuilt package with a known reference. The feature implements the workflows discussed in [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55).
+The **StandardNSP** menu in the file toolbar checks and rebuilds uncompressed NSPs. In Batch check, select one or more eligible NSPs and use the StandardNSP actions in the context menu. Enable the optional **StandardNSP** column to see each source's result. Use it to check a dump for preservation, rebuild a compatible dump into a reproducible layout, or compare a rebuilt package with a known reference. The feature implements the workflows discussed in [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55).
 
 ## What StandardNSP standardizes
 

@@ -23,12 +23,12 @@ public partial class MainWindow
 
     private void AddUnixFileAssociationStatus()
     {
-        var group = ProgramGroup(IntegrationStatusGerman ? "Dateizuordnungen" : "File associations");
+        var group = ProgramGroup(_text.Associations_UnixTitle);
         _unixAssociationActivity = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap };
         group.Children.Add(_unixAssociationActivity);
         var setDefault = new Button
         {
-            Content = IntegrationStatusGerman ? "Als Standard für unterstützte Dateien setzen" : "Set as default for supported files",
+            Content = _text.Associations_SetDefault,
             IsEnabled = !OperatingSystem.IsMacOS() || AvaloniaAppUpdater.GetRunningMacBundle() != null
         };
         var remove = new Button { Content = _text.Associations_Remove };
@@ -38,7 +38,7 @@ public partial class MainWindow
         group.Children.Add(actions);
         group.Children.Add(result);
         if (!actions.IsEnabled)
-            result.Text = IntegrationStatusGerman ? "Zum Ändern der Zuordnungen die .app starten." : "Run the .app to change file associations.";
+            result.Text = _text.Associations_RunAppBundle;
         setDefault.Click += async (_, _) => await ChangeAssociationsAsync(false);
         remove.Click += async (_, _) => await ChangeAssociationsAsync(true);
         async Task ChangeAssociationsAsync(bool removing)
@@ -54,10 +54,7 @@ public partial class MainWindow
                     {
                         var unresolved = await Task.Run(MacFileAssociationRegistration.Restore, timeout.Token);
                         if (unresolved.Length > 0)
-                            result.Text = (IntegrationStatusGerman
-                                ? "Keine frühere Standard-App gespeichert. Wähle im Finder unter „Informationen → Öffnen mit → Alle ändern“ eine andere App für "
-                                : "No previous default app was saved. In Finder, use Get Info → Open with → Change All to choose another app for ")
-                                + string.Join(" ", unresolved) + ".";
+                            result.Text = string.Format(_text.Associations_MacNoPreviousDefaults, string.Join(" ", unresolved));
                     }
                     else await Task.Run(MacFileAssociationRegistration.Register, timeout.Token);
                 }
@@ -69,7 +66,7 @@ public partial class MainWindow
                 DllNotFoundException or EntryPointNotFoundException or JsonException)
             {
                 result.Text = error is OperationCanceledException
-                    ? (IntegrationStatusGerman ? "Zeitlimit beim Ändern der Zuordnungen erreicht." : "Changing file associations timed out.")
+                    ? (_text.Associations_ChangeTimedOut)
                     : error.Message;
             }
             finally
@@ -85,8 +82,7 @@ public partial class MainWindow
         _unixAssociationRefresh?.Cancel();
         using var refresh = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         _unixAssociationRefresh = refresh;
-        var german = IntegrationStatusGerman;
-        activity.Text = german ? "Standard-Apps werden geprüft …" : "Checking default apps …";
+        activity.Text = _text.Associations_CheckingDefaults;
         try
         {
             var handlers = await (OperatingSystem.IsMacOS()
@@ -103,7 +99,7 @@ public partial class MainWindow
             JsonException or InvalidOperationException or OperationCanceledException)
         {
             if (!_closed && _unixAssociationActivity == activity && _unixAssociationRefresh == refresh)
-                activity.Text = german ? "Standard-Apps konnten nicht ermittelt werden." : "Could not determine default apps.";
+                activity.Text = _text.Associations_DefaultsUnknown;
         }
         finally
         {
@@ -253,12 +249,12 @@ public partial class MainWindow
         finally { File.Delete(temporary); }
     }
 
-    private static async Task RegisterLinuxFileAssociationsAsync(CancellationToken token)
+    private async Task RegisterLinuxFileAssociationsAsync(CancellationToken token)
     {
         var image = AvaloniaAppUpdater.GetRunningAppImage();
-        var executable = image ?? Environment.ProcessPath ?? throw new IOException("Application executable unavailable.");
+        var executable = image ?? Environment.ProcessPath ?? throw new IOException(_text.Associations_ExecutableUnavailable);
         if (image == null && Path.GetFileName(executable) == "dotnet")
-            throw new IOException("Start the published application to set file associations.");
+            throw new IOException(_text.Associations_RunPublishedApp);
         var dataHome = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
             Environment.SpecialFolderOption.DoNotVerify);
         var dataDirectories = LinuxAssociationDataDirectories(dataHome);

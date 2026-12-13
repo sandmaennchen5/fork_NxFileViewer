@@ -10,7 +10,7 @@ The Viewer and LogViewer use Avalonia. Release packages target Windows, Linux an
 
 Release ZIPs use `NxFileViewerFork_v<version>_<runtime>-with-net.zip` or `NxFileViewerFork_v<version>_<runtime>-without-net.zip`. ZIPs containing a native AppImage or DMG add `-appimage` or `-dmg` before `.zip`.
 
-For a release that switches installed WPF copies to Avalonia, run `Publish.ps1 -Version <version> -Extras WpfMigration` after building the Avalonia Windows ZIPs. This creates compatibility aliases for x64, x86 and ARM64 and writes the update manifests. The legacy WPF updater selects the alias and reads the new entry point from its package manifest. Run `-Extras UpdateManifest` without migration aliases for later releases once that upgrade path is no longer needed.
+For a release that switches installed WPF copies to Avalonia, run `Publish.ps1 -Version <version> -Extras CompatibilityWpf41 UpdateManifest` after building the Avalonia Windows ZIPs. This creates compatibility aliases for x64, x86 and ARM64 and writes the update manifests. The legacy WPF updater selects the alias and reads the new entry point from its package manifest. Run `-Extras UpdateManifest` without migration aliases for later releases once that upgrade path is no longer needed.
 - LogViewer project: `src/NxFileViewer.LogViewer`; Windows executable: `NxFileViewerFork.LogViewer.exe`.
 - Viewer preferences are stored in `NxFileViewerFork.settings.json`. Shared settings use the WPF layout and Avalonia-specific preferences are stored under `AvaloniaPreferences`. Avalonia reads the previous settings filenames for migration.
   beside the executable. Existing WPF preferences can supply the initial settings.

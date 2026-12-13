@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -18,7 +19,7 @@ public sealed class UpdateAvailabilitySummaryTest
             var window = new MainWindow();
             try
             {
-                window.SetApplicationUpdateOffer(null, "4.2.1 available", "Install", dockerUpdateAvailable: true);
+                window.SetApplicationUpdateOffer(null, "4.2.1 available", dockerUpdateAvailable: true);
                 window.RefreshHomeUpdateNotice();
                 Assert.True(window.FindControl<Control>("HomeUpdatePanel")!.IsVisible);
                 Assert.Contains("edge", window.FindControl<TextBlock>("HomeUpdateText")!.Text);
@@ -31,17 +32,30 @@ public sealed class UpdateAvailabilitySummaryTest
     [Theory]
     [InlineData("HomeInstallUpdate")]
     [InlineData("ApplicationInstallUpdate")]
-    public Task EitherInstallButtonOpensUpdateSettingsForTheSharedOffer(string button) =>
+    public Task EitherUpdateButtonShowsReleaseNotesBeforeInstalling(string button) =>
         AvaloniaWorkspace.RunAsync(() =>
         {
             var window = new MainWindow();
             try
             {
-                var offer = new AvaloniaRelease("4.2.0", "update.zip", "https://example.test/update.zip", null, true);
-                window.SetApplicationUpdateOffer(offer, "4.2.0 available", "Install");
+                window.Show();
+                var offer = new AvaloniaRelease("4.2.0", "update.zip", "https://example.test/update.zip", null, true,
+                    ReleaseNotes: "Changes in 4.2.0\n<!-- nxfileviewer-release-notices -->\nImportant notice\n<!-- /nxfileviewer-release-notices -->");
+                window.SetApplicationUpdateOffer(offer, "4.2.0 available");
+                var workspace = window.FindControl<TabControl>("Workspace")!;
+                var originalPage = workspace.SelectedItem;
                 window.FindControl<Button>(button)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert.Equal("SettingsTab", (window.FindControl<TabControl>("Workspace")!.SelectedItem as TabItem)?.Name);
-                Assert.Equal("UpdatesTab", (window.FindControl<TabControl>("SettingsPages")!.SelectedItem as TabItem)?.Name);
+                var dialog = Assert.Single(window.OwnedWindows, child => child.GetType() == typeof(Window));
+                var content = Assert.IsType<StackPanel>(dialog.Content);
+                var summary = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(content.Children[0]).Content);
+                var details = Assert.IsType<StackPanel>(summary.Children[1]);
+                Assert.Contains(details.Children.OfType<SelectableTextBlock>(), item => item.Text == "Changes in 4.2.0");
+                Assert.Contains(details.Children.OfType<SelectableTextBlock>(), item => item.Text == "Important notice");
+                var buttons = Assert.IsType<StackPanel>(content.Children[1]);
+                var cancel = Assert.Single(buttons.Children.OfType<Button>(), item => item.IsCancel);
+                cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.DoesNotContain(dialog, window.OwnedWindows);
+                Assert.Same(originalPage, workspace.SelectedItem);
             }
             finally { window.Close(); }
         }, TestContext.Current.CancellationToken);
@@ -58,7 +72,7 @@ public sealed class UpdateAvailabilitySummaryTest
             try
             {
                 var offer = viewer ? new AvaloniaRelease("4.2.0", "update.zip", "https://example.test/update.zip", null, true) : null;
-                window.SetApplicationUpdateOffer(offer, "4.2.0 available", "Install");
+                window.SetApplicationUpdateOffer(offer, "4.2.0 available");
                 window.FindControl<TextBlock>("UpdateFirmwareAvailable")!.Classes.Set("update-available", addOn);
                 window.RefreshHomeUpdateNotice();
                 Assert.Equal(viewer || addOn, window.FindControl<Control>("HomeUpdatePanel")!.IsVisible);

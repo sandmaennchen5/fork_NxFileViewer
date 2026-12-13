@@ -24,7 +24,6 @@ public partial class MainWindow
     private sealed record UpdateRow(string Installed, string Status)
     {
         public AvaloniaRelease? ApplicationRelease { get; init; }
-        public string InstallText { get; init; } = "";
         public bool Available { get; init; }
         public bool ShowStatus => !string.Equals(Installed, Status, StringComparison.Ordinal);
     }
@@ -37,6 +36,11 @@ public partial class MainWindow
     private CancellationTokenSource? _updateCancellation;
     private bool _applicationUpdatePending;
     private static string ApplicationUpdateName => $"{ViewerBrand.DisplayName} · Avalonia";
+    private static readonly (string Component, string Name)[] PluginUpdateNames =
+    [
+        ("NxNandManager", "NxNandManager"), ("NSZ", "nicoboss/nsz"), ("NXPress", "NXPress"),
+        ("Rust", "nscb_rust"), ("Desktop", "NSCB Desktop"), ("Kronos", "Kronos / NSC_BUILDER")
+    ];
     private readonly Dictionary<string, string?> _pluginUpdateStatuses = new();
     private readonly Dictionary<string, TextBlock> _pluginUpdateMessages = new();
     private readonly HashSet<string> _availablePluginUpdates = new();
@@ -52,8 +56,7 @@ public partial class MainWindow
         HomeUpdateText.IsVisible = applicationUpdateAvailable;
         HomeInstallUpdate.IsVisible = _applicationUpdateOffer != null;
         HomeExtraUpdateText.IsVisible = extras;
-        HomeExtraUpdateText.Text = _text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
-            ? "Updates für Zusätze und Plugins verfügbar." : "Updates for add-ons and plugins are available.";
+        HomeExtraUpdateText.Text = _text.Update_ExtrasAvailable;
         HomeUpdatePanel.IsVisible = applicationUpdateAvailable || extras;
         HomeUpdatesButton.Classes.Set("update-available", HomeUpdatePanel.IsVisible);
     }
@@ -98,15 +101,15 @@ public partial class MainWindow
         if (!_closed) RefreshHomeUpdateNotice();
     }
 
-    internal void SetApplicationUpdateOffer(AvaloniaRelease? offer, string status, string installText, bool dockerUpdateAvailable = false)
+    internal void SetApplicationUpdateOffer(AvaloniaRelease? offer, string status, bool dockerUpdateAvailable = false)
     {
         _applicationUpdateOffer = offer;
         _dockerUpdateAvailable = dockerUpdateAvailable;
         ApplicationInstallUpdate.IsVisible = offer != null;
-        ApplicationInstallUpdate.Content = installText;
+        ApplicationInstallUpdate.Content = _text.Update_Show;
         HomeUpdateText.Text = "NxFileViewer: " + status +
             (dockerUpdateAvailable ? Environment.NewLine + _text.Update_DockerImageHint : "");
-        HomeInstallUpdate.Content = installText;
+        HomeInstallUpdate.Content = _text.Update_Show;
     }
 
     private void SetApplicationInstallEnabled(bool enabled)
@@ -115,14 +118,14 @@ public partial class MainWindow
         ApplicationInstallUpdate.IsEnabled = enabled;
     }
 
-    private static JsonDocument ReadUpdateConfiguration(string resource)
+    private JsonDocument ReadUpdateConfiguration(string resource)
     {
         using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(resource)
-            ?? throw new InvalidDataException("Missing update configuration.");
+            ?? throw new InvalidDataException(_text.Update_ConfigurationMissing);
         return JsonDocument.Parse(stream);
     }
 
-    private static string ApplicationUpdateRepository()
+    private string ApplicationUpdateRepository()
     {
         using var manifest = ReadUpdateConfiguration("Viewer.PackageManifest.json");
         var source = manifest.RootElement.GetProperty("UpdateSources").EnumerateArray()
@@ -134,7 +137,7 @@ public partial class MainWindow
     private string InstalledUpdateLabel(string installed) =>
         installed == _text.Component_NotInstalled || installed == _text.Component_CustomVersion
             ? installed.TrimEnd('.')
-            : "Version " + installed.TrimStart('v');
+            : string.Format(_text.Update_InstalledVersion, installed.TrimStart('v'));
 
     private void InitializeApplicationUpdateRow()
     {
@@ -158,6 +161,7 @@ public partial class MainWindow
                     AvaloniaAppUpdater.RelocateCompletedStages(ApplicationInstallDirectory, ViewerDataDirectory.Root);
                     AvaloniaAppUpdater.ArchiveCompletedProgramBackups(ApplicationInstallDirectory, ViewerDataDirectory.Root);
                     AvaloniaAppUpdater.TrimCompletedStages(ApplicationInstallDirectory, ViewerDataDirectory.Root);
+                    AvaloniaAppUpdater.CleanEmptyLegacyUpdateDirectory(ApplicationInstallDirectory, ViewerDataDirectory.Root);
                 });
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
@@ -295,9 +299,7 @@ public partial class MainWindow
             using var config = user.OpenSubKey(Emignatik.NxFileViewer.Services.FileAssociations.ExplorerRegistration.ConfigurationKey);
             var active = IsExplorerRegisteredForViewer(config?.GetValue("Executable") as string, Environment.ProcessPath);
             UpdateExplorerSummary.IsVisible = active;
-            UpdateExplorerSummary.Text = _text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
-                ? "Explorer-Kontextmenü - für Avalonia registriert"
-                : "Explorer context menu - registered for Avalonia";
+            UpdateExplorerSummary.Text = _text.Update_ExplorerRegistered;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -340,8 +342,10 @@ public partial class MainWindow
             foreach (var component in components)
             {
                 cancellation.Token.ThrowIfCancellationRequested();
+                if (!component.IsApplication && !PluginUpdateNames.Any(plugin =>
+                    plugin.Name == component.Name && _preferences.IsPluginEnabled(plugin.Component))) continue;
                 if (!Regex.IsMatch(component.Repository, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
-                    throw new InvalidDataException("Invalid update repository.");
+                    throw new InvalidDataException(_text.Update_RepositoryInvalid);
                 var installed = component.IsApplication
                     ? typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]
                     : ReadInstalledVersion(component.Path);
@@ -379,8 +383,7 @@ public partial class MainWindow
                         row = new UpdateRow(installed, status)
                         {
                             ApplicationRelease = component.IsApplication && newer && !docker ? SelectApplicationRelease(release, component.Repository) : null,
-                            Available = newer && installed != _text.Component_NotInstalled,
-                            InstallText = _text.Update_Install
+                            Available = newer && installed != _text.Component_NotInstalled
                         };
                     }
                 }
@@ -395,7 +398,7 @@ public partial class MainWindow
                     ApplicationSwitchToX64.Tag = x64Release;
                     ApplicationSwitchToX64.IsVisible = x64Release != null && row.ApplicationRelease?.RuntimeIdentifier != "win-x64";
                     SetUpdateMessage(ApplicationUpdateMessage, statusMessage, row.Available);
-                    SetApplicationUpdateOffer(row.ApplicationRelease, row.Status, row.InstallText, docker && row.Available);
+                    SetApplicationUpdateOffer(row.ApplicationRelease, row.Status, docker && row.Available);
                 }
                 else
                 {
@@ -439,6 +442,28 @@ public partial class MainWindow
                 !ViewerDataDirectory.HasDataDirectoryOverride && ViewerDataDirectory.IsDedicatedLocation(ViewerDataDirectory.Root),
             preferWindowsX64: CanSwitchUpdateToX64);
 
+    private Task<bool> ShowApplicationUpdateAsync(AvaloniaRelease release, bool switchToX64)
+    {
+        var (changelog, notices) = AvaloniaAppUpdater.SplitReleaseNotes(release.ReleaseNotes);
+        var details = new StackPanel { Spacing = 8 };
+        void AddSection(string heading, string content)
+        {
+            details.Children.Add(new TextBlock { Text = heading, FontWeight = global::Avalonia.Media.FontWeight.SemiBold });
+            details.Children.Add(new SelectableTextBlock
+            {
+                Text = Regex.Replace(content, @"(?m)^#{1,6}[ \t]+", ""),
+                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap
+            });
+        }
+
+        AddSection(_text.Update_Changelog, changelog.Length == 0 ? _text.Update_NoReleaseNotes : changelog);
+        if (notices.Length > 0) AddSection(_text.Update_ReleaseNotices, notices);
+        var message = switchToX64
+            ? string.Format(release.SelfContained ? _text.Update_SwitchToX64Confirm : _text.Update_SwitchToX64ConfirmAvaloniaRuntime, release.Version)
+            : string.Format(_text.Update_Available, release.Version);
+        return ConfirmPluginCleanupAsync(_text.Update_Show, message, _text.Update_Install, _text.CancelAction, details);
+    }
+
     private async void InstallApplicationUpdate(object? sender, RoutedEventArgs e)
     {
         if (_updateCancellation != null || sender is not Button button) return;
@@ -454,22 +479,21 @@ public partial class MainWindow
         var release = switchToX64 ? button.Tag as AvaloniaRelease : _applicationUpdateOffer;
         switchToX64 = release?.RuntimeIdentifier == "win-x64" && CurrentUpdateRuntime == "win-x86";
         if ((!rollback && release == null) || (switchToX64 && !CanSwitchUpdateToX64)) return;
+        if (!rollback && !await ShowApplicationUpdateAsync(release!, switchToX64)) return;
+        if (_closed || _updateCancellation != null) return;
         Workspace.SelectedItem = SettingsTab;
         SettingsPages.SelectedItem = UpdatesTab;
         if (_batchCancellation != null || _extractionCancellation != null || _fileFirmwareCancellation != null || _mtpCancellation != null ||
             _nandCancellation != null || _contentReads > 0 || _renameBatchCancellation != null || _fileVerificationCancellation != null)
         {
-            UpdateStatus.Text = _text.CultureName.StartsWith("de") ? "Bitte laufende Aufgaben vor dem Update abschließen." : "Finish running tasks before updating.";
+            UpdateStatus.Text = _text.Update_FinishTasks;
             return;
         }
         if (!typeof(MainWindow).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(value => value.Key == "ViewerSingleFile" && bool.TryParse(value.Value, out var single) && single))
         {
-            UpdateStatus.Text = _text.CultureName.StartsWith("de") ? "Automatische Updates benötigen die veröffentlichte Einzeldatei-Version." : "Automatic updates require the published single-file application.";
+            UpdateStatus.Text = _text.Update_SingleFileRequired;
             return;
         }
-        if (switchToX64 && !await ConfirmPluginCleanupAsync(_text.Update_SwitchToX64,
-                string.Format(release!.SelfContained ? _text.Update_SwitchToX64Confirm : _text.Update_SwitchToX64ConfirmAvaloniaRuntime, release.Version),
-                _text.Update_SwitchToX64)) return;
         if (rollback && !await ConfirmPluginCleanupAsync(_text.Nsz_Rollback, _text.Update_RollbackConfirm, _text.Nsz_Rollback)) return;
         if (_closed || _updateCancellation != null) return;
         using var cancellation = new CancellationTokenSource();
@@ -480,10 +504,10 @@ public partial class MainWindow
         using var workspaceJob = LockWorkspace(SettingsTab);
         try
         {
-            var worker = Environment.ProcessPath ?? throw new IOException("Executable path unavailable.");
+            var worker = Environment.ProcessPath ?? throw new IOException(_text.Update_ExecutablePathUnavailable);
             var image = AvaloniaAppUpdater.GetRunningAppImage();
             var bundle = AvaloniaAppUpdater.GetRunningMacBundle();
-            if (ViewerDataDirectory.IsAppImage && image == null) throw new IOException("The original AppImage path is unavailable.");
+            if (ViewerDataDirectory.IsAppImage && image == null) throw new IOException(_text.Update_AppImagePathUnavailable);
             var executable = image ?? worker;
             string job;
             if (rollback)
@@ -554,7 +578,7 @@ public partial class MainWindow
 
     private Button CreateReleaseButton(string repository)
     {
-        var button = new Button { Content = "GitHub Releases…", Tag = "https://github.com/" + repository + "/releases" };
+        var button = new Button { Content = _text.Update_GitHubReleases, Tag = "https://github.com/" + repository + "/releases" };
         button.Click += OpenUpdateRelease;
         return button;
     }

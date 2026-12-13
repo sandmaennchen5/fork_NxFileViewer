@@ -19,8 +19,8 @@ function adminNavigation(string $section): void {
     echo '<script src="/assets/admin-tables.js" defer></script>';
     webLanguageSelector();
     echo '<nav>';
-    foreach([''=>webT('Verwaltung'),'umfragen'=>webT('Umfragen'),'support'=>'Support','meldungen'=>webT('Meldungsarchiv'),'statistik'=>webT('Statistik'),'users'=>webT('Benutzer'),'account'=>webT('Mein Konto')] as $path=>$label){
-        $permission=['umfragen'=>'view_polls','support'=>'view_support','meldungen'=>'view_support','statistik'=>'view_statistics','users'=>'manage_users'][$path]??null;
+    foreach([''=>webT('Verwaltung'),'umfragen'=>webT('Umfragen'),'support'=>'Support','meldungen'=>webT('Meldungsarchiv'),'statistik'=>webT('Statistik'),'badges'=>webT('Projekt-Badges'),'users'=>webT('Benutzer'),'account'=>webT('Mein Konto')] as $path=>$label){
+        $permission=['umfragen'=>'view_polls','support'=>'view_support','meldungen'=>'view_support','statistik'=>'view_statistics','badges'=>'view_statistics','users'=>'manage_users'][$path]??null;
         if($permission&&!adminCan($permission))continue;
         echo '<a style="margin-right:16px" href="/admin/'.$path.'">'.$label.'</a>';
     }
@@ -28,7 +28,7 @@ function adminNavigation(string $section): void {
 }
 $error='';$adminUser=null;$pending=null;$codes=[];
 $section=match(rtrim((string)parse_url($_SERVER['REQUEST_URI']??'/admin/',PHP_URL_PATH),'/')){
- '/admin','/admin/index.php'=>'','/admin/umfragen'=>'umfragen','/admin/support'=>'support','/admin/meldungen'=>'meldungen','/admin/support/log'=>'support-log','/admin/support/ids'=>'support-ids','/admin/statistik'=>'statistik','/admin/users'=>'users','/admin/account'=>'account',default=>null};
+ '/admin','/admin/index.php'=>'','/admin/umfragen'=>'umfragen','/admin/support'=>'support','/admin/meldungen'=>'meldungen','/admin/support/log'=>'support-log','/admin/support/ids'=>'support-ids','/admin/statistik'=>'statistik','/admin/badges'=>'badges','/admin/users'=>'users','/admin/account'=>'account',default=>null};
 if($section===null){http_response_code(404);exit;}
 try{
  $config=require dirname(__DIR__,2).'/store/config.php';$security=adminSecurityPolicy($config);$sessionExpired=adminStartSession($security);
@@ -106,6 +106,11 @@ try{
 if($error===''&&$adminUser){
  $routes=['meldungen'=>['view_support','admin-reports.php'],'umfragen'=>['view_polls','polls.php'],'support'=>['view_support','support.php'],'support-ids'=>['view_support','support-ids.php'],'support-log'=>['download_logs','private-log.php'],'statistik'=>['view_statistics','statistics.php']];
  if(isset($routes[$section])){adminRequirePermission($routes[$section][0]);define('NX_ADMIN_SECTION',$section);if($section==='umfragen')unset($_GET['api'],$_GET['results'],$_GET['image'],$_GET['poll']);require dirname(__DIR__).'/'.$routes[$section][1];exit;}
+ if($section==='badges'){
+  adminRequirePermission('view_statistics');
+  define('NX_ADMIN_PROJECT_BADGES',true);
+  header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://img.shields.io; frame-ancestors 'none'; form-action 'self'");
+ }
  if($section==='users')adminRequirePermission('manage_users');
 }
 function adminCsrf(): string{return '<input type="hidden" name="csrf" value="'.adminEscape($_SESSION['csrf']??'').'">';}
@@ -125,6 +130,7 @@ function adminConfirmation(): void {echo webT('<label>Eigenes Passwort <input ty
 <?php else: adminNavigation($section); ?>
 <p><?=webT('Angemeldet als ')?><strong><?=adminEscape($adminUser['username'])?></strong></p>
 <?php if($section==='users'&&adminCan('manage_users')): require dirname(__DIR__).'/admin-users.php';
+elseif($section==='badges'&&$error===''): require dirname(__DIR__).'/admin-badges.php';
 elseif($section==='account'): require dirname(__DIR__).'/admin-account.php';
 else: ?><p><?=webT('Wähle oben einen Verwaltungsbereich aus.')?></p><?php endif ?>
 <?php endif ?></html>

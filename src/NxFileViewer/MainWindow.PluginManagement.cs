@@ -29,6 +29,12 @@ public partial class MainWindow
         ManagedPluginRows.Children.Clear();
         _pluginUpdateMessages.Clear();
         var config = ExternalSources.Current;
+        foreach (var (component, name) in PluginUpdateNames)
+        {
+            if (_preferences.IsPluginEnabled(component)) continue;
+            _availablePluginUpdates.Remove(name);
+            _pluginUpdateStatuses.Remove(name);
+        }
 
         var settings = new AppSettings
         {
@@ -68,11 +74,13 @@ public partial class MainWindow
         if (kronosPath != null && string.IsNullOrWhiteSpace(_preferences.SharedSettings.KronosPackageDirectory))
             _preferences.SharedSettings.KronosPackageDirectory = _editedSharedSettings.KronosPackageDirectory = kronosPath;
 
-        AddPluginRow(CreateManagedPluginSection("NxNandManager", config.NandRepository,
+        if (_preferences.IsPluginEnabled("NxNandManager"))
+            AddPluginRow(CreateManagedPluginSection("NxNandManager", config.NandRepository,
             nand.InstalledVersion ?? ReadInstalledVersion(settings.NandExecutablePath), settings.NandPluginActive,
             nand.UpdateAsync, nand.CanRollback, nand.Rollback, nand.OldVersionDirectories, nand.RemoveOldVersions, SaveNand,
             supportsManagement: ExternalSources.PluginPackage("Nand") != null));
-        AddPluginRow(CreateManagedPluginSection("nicoboss/nsz", config.NszRepository,
+        if (_preferences.IsPluginEnabled("NSZ"))
+            AddPluginRow(CreateManagedPluginSection("nicoboss/nsz", config.NszRepository,
             nsz.InstalledVersion ?? ReadInstalledVersion(settings.NszExecutablePath), settings.NszPluginActive,
             (progress, token) => nsz.UpdateAsync(progress, token), nsz.CanRollback, nsz.Rollback,
             nsz.OldVersionDirectories, nsz.RemoveOldVersions, SaveNsz, nsz.RootDirectory,
@@ -81,28 +89,22 @@ public partial class MainWindow
         NxPressPath.PlaceholderText = nxPress.Executable;
         RefreshEngineAvailability();
         var canInstallNxPress = ExternalSources.PluginPackage("NxPress") != null;
-        AddPluginRow(CreateManagedPluginSection("NXPress", config.NxPressRepository,
+        if (_preferences.IsPluginEnabled("NXPress"))
+            AddPluginRow(CreateManagedPluginSection("NXPress", config.NxPressRepository,
             ReadInstalledVersion(nxPress.Executable), canInstallNxPress,
             nxPress.UpdateAsync, nxPress.CanRollback, nxPress.Rollback, nxPress.OldVersions,
             nxPress.RemoveOldVersions, RefreshFilePackageActions,
             supportsManagement: canInstallNxPress));
-        var rust = CreatePackageSection("nscb_rust", config.RustPackageRepository, PackageComponent.Rust,
-            (progress, token) => installer.InstallAsync(PackageEngine.Rust, progress, token));
-        var desktop = CreatePackageSection("NSCB Desktop", config.RustDesktopRepository, PackageComponent.Desktop, installer.InstallDesktopAsync);
-        var desktopColumn = new Border
-        {
-            Child = desktop,
-            BorderThickness = new Thickness(1, 0, 0, 0),
-            Padding = new Thickness(12, 0, 0, 0)
-        };
-        desktopColumn.Classes.Add("update-plugin-row");
-        var rustRow = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,3*"), ColumnSpacing = 12 };
-        Grid.SetColumn(desktopColumn, 1);
-        rustRow.Children.Add(rust);
-        rustRow.Children.Add(desktopColumn);
-        AddPluginRow(rustRow);
-        AddPluginRow(CreatePackageSection("Kronos / NSC_BUILDER", config.KronosPackageRepository, PackageComponent.Kronos,
-            (progress, token) => installer.InstallAsync(PackageEngine.Kronos, progress, token)));
+        if (_preferences.IsPluginEnabled("Rust"))
+            AddPluginRow(CreatePackageSection("nscb_rust", config.RustPackageRepository, PackageComponent.Rust,
+                (progress, token) => installer.InstallAsync(PackageEngine.Rust, progress, token)));
+        if (_preferences.IsPluginEnabled("Desktop"))
+            AddPluginRow(CreatePackageSection("NSCB Desktop", config.RustDesktopRepository, PackageComponent.Desktop, installer.InstallDesktopAsync));
+        if (_preferences.IsPluginEnabled("Kronos"))
+            AddPluginRow(CreatePackageSection("Kronos / NSC_BUILDER", config.KronosPackageRepository, PackageComponent.Kronos,
+                (progress, token) => installer.InstallAsync(PackageEngine.Kronos, progress, token)));
+        ManagedPluginHeading.IsVisible = ManagedPluginRows.IsVisible = ManagedPluginRows.Children.Count > 0;
+        RefreshHomeUpdateNotice();
 
         void SaveNand()
         {

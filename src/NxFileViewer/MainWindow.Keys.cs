@@ -110,14 +110,10 @@ public partial class MainWindow
             var title = KeyDownloads.Destination(TitleKeysPath.Text, Path.Combine(ViewerDataDirectory.Root, "title.keys"));
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             if (string.Equals(prod, title, comparison))
-                throw new ArgumentException(KeyValidationMessage(
-                    "prod.keys und title.keys benötigen unterschiedliche Zielpfade.",
-                    "prod.keys and title.keys require different destination paths."));
+                throw new ArgumentException(_text.KeysValidation_DifferentDestinations);
             if (string.Equals(prod, SharedKeyFiles.BackupPath(title), comparison) ||
                 string.Equals(title, SharedKeyFiles.BackupPath(prod), comparison))
-                throw new ArgumentException(KeyValidationMessage(
-                    "Der Zielpfad einer Schlüsseldatei entspricht dem Sicherungspfad der anderen Datei.",
-                    "One key file's destination matches the other file's backup path."));
+                throw new ArgumentException(_text.KeysValidation_BackupPathConflict);
             var prodUrl = KeyDownloads.ResolveUrl(ProdKeysDownloadUrl.Text?.Trim() ?? "", host);
             var titleUrl = KeyDownloads.ResolveUrl(TitleKeysDownloadUrl.Text?.Trim() ?? "", host);
             var downloader = new HttpDownloader();
@@ -334,10 +330,8 @@ public partial class MainWindow
             }
         }
         return lines.Count == 0
-            ? KeyValidationMessage("Keine gültigen Schlüssel gefunden.", "No valid keys found.")
+            ? _text.KeysValidation_NoValidKeys
             : string.Join(Environment.NewLine, lines);
     }
 
-    private static string KeyValidationMessage(string german, string english) =>
-        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? german : english;
 }

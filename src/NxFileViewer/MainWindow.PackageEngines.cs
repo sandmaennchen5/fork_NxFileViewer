@@ -55,11 +55,7 @@ public partial class MainWindow
                         operation == PackageOperation.Split && !explicitTarget
                             ? Path.GetExtension(path).ToLowerInvariant() is not (".nsp" or ".xci")
                             : !Path.GetExtension(path).Equals("." + nxPressType, StringComparison.OrdinalIgnoreCase)))
-                        throw new InvalidDataException(NxPressText(
-                            "NXPress chose a different output format for this package.",
-                            "NXPress hat für dieses Paket ein anderes Ausgabeformat gewählt.",
-                            "NXPress a choisi un autre format de sortie pour ce paquet.",
-                            "NXPress eligió otro formato de salida para este paquete."));
+                        throw new InvalidDataException(_text.NxPress_OutputFormatMismatch);
                     validate(output);
                     return output;
                 }

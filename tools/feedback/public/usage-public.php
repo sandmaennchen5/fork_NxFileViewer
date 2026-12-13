@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/store/web-language.php';
 header('Cache-Control: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://img.shields.io; frame-ancestors 'none'");
 ini_set('display_errors', '0');
 $charts = [
     'versionen' => [webT('Versionen'), 'version'],
@@ -29,6 +29,13 @@ function publicUsageDays(mixed $value, int $default): int {
 }
 function publicUsageGraphicUrl(string $path, int $days): string {
     return $path . '?' . http_build_query(['lang' => webLanguage(), 'tage' => $days]);
+}
+function publicUsageBadgeUrl(string $badge, int $days, array $parameters = []): string {
+    $source = 'https://nxfile.sandmaennchen5.de' . publicUsageGraphicUrl('/statistik/badges/' . $badge . '.json', $days);
+    if ($parameters) $source .= '&' . http_build_query($parameters);
+    return 'https://img.shields.io/endpoint?' . http_build_query(
+        ['url' => $source, 'style' => 'flat-square', 'color' => '2563eb'], '', '&', PHP_QUERY_RFC3986
+    );
 }
 function publicUsageLabel(string $key, string $label): string {
     if ($key === 'programmauslieferung') return usageProgramDeliveryLabel($label);
@@ -89,8 +96,10 @@ try {
             http_response_code(404);
             exit(webT('Badge nicht gefunden.'));
         }
-        if ($badge === 'installationen') usageBadge(usageText('badges.installations', ['days' => $days]), $total);
-        if ($badge === 'installs') usageBadge(usageText('badges.installs', ['days' => $days]), $total);
+        if (in_array($badge, ['installationen', 'installs'], true)) {
+            $label = usageText('badges.' . ($badge === 'installationen' ? 'installations' : 'installs'), ['days' => $days]);
+            usageBadge($label, $total);
+        }
         [$title, $expression] = $charts[$badge];
         $rows = publicUsageRows($db, $badge, $expression, $cutoff, false);
         $combined = $_GET['kombiniert'] ?? '0';
@@ -159,7 +168,7 @@ try {
 ?>
 <!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="300"><title><?=webT('NxFileViewer Nutzungsstatistik')?></title>
-<style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:960px;margin:40px auto;padding:0 20px;line-height:1.6}img{display:block;width:100%;height:auto;border-radius:12px}section{margin:32px 0}h1{font-size:1.8rem}h2{font-size:1.2rem}code{overflow-wrap:anywhere}</style>
+<style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:960px;margin:40px auto;padding:0 20px;line-height:1.6}img{display:block;width:100%;height:auto;border-radius:12px}.statistics-badge{display:inline-block;width:auto;max-width:100%;border-radius:0}section{margin:32px 0}h1{font-size:1.8rem}h2{font-size:1.2rem}code{overflow-wrap:anywhere}</style>
 <h1><?=webT('NxFileViewer Nutzungsstatistik')?></h1><?php webLanguageSelector(); ?>
 <form action="/statistik" method="get">
 <input type="hidden" name="lang" value="<?=webLanguage()?>">
@@ -168,8 +177,8 @@ try {
 <?php endforeach ?>
 <button type="submit"><?=webT('Anzeigen')?></button>
 </form>
-<?php foreach(['installationen','installs'] as $badge):$url=publicUsageGraphicUrl('/statistik/badges/'.$badge.'.svg', $badgeDays); ?>
-<p><a href="<?=publicUsageEscape($url)?>"><img style="width:auto;max-width:100%" src="<?=publicUsageEscape($url)?>" alt="<?=publicUsageEscape(usageText('badges.'.($badge==='installationen'?'installations':'installs'),['days'=>$badgeDays]))?>"></a></p>
+<?php foreach(['installationen','installs'] as $badge):$url=publicUsageBadgeUrl($badge, $badgeDays); ?>
+<p><a href="<?=publicUsageEscape($url)?>"><img class="statistics-badge" src="<?=publicUsageEscape($url)?>" alt="<?=publicUsageEscape(usageText('badges.'.($badge==='installationen'?'installations':'installs'),['days'=>$badgeDays]))?>"></a></p>
 <?php endforeach ?>
 <?php $installationTrend = publicUsageEscape(publicUsageGraphicUrl('/statistik/verlauf/installationen.svg', $trendDays)); ?>
 <section><h2><?=webT('Aktive Installationen im Verlauf')?></h2><a href="<?=$installationTrend?>"><img src="<?=$installationTrend?>" alt="<?=webT('Verlauf der aktiven Installationen')?>"></a></section>
@@ -178,7 +187,7 @@ try {
 [$title, $expression] = $definition; $hasTrend = $definition[2] ?? true;
 $bars=publicUsageGraphicUrl('/statistik/'.$key.'.svg', $barDays);
 $trend=publicUsageGraphicUrl('/statistik/verlauf/'.$key.'.svg', $trendDays);
-$badge=publicUsageGraphicUrl('/statistik/badges/'.$key.'.svg', $badgeDays); ?>
+$badge=publicUsageEscape(publicUsageBadgeUrl($key, $badgeDays, ['kombiniert' => '1'])); ?>
 <section><h2><?=publicUsageEscape($title)?></h2>
 <a href="<?=publicUsageEscape($bars)?>"><img src="<?=publicUsageEscape($bars)?>" alt="<?=webT('Aktive Kennungen nach')?> <?=publicUsageEscape($title)?>"></a>
 <p><a href="<?=publicUsageEscape($bars)?>"><?=webT('Balkengrafik für README oder Webseite')?></a></p>
@@ -186,10 +195,10 @@ $badge=publicUsageGraphicUrl('/statistik/badges/'.$key.'.svg', $badgeDays); ?>
 <a href="<?=publicUsageEscape($trend)?>"><img src="<?=publicUsageEscape($trend)?>" alt="<?=webT('Verlauf nach')?> <?=publicUsageEscape($title)?>"></a>
 <p><a href="<?=publicUsageEscape($trend)?>"><?=webT('Verlauf für README oder Webseite')?></a></p>
 <?php endif ?>
-<p><?=webT('Kombi-Badge:')?> <a href="<?=publicUsageEscape($badge.'&kombiniert=1')?>"><img style="width:auto;max-width:100%" src="<?=publicUsageEscape($badge.'&kombiniert=1')?>" alt="<?=publicUsageEscape($title)?> – <?=webT('alle Werte')?>"></a></p>
+<p><?=webT('Kombi-Badge:')?> <a href="<?=$badge?>"><img class="statistics-badge" loading="lazy" src="<?=$badge?>" alt="<?=publicUsageEscape($title)?> – <?=webT('alle Werte')?>"></a></p>
 <p><?=webT('Einzel-Badges:')?>
 <?php foreach (publicUsageRows($db, $key, $expression, $now - $badgeDays * 86400) as $label => $count): ?>
-<a href="<?=publicUsageEscape($badge.'&wert='.rawurlencode((string)$label))?>"><?=publicUsageEscape(usageDisplayLabel((string)$label))?> (<?=$count?>)</a>
+<a href="<?=publicUsageEscape(publicUsageBadgeUrl($key, $badgeDays, ['wert' => (string)$label]))?>"><?=publicUsageEscape(usageDisplayLabel((string)$label))?> (<?=$count?>)</a>
 <?php endforeach ?></p></section>
 <?php endforeach ?>
 <p><?=webT('Die Seite aktualisiert sich alle fünf Minuten. Die Grafiken werden bei jedem Abruf aus den aktuellen Meldungen erzeugt. Eingebettete Bilder können durch externe Zwischenspeicher verzögert aktualisiert werden.')?></p>

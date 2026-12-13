@@ -63,7 +63,6 @@ public partial class MainWindow
 
     private void AddSystemReportControls(StackPanel general)
     {
-        var language = _text.CultureName.Split('-')[0];
         var option = new CheckBox { Margin = new Thickness(0,4,0,4) };
         option.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(AppSettings.SendAnonymousUsageStatistics))
         {
@@ -72,20 +71,8 @@ public partial class MainWindow
             Converter = new InvertedSystemReportConverter()
         });
         var hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,8) };
-        option.Content = language switch
-        {
-            "de" => "Systembericht deaktivieren",
-            "fr" => "Désactiver le rapport système",
-            "es" => "Desactivar el informe del sistema",
-            _ => "Disable system report"
-        };
-        hint.Text = language switch
-        {
-            "de" => "Aktivierte Systemberichte senden Programmversion und Systemdetails beim ersten Start nach jeweils 7 Tagen. Standardreports bei Erststart, App-Updates sowie Architektur- oder .NET-Paketwechseln werden unabhängig von dieser Option gesendet. Die App erfasst keine Nutzungsdauer.",
-            "fr" => "Les rapports système activés sont envoyés au premier démarrage après 7 jours. Les rapports standard au premier lancement, après une mise à jour ou un changement d’architecture ou de distribution .NET sont indépendants de cette option. L’application ne mesure pas le temps d’utilisation.",
-            "es" => "Los informes del sistema activados se envían al primer inicio después de 7 días. Los informes estándar al primer inicio, al actualizar la aplicación o al cambiar la arquitectura o distribución de .NET son independientes de esta opción. La aplicación no mide el tiempo de uso.",
-            _ => "Enabled system reports send app version and system details at the first startup after 7 days. Standard reports on first launch, app updates and architecture or .NET distribution changes are independent of this option. The app does not track time spent using it."
-        };
+        option.Content = _text.Settings_DisableSystemReport;
+        hint.Text = _text.Settings_DisableSystemReportHint;
         option.IsCheckedChanged += (_, _) => { _editedSharedSettings.UsageStatisticsChoiceConfirmed = true; _editedSharedSettings.UsageStatisticsChoiceVersion = Emignatik.NxFileViewer.Services.UsageStatisticsService.BuildVersion; };
         general.Children.Add(new Separator { Margin = new Thickness(0,8) }); general.Children.Add(option); general.Children.Add(hint);
     }

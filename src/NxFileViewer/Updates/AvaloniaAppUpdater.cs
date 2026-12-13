@@ -16,7 +16,7 @@ namespace NxFileViewer.Avalonia.Updates;
 
 internal sealed record AvaloniaRelease(string Version, string AssetName, string DownloadUrl, string? Digest, bool RequiresManifest,
     bool HasReleaseManifest = false, DateTimeOffset? ReleasedAt = null, bool IsNxForge = false, string? NativeMigrationTarget = null,
-    bool SelfContained = false, string? RuntimeIdentifier = null);
+    bool SelfContained = false, string? RuntimeIdentifier = null, string? ReleaseNotes = null);
 internal sealed record UpdateFile(string Name, string Sha256);
 internal sealed record UpdateJob(int ParentId, long ParentStarted, string Executable, string PreviousExecutable, UpdateFile[] Files, string? PreviousSha256 = null, UpdateFile[]? Remove = null, UpdateFile[]? ExpectedInstalled = null, string? MacBundle = null, string? NativeMigrationTarget = null);
 internal sealed record UpdateBackup(string Executable, string InstalledExecutable, UpdateFile[] Files, UpdateFile[] InstalledFiles);
@@ -64,6 +64,7 @@ internal static partial class AvaloniaAppUpdater
         var versionTag = VersionFromTag(tag);
         if (!ViewerVersion.TryParse(versionTag, out _)) return null;
         var releasedAt = VersionArchiveNames.ReleaseDate(release);
+        var notes = release.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString() : null;
         var suffix = rid.StartsWith("win-", StringComparison.Ordinal) ? rid[4..] : rid;
         var runtime = selfContained ? "_self-contained" : "";
         var assets = release.GetProperty("assets").EnumerateArray().ToArray();
@@ -82,7 +83,7 @@ internal static partial class AvaloniaAppUpdater
                 if (asset.ValueKind == JsonValueKind.Undefined) continue;
                 var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(name)}";
                 var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-                return new(versionTag, name, url, digest, false, ReleasedAt: releasedAt, IsNxForge: isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
+                return new(versionTag, name, url, digest, false, ReleasedAt: releasedAt, IsNxForge: isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid, ReleaseNotes: notes);
             }
             return null;
         }
@@ -93,7 +94,7 @@ internal static partial class AvaloniaAppUpdater
             if (currentAsset.ValueKind == JsonValueKind.Undefined) continue;
             var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(currentName)}";
             var digest = currentAsset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-            return new(versionTag, currentName, url, digest, true, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
+            return new(versionTag, currentName, url, digest, true, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid, ReleaseNotes: notes);
         }
         foreach (var prefix in new[] { "NxFileViewerFork_Avalonia", "NxFileViewerFork" })
         {
@@ -106,9 +107,20 @@ internal static partial class AvaloniaAppUpdater
             if (asset.ValueKind == JsonValueKind.Undefined) continue;
             var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(name)}";
             var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-            return new(versionTag, name, url, digest, generic, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
+            return new(versionTag, name, url, digest, generic, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid, ReleaseNotes: notes);
         }
         return null;
+    }
+
+    internal static (string Changelog, string Notices) SplitReleaseNotes(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return ("", "");
+        const string noticesPattern = @"<!-- nxfileviewer-release-notices -->(.*?)<!-- /nxfileviewer-release-notices -->";
+        const string downloadsPattern = @"<!-- nxfileviewer-release-asset-guide -->.*?(?:<!-- /nxfileviewer-release-asset-guide -->|\z)";
+        var notices = Regex.Match(body, noticesPattern, RegexOptions.Singleline).Groups[1].Value.Trim();
+        var changelog = Regex.Replace(body, noticesPattern, "", RegexOptions.Singleline);
+        changelog = Regex.Replace(changelog, downloadsPattern, "", RegexOptions.Singleline);
+        return (changelog.Trim(), notices);
     }
 
     internal static AvaloniaRelease? SelectWindowsX64Package(JsonElement release, string repository, bool installedWithRuntime) =>

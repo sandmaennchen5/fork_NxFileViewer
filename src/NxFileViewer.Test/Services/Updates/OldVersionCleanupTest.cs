@@ -29,6 +29,28 @@ public sealed class OldVersionCleanupTest : IDisposable
     }));
 
     [Fact]
+    public void UninstallRemovesOnlyTheManagedActiveInstallationAndKeepsBackups()
+    {
+        var storage = new PluginVersionStorage(_root, Path.Combine(_root, "active.json"));
+        var outside = Path.Combine(_root, "custom.exe");
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(outside, "custom");
+        storage.Publish(Version(), new("fixture/plugin", "1.0"));
+        var active = storage.Publish(Version(), new("fixture/plugin", "2.0"));
+        var backup = Assert.Single(storage.ArchivedBackups());
+
+        Assert.Equal(Path.GetDirectoryName(active), storage.UninstallManaged());
+        Assert.Null(storage.Read());
+        Assert.False(File.Exists(active));
+        Assert.True(File.Exists(backup));
+        Assert.True(File.Exists(outside));
+
+        Assert.Equal(active, storage.Publish(Version(), new("fixture/plugin", "3.0")));
+        Assert.Equal(active, storage.Read()!.Current);
+    }
+
+
+    [Fact]
     public void PluginMigrationAndUpdatesKeepAFixedPathAndThreeRollbackArchives()
     {
         var storage = new PluginVersionStorage(_root, Path.Combine(_root, "active.json"));

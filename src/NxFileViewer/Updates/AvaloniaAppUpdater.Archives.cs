@@ -55,8 +55,7 @@ internal static partial class AvaloniaAppUpdater
     {
         foreach (var updates in UpdateDirectories(install, dataRoot))
         {
-            if (!Directory.Exists(updates)) continue;
-            CheckDirectory(updates);
+            if (CompletedStagesIn(updates).Length == 0) continue;
             using var updateLock = OpenUpdateLock(updates);
             foreach (var stage in CompletedStagesIn(updates))
                 OldVersionCleanup.TryTrimBackups(() =>

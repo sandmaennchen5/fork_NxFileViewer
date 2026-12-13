@@ -33,7 +33,7 @@ public partial class MainWindow
                 activity.Text = string.Join(Environment.NewLine, new[] { false, true }.Select(onDesktop =>
                 {
                     var directory = ShortcutDirectory(onDesktop);
-                    var label = onDesktop ? "Desktop" : IntegrationStatusGerman ? "Anwendungsmenü" : "Application menu";
+                    var label = onDesktop ? _text.Integration_Desktop : _text.Integration_ApplicationMenu;
                     if (directory == null) return label + " — " + _text.LinuxShortcutNoDesktop;
                     var active = new[] { false, true }.Select(appImage =>
                         Path.Combine(directory, LinuxDesktopLauncher.LauncherId(appImage) + ".desktop"))

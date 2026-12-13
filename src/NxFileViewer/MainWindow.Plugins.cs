@@ -60,6 +60,9 @@ public partial class MainWindow
         try
         {
             var plugin = (sender as Button)?.Tag as string;
+            var component = plugin switch { "NAND" => "NxNandManager", "Rust" => "Desktop", "Backend" => "Rust", _ => plugin };
+            if (component == null || !_preferences.IsPluginEnabled(component) ||
+                plugin == "Rust" && !_preferences.IsPluginEnabled("Rust")) return;
             var selected = sender switch
             {
                 _ when ReferenceEquals(sender, HomeNandLaunch) => _preferences.NandGuiPath,

@@ -8,82 +8,47 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
-## [4.2.1-beta4] - 2026-12-12
+## [4.2.1] - 2026-12-13
 
 ### Added
 
-- Check or rebuild selected NSPs from the Batch context menu. Both actions support multiple files. Enable the optional StandardNSP column to see the result for each source file. [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55)
-- Import files from Sphaira over USB MTP on 64-bit Linux and macOS using libmtp. Imported files are cached locally for single-file or batch inspection.
-- Manage file associations on Linux and macOS and see integration status in Settings.
-- Add firmware hash references for Nintendo Switch system version 23.6.0.
+- Check and rebuild uncompressed NSPs as StandardNSP in single-file and batch mode. Rebuild compatible dumps as separate files with SHA-256 results. Batch results can show a StandardNSP status column. [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55)
+- Validate CNMT content hashes and sizes, tickets, certificates and PFS0 layout during StandardNSP checks. Rebuild compatible personalized dumps with Common Tickets and DBI updates with a matching signed ticket from a reference NSP.
+- Inspect NCA signatures and integrity for each base game, update and DLC in multi-content packages. Keep the overall package result in the File section, and show each content's result in the batch overview and table. [Issue #88](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/88)
+- Install and update NXPress, use it for supported package operations, and pack, unpack or convert NUP and NXFormat files from the NUP menu. Configure a primary and optional backup engine for compression and package operations.
+- Import missing entries from a local title key file. Preserve existing entries and back up existing key files before replacing them during downloads.
+- Import Sphaira USB MTP files on 64-bit Linux and macOS, manage file associations on both platforms, and verify firmware against Nintendo Switch 23.6.0 hash references.
+- Add Ubuntu and Alpine Docker builds with browser access through noVNC.
+- Import Sphaira files with libmtp into the local cache. Docker builds include only the native application libraries for their target x64 or ARM64 architecture.
 
 ### Changed
 
-- Prefer the matching AppImage or macOS app bundle when updating an eligible portable installation. Preserve the active data folder and keep the previous executable available for rollback.
-- Offer an in-app switch from the x86 Viewer to the x64 build on compatible Windows systems.
-- Prepare the updater to recognize NXForge 1.0.0 as the successor to NxFileViewer Fork 4.2.1. On first regular launch, NXForge can move the selected legacy data folder to `NXForge-Data` in the same location.
-- Configure runner labels independently for Windows, Linux and macOS in the GitHub build and release workflows.
-- Generate release download instructions from the packages actually built and include build durations in local publish size reports.
+- Show content type, Title ID and title name in multi-content selectors. Identify associated titles in the file tree and synchronize expanded batch table rows with the selected content in the overview.
+- Choose portable, Documents or per-user data storage. Keep managed plugin installations in stable folders and archive earlier versions for rollback. Group optional settings into Features and Plugins on one page, and offer to uninstall a managed plugin when disabling it.
+- Show a release's changelog and notices before confirming an in-app update. Offer a switch from x86 to x64 on compatible Windows systems, prefer eligible native Linux and macOS packages, and make completed backups available for rollback.
+- Use the shared localization catalog for StandardNSP, NXPress, NUP, update, key-management and integration messages in English, German, French and Spanish.
+- Support per-character filename replacement rules and update Avalonia to 12.2.1.
+- Label unavailable engines, verify package contents before publishing output and place the NSZ block size selector directly below compression mode. NUP archive operations can run without production keys.
+- Check NXPress downloads with SHA-256 and launch its interface from Settings or the Start page. Use the configured production keys for the interface when available.
+- Repair managed plugin paths when moving the data folder. Keep up to three program or plugin rollback archives per component and store update data in the active data folder.
+- Configure Windows, Linux and macOS runner labels independently. Generate release download instructions from the built packages and include build durations in local publish size reports.
 
 ### Fixed
 
-- Improve Linux NAND drive discovery and report when device access requires elevated permissions.
-- Improve Linux distribution identification in session logs, including SteamOS.
-
-## [4.2.1-beta3] - 2026-12-10
-
-### Added
-
-- Show NCA signature and integrity results for the selected base game, update, or DLC in single-file and batch verification. The File section continues to show the overall package results. [Issue #88](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/88)
-- Import missing entries from a local title key file into the active title key file. Preserve existing entries and report how many entries were added or skipped as invalid.
-
-### Changed
-
-- Show the content type, Title ID, and title name in both content selectors. In the single-file Content tree, list the titles associated with each NCA or NCZ, including shared files.
-- Show individual verification results in expanded batch rows and separate content rows such as `:1` and `:2`. Use the same status colors as the overview and synchronize the expanded table selection with the file and content shown in the batch overview.
-
-### Fixed
-
-- In single-file and batch overviews, select the first language with a title or publisher. Fall back to another readable `icon_*.dat` from the same content when the selected language has no readable icon, including when all text fields are empty. [Issue #89](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/89)
-- Launch the NXPress interface with access to the configured production keys when available.
-- Back up existing key files before replacing them during downloads and reject destinations that overlap with another key file or its backup path.
-
-## [4.2.1-beta2] - 2026-12-10
-
-### Added
-
-- Install and update NXPress from the Update Center. Choose an NXPress executable or open its interface from either plugin settings area. Show a direct NXPress launch on the Start page, with a toggle under Optional Features. Verify release downloads with SHA-256 and retain the previous installation for rollback.
-- Choose a primary engine and an optional backup from side-by-side dropdowns for compression/decompression and package merge, split and conversion. NXPress and None are available in both roles. Engines without an installation are labeled in the dropdowns. Verify package contents before publishing the output.
-- Pack dump folders as NUP, unpack opened NUP files and convert between NUP and NXFormat from the File check NUP menu. These operations run without production keys.
-- Configure individual filename character replacements for single-file and batch renaming. See which operating systems disallow each character and apply the same rules across platforms, including Docker.
-- Choose between portable, Documents and per-user application data storage. Move the data folder from Settings or migrate an older layout at startup with progress feedback. Existing locations can be selected at startup, and managed plugin paths are repaired after a move.
-- Add Ubuntu and Alpine Docker builds with browser access through noVNC
-
-### Changed
-
-- Place the NSZ block size selector directly below the compression mode in the compression settings.
-- Check NSO headers and segment bounds in NUP ExeFS during individual and batch integrity checks. Report truncated modules even when their stored SHA-256 hashes match.
-- Keep managed plugins in stable active folders and track versions in a central catalog. Archive previous program and plugin installations as ZIPs, keeping up to three backups per component. Store update data in the active data folder and read Windows package metadata during update preparation without copying it next to the executable.
-- Publish Docker images with only the native application libraries for the target Linux architecture. Ubuntu and Alpine builds remain available for x64 and ARM64.
-- Update Avalonia to 12.2.1.
-
-### Fixed
-
-- Remove obsolete batch-history JSON files after successful conversion and clear the nicoboss/nsz download cache after successful installation.
-- Store temporary solid NCZ decoding data in the writable viewer data folder so that reading works from a read-only AppImage mount. Remove temporary firmware-hash backups after a successful refresh.
+- Choose a language with a title or publisher in the single-file and batch overviews. Use a readable icon from the same content when the selected language has no readable icon, including when every text field is empty. [Issue #89](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/89)
+- Check NSO headers and segment bounds in NUP ExeFS, and use the viewer data folder for solid NCZ decoding from a read-only AppImage.
+- Improve Linux NAND drive discovery, report permission requirements, and improve Linux distribution identification in logs, including SteamOS.
+- Report invalid lines skipped during title key import and reject downloads whose destinations overlap another key file or its backup.
+- Remove old batch-history JSON files after successful conversion, clear the nicoboss/nsz download cache after installation and remove temporary firmware-hash backups after refresh.
 - Fix managed plugin installation and migration, including NXPress, and use platform-neutral file-manager wording for batch actions.
-
-## [4.2.1-beta1] - 2026-11-30
-
-### Added
-
-- Check uncompressed NSPs against the StandardNSP format and rebuild compatible dumps as separate NSP files with a SHA-256 result. The check validates NCA signatures, CNMT content hashes and sizes, ticket and certificate requirements, and the PFS0 layout.
-- Convert personalized tickets to Common Tickets using the source console's eTicket RSA keypair from local `prod.keys`. Use the verified Common certificate from a user-selected NSP or certificate file when required.
-- Rebuild DBI update dumps with a blanked ticket signature by using a matching signed ticket from a reference NSP. Validate the ticket body and signature before writing the output.
 
 ### Verified
 
 - Rebuilt base, update and DLC dumps from nxdumptool, Sphaira and DBI to the same SHA-256 values as the nxdumptool references, including personalized base and DLC dumps.
+
+### Upgrade notes
+
+- The updater recognizes NXForge 1.0.0 as the successor to NxFileViewer Fork 4.2.1. On first regular launch, NXForge can move the selected legacy data folder to `NXForge-Data` in the same location.
 
 ## [4.2.0] - 2026-11-29
 

@@ -74,7 +74,7 @@ public partial class MainWindow
         StandardNspActiveSetting.IsChecked = preferences.SharedSettings.EnableStandardNsp;
         NupActiveSetting.IsChecked = preferences.SharedSettings.EnableNup;
         NandPluginActiveSetting.IsChecked = preferences.SharedSettings.EnableNandPlugin;
-        NandPluginSettingsTab.IsVisible = preferences.NandActive && preferences.SharedSettings.EnableNandPlugin;
+        NandPluginSettingsTab.IsEnabled = preferences.IsPluginEnabled("NxNandManager");
         ExportVisibleSetting.IsChecked = preferences.ExportVisibleColumnsOnly;
         SelectChoice(LogLevelSetting, preferences.LogMinimumLevel);
         RefreshLogFilterVisibility();
@@ -87,6 +87,11 @@ public partial class MainWindow
         NszActiveSetting.IsChecked = preferences.NszActive;
         RefreshFilePackageActions();
         PackageOperationsActiveSetting.IsChecked = PackagePluginSettingsTab.IsVisible = preferences.PackageOperationsActive;
+        NszPluginEnabledSetting.IsChecked = preferences.SharedSettings.EnableNszComponent;
+        RustPluginEnabledSetting.IsChecked = preferences.SharedSettings.EnableRustComponent;
+        DesktopPluginEnabledSetting.IsChecked = preferences.SharedSettings.EnableDesktopComponent;
+        KronosPluginEnabledSetting.IsChecked = preferences.SharedSettings.EnableKronosComponent;
+        NxPressPluginEnabledSetting.IsChecked = preferences.SharedSettings.EnableNxPressComponent;
         LoadEngineSelections(preferences);
         _keysPath = ResolveKeyFile(preferences.ProdKeysPath, "prod.keys");
         PackageFile.TitleKeysFilePath = ResolveKeyFile(preferences.TitleKeysPath, "title.keys");
@@ -106,23 +111,38 @@ public partial class MainWindow
         NandDirectSetting.IsChecked = preferences.NandDirectStart;
         RustDirectSetting.IsChecked = preferences.RustDirectStart;
         KronosDirectSetting.IsChecked = preferences.KronosDirectStart;
-        NxPressDirectSetting.Content = NxPressText("Launch NXPress directly", "NXPress direkt starten",
-            "Lancer NXPress directement", "Iniciar NXPress directamente");
+        NxPressDirectSetting.Content = _text.Features_NxPressGui;
         NxPressDirectSetting.IsChecked = preferences.NxPressDirectStart;
         if (_batchMemoryDiagnostics != null) RefreshBatchDiagnostics("diagnostics-setting-changed");
         Emignatik.NxFileViewer.Localization.LocalizationManager.Instance.Keys = _text;
         DataContext = _text;
+        foreach (var column in RenameBatchRows.Columns)
+            column.Header = column.SortMemberPath switch
+            {
+                "Source" => _text.RenamingTool_OldName,
+                "Destination" => _text.RenamingTool_NewName,
+                "Status" => _text.RenamingTool_ColumnStatus,
+                "Error" => _text.BatchIntegrity_Error,
+                _ => column.Header
+            };
+        foreach (var column in NandFiles.Columns)
+            column.Header = ColumnPath(column) switch
+            {
+                "Name" => _text.BatchIntegrity_File,
+                "Title" => _text.Nand_ExplorerTitle,
+                "TitleId" => _text.CnmtOverview_TitleId,
+                "UserId" => _text.Nand_ExplorerUserId,
+                "Type" => _text.BatchTable_Type,
+                "Size" => _text.FileInfo_FileSize,
+                _ => column.Header
+            };
         if (OperatingSystem.IsWindows())
         {
             try { Emignatik.NxFileViewer.Services.FileAssociations.ExplorerIntegration.UpdateLanguage(_text.CultureName); }
             catch (Exception error) { LogSession("WARN", error.Message); }
         }
-        RenameCompactPaths.Content = _text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
-            ? "Pfade abkürzen (QUELL:: / ZIEL::)" : "Shorten paths (QUELL:: / ZIEL::)";
-        RenameBatchPreviewButton.Content = _text.CultureName.Split('-')[0] switch
-        {
-            "de" => "Prüfen", "fr" => "Vérifier", "es" => "Comprobar", _ => "Check"
-        };
+        RenameCompactPaths.Content = _text.RenamingTool_CompactPaths;
+        RenameBatchPreviewButton.Content = _text.RenamingTool_BatchCheck;
         ApplyTitleDbPreferences(preferences);
         RefreshUpdateDataSummaries();
         LoadRenamePresets();
@@ -153,17 +173,17 @@ public partial class MainWindow
 
     private void LoadEngineSelections(ViewerPreferences preferences)
     {
-        var primary = NxPressText("Primary engine", "Hauptengine", "Moteur principal", "Motor principal");
-        var backup = NxPressText("Backup engine", "Backupengine", "Moteur de secours", "Motor de respaldo");
-        var none = NxPressText("None", "Keine", "Aucun", "Ninguno");
+        var primary = _text.Plugin_PrimaryEngine;
+        var backup = _text.Plugin_BackupEngine;
+        var none = _text.Plugin_NoEngine;
         CompressionPrimaryEngineLabel.Text = PackagePrimaryEngineLabel.Text = primary;
         CompressionBackupEngineLabel.Text = PackageBackupEngineLabel.Text = backup;
         CompressionNoPrimaryEngineOption.Content = PackageNoPrimaryEngineOption.Content =
             CompressionNoBackupEngineOption.Content = PackageNoBackupEngineOption.Content = none;
         RefreshEngineAvailability();
 
-        var compressionPrimary = preferences.PrimaryCompressionEngine();
-        var packagePrimary = preferences.SharedSettings.PackageEngine.Primary();
+        var compressionPrimary = preferences.CompressionEngines().FirstOrDefault(NszCompressionEngine.None);
+        var packagePrimary = preferences.PackageEngines().FirstOrDefault(PackageEngine.None);
         CompressionEngineSetting.SelectedIndex = Array.IndexOf(CompressionChoices, compressionPrimary);
         PackageEngineSetting.SelectedIndex = Array.IndexOf(PackageChoices, packagePrimary);
 
@@ -173,30 +193,38 @@ public partial class MainWindow
         PackageBackupEngineSetting.SelectedIndex = packageBackup == PackageEngine.None ? 0 : Array.IndexOf(PackageChoices, packageBackup) + 1;
     }
 
+    private void PluginEnabledSettingChanged(object? sender, RoutedEventArgs e) => RefreshEngineAvailability();
+
     private void EnginePathChanged(object? sender, TextChangedEventArgs e) => RefreshEngineAvailability();
 
     private void RefreshEngineAvailability()
     {
         if (CompressionBackupEngineSetting == null || PackageBackupEngineSetting == null ||
-            NszCliPath == null || RustBackendPath == null || KronosGuiPath == null) return;
+            NszCliPath == null || RustBackendPath == null || KronosGuiPath == null || NxPressPluginEnabledSetting == null) return;
 
         var rust = PackageEnginePaths.ResolveRust(EffectivePluginPath(RustBackendPath) ?? "");
         var kronos = ResolvePackageKronosDirectory(_preferences with { KronosGuiPath = EffectivePluginPath(KronosGuiPath) });
         var nxPress = File.Exists(ResolveNxPressExecutable(NxPressPath?.Text));
-        var unavailable = NxPressText("not installed", "nicht installiert", "non installé", "no instalado");
+        var unavailable = _text.Plugin_EngineNotInstalled;
 
-        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 0, "cxfcxf / nscb_rust", File.Exists(rust));
-        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 1, "nicoboss/nsz", File.Exists(EffectivePluginPath(NszCliPath)));
-        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 2, "NXPress", nxPress);
-        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 0, "cxfcxf / nscb_rust", File.Exists(rust));
-        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 1, "Kronos / NSC_BUILDER", PackageEngineAvailable(PackageEngine.Kronos, rust, kronos));
-        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 2, "NXPress", nxPress);
+        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 0, "cxfcxf / nscb_rust", File.Exists(rust), RustPluginEnabledSetting.IsChecked == true);
+        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 1, "nicoboss/nsz", File.Exists(EffectivePluginPath(NszCliPath)), NszPluginEnabledSetting.IsChecked == true);
+        SetEngineOption(CompressionEngineSetting, CompressionBackupEngineSetting, 2, "NXPress", nxPress, NxPressPluginEnabledSetting.IsChecked == true);
+        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 0, "cxfcxf / nscb_rust", File.Exists(rust), RustPluginEnabledSetting.IsChecked == true);
+        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 1, "Kronos / NSC_BUILDER", PackageEngineAvailable(PackageEngine.Kronos, rust, kronos), KronosPluginEnabledSetting.IsChecked == true);
+        SetEngineOption(PackageEngineSetting, PackageBackupEngineSetting, 2, "NXPress", nxPress, NxPressPluginEnabledSetting.IsChecked == true);
 
-        void SetEngineOption(ComboBox primary, ComboBox backup, int index, string name, bool installed)
+        void SetEngineOption(ComboBox primary, ComboBox backup, int index, string name, bool installed, bool enabled)
         {
             var label = installed ? name : $"{name} ({unavailable})";
-            ((ComboBoxItem)primary.Items[index]!).Content = label;
-            ((ComboBoxItem)backup.Items[index + 1]!).Content = label;
+            var primaryItem = (ComboBoxItem)primary.Items[index]!;
+            var backupItem = (ComboBoxItem)backup.Items[index + 1]!;
+            primaryItem.Content = backupItem.Content = label;
+            primaryItem.IsVisible = primaryItem.IsEnabled = backupItem.IsVisible = backupItem.IsEnabled = enabled;
+            if (enabled) return;
+            if (primary.SelectedIndex == index)
+                primary.SelectedIndex = backup.SelectedIndex > 0 ? backup.SelectedIndex - 1 : primary.Items.Count - 1;
+            if (backup.SelectedIndex == index + 1) backup.SelectedIndex = 0;
         }
     }
 
@@ -223,8 +251,12 @@ public partial class MainWindow
         CompressionBlockSetting.IsEnabled = (primary == 1 || backup == 2) && CompressionModeSetting.SelectedIndex == 2;
     }
 
-    private void SavePreferences(object? sender, RoutedEventArgs e)
+    private async void SavePreferences(object? sender, RoutedEventArgs e)
     {
+        if (_workspaceJobs.Count != 0 || _updateCancellation != null) return;
+        using var settingsJob = LockWorkspace(SettingsTab);
+        var previous = _preferences;
+        _editedSharedSettings = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(_editedSharedSettings))!;
         if (_keyDownloadCancellation != null) return;
         _editedSharedSettings.BatchGroupFiles = BatchGroupFiles.IsChecked == true;
         _editedSharedSettings.SdBatchSourceMode = _batchSourceMode;
@@ -232,6 +264,11 @@ public partial class MainWindow
         _editedSharedSettings.SaveTicketKeys = SaveTicketKeysSetting.IsChecked == true;
         _editedSharedSettings.NandBisKeysPath = NandBisKeysPath.Text?.Trim() ?? "";
         _editedSharedSettings.PackageEngine = PackageChoices[Math.Max(0, PackageEngineSetting.SelectedIndex)];
+        _editedSharedSettings.EnableNszComponent = NszPluginEnabledSetting.IsChecked == true;
+        _editedSharedSettings.EnableRustComponent = RustPluginEnabledSetting.IsChecked == true;
+        _editedSharedSettings.EnableDesktopComponent = DesktopPluginEnabledSetting.IsChecked == true;
+        _editedSharedSettings.EnableKronosComponent = KronosPluginEnabledSetting.IsChecked == true;
+        _editedSharedSettings.EnableNxPressComponent = NxPressPluginEnabledSetting.IsChecked == true;
         _editedSharedSettings.EnableStandardNsp = StandardNspActiveSetting.IsChecked == true;
         _editedSharedSettings.EnableNup = NupActiveSetting.IsChecked == true;
         _editedSharedSettings.EnableNandPlugin = NandPluginActiveSetting.IsChecked == true;
@@ -281,9 +318,17 @@ public partial class MainWindow
             if (OperatingSystem.IsWindows())
                 Emignatik.NxFileViewer.Services.FileAssociations.ExplorerRegistration.SynchronizeFeatures(
                     preferences.NszActive, preferences.PackageOperationsActive, preferences.SharedSettings.EnableNup);
+            var updated = await RemoveDisabledPluginsAsync(previous, preferences);
+            if (_closed) return;
+            if (!ReferenceEquals(updated, preferences))
+            {
+                updated.Save();
+                ApplyPreferences(updated);
+                RefreshManagedPluginRows();
+            }
             SettingsStatus.Text = "";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException or JsonException or InvalidDataException)
         {
             SettingsStatus.Text = ex.Message;
         }

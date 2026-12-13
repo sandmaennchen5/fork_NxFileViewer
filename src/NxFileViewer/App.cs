@@ -20,6 +20,9 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
     private readonly System.Collections.Generic.Queue<ExplorerLaunchRequest> _pendingFileActivations = new();
     private ILocalizationKeys _startupText = LocalizationCatalog.Resolve(startupLanguage);
 
+    // The XAML previewer creates the application without launch arguments.
+    public App() : this(null, null, null, null) { }
+
     [STAThread]
     public static void Main(string[] args)
     {

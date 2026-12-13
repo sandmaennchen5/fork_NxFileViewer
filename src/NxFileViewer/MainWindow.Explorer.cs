@@ -150,9 +150,7 @@ public partial class MainWindow
             System.Security.Cryptography.CryptographicException)
         {
             status.Text = error.Message.Contains("0x800B0109", StringComparison.OrdinalIgnoreCase)
-                ? (_text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
-                    ? "Windows vertraut der Signatur dieser lokalen MSIX nicht (0x800B0109). Verwende das Online-Setup mit Zertifikatsbestätigung oder eine MSIX mit bereits vertrauenswürdiger Signatur."
-                    : "Windows does not trust this local MSIX signature (0x800B0109). Use online setup with certificate confirmation, or a package with a trusted signature.")
+                ? _text.Explorer_LocalMsixUntrusted
                 : error.Message;
             LogSession("ERROR", error.Message);
         }

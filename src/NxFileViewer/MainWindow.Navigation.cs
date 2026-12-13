@@ -78,15 +78,15 @@ public partial class MainWindow
         var missingKeys = string.IsNullOrWhiteSpace(_keysPath) || !File.Exists(_keysPath);
         HomeKeysWarning.IsVisible = FileKeysWarning.IsVisible = missingKeys;
         RefreshStatusKeyWarning();
-        HomeNszLaunch.IsVisible = _preferences.NszDirectStart;
-        HomeNandLaunch.IsVisible = _preferences.NandDirectStart;
-        HomeRustLaunch.IsVisible = _preferences.RustDirectStart;
+        HomeNszLaunch.IsVisible = _preferences.NszDirectStart && _preferences.IsPluginEnabled("NSZ");
+        HomeNandLaunch.IsVisible = _preferences.NandDirectStart && _preferences.IsPluginEnabled("NxNandManager");
+        HomeRustLaunch.IsVisible = _preferences.RustDirectStart && _preferences.IsPluginEnabled("Desktop") && _preferences.IsPluginEnabled("Rust");
         HomeNandLaunch.IsEnabled = File.Exists(_preferences.NandGuiPath);
         HomeNszLaunch.IsEnabled = File.Exists(EffectivePluginPath(NszGuiPath));
         HomeRustLaunch.IsEnabled = File.Exists(EffectivePluginPath(RustDesktopPath)) && File.Exists(EffectivePluginPath(RustBackendPath));
-        HomeNxPressLaunch.IsVisible = _preferences.NxPressDirectStart;
+        HomeNxPressLaunch.IsVisible = _preferences.NxPressDirectStart && _preferences.IsPluginEnabled("NXPress");
         HomeNxPressLaunch.IsEnabled = File.Exists(ResolveNxPressExecutable(_preferences.NxPressPath));
-        HomeKronosLaunch.IsVisible = _preferences.KronosDirectStart && File.Exists(EffectivePluginPath(KronosGuiPath));
+        HomeKronosLaunch.IsVisible = _preferences.KronosDirectStart && _preferences.IsPluginEnabled("Kronos") && File.Exists(EffectivePluginPath(KronosGuiPath));
         HomePluginPanel.IsVisible = HomeNandLaunch.IsVisible || HomeNszLaunch.IsVisible ||
             HomeRustLaunch.IsVisible || HomeKronosLaunch.IsVisible || HomeNxPressLaunch.IsVisible;
         FileCloseButton.IsEnabled = _openedPath != null;

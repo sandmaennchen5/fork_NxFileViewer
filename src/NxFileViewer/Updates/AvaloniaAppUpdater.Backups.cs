@@ -63,8 +63,7 @@ internal static partial class AvaloniaAppUpdater
     {
         var legacy = UpdateDirectory(install, null);
         var current = UpdateDirectory(install, dataRoot);
-        if (SameUpdatePath(legacy, current) || !Directory.Exists(legacy)) return;
-        CheckDirectory(legacy);
+        if (SameUpdatePath(legacy, current) || CompletedStagesIn(legacy).Length == 0) return;
         using var legacyLock = OpenUpdateLock(legacy);
         var stages = CompletedStagesIn(legacy);
         if (stages.Length == 0) return;
@@ -98,13 +97,38 @@ internal static partial class AvaloniaAppUpdater
         }
     }
 
+    internal static void CleanEmptyLegacyUpdateDirectory(string install, string dataRoot)
+    {
+        // On Windows a lock opened with FileShare.None cannot be deleted while held.
+        // On Unix unlinking a held lock can allow a second process to lock a different inode.
+        if (!OperatingSystem.IsWindows()) return;
+        var legacy = UpdateDirectory(install, null);
+        if (SameUpdatePath(legacy, UpdateDirectory(install, dataRoot)) || !Directory.Exists(legacy)) return;
+        CheckDirectory(legacy);
+        var lockPath = Path.Combine(legacy, "update.lock");
+        if (Directory.EnumerateFileSystemEntries(legacy).Any(path => !SameUpdatePath(path, lockPath))) return;
+        try
+        {
+            if (File.Exists(lockPath))
+            {
+                CheckFile(lockPath);
+                if (new FileInfo(lockPath).Length != 0) return;
+                File.Delete(lockPath);
+            }
+            Directory.Delete(legacy);
+        }
+        catch (IOException) { } // An older updater may still be using the directory.
+    }
+
     internal static void TrimCompletedStages(string install, string? dataRoot, string? currentStage = null)
     {
         var legacy = UpdateDirectory(install, null);
         var current = UpdateDirectory(install, dataRoot);
         using var legacyLock = !SameUpdatePath(legacy, current) ? OpenExistingLock(legacy) : null;
         using var currentLock = OpenExistingLock(current);
-        var backups = CompletedStages(install, dataRoot)
+        var backups = (currentLock == null ? [] : CompletedStagesIn(current))
+            .Concat(legacyLock == null ? [] : CompletedStagesIn(legacy))
+            .OrderByDescending(Directory.GetLastWriteTimeUtc).ThenBy(path => path, StringComparer.Ordinal)
             .Where(stage => File.Exists(Path.Combine(stage, CompletedBackup)) ||
                 (File.Exists(Path.Combine(stage, "job.json")) &&
                  !File.Exists(Path.Combine(stage, BackupManifest)) &&
@@ -118,9 +142,7 @@ internal static partial class AvaloniaAppUpdater
 
         static FileStream? OpenExistingLock(string path)
         {
-            if (!Directory.Exists(path)) return null;
-            CheckDirectory(path);
-            return OpenUpdateLock(path);
+            return CompletedStagesIn(path).Length == 0 ? null : OpenUpdateLock(path);
         }
     }
 

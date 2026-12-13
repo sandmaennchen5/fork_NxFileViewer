@@ -11,7 +11,7 @@ Identical logos within a scan share one image entry. Updating or resuming a scan
 
 Completed rows use detached metadata snapshots in the normal file/package overview.
 Selecting a result, package or language reads only its stored metadata and needed logo.
-It does not reopen the NSP/XCI/NSZ/XCZ or containing archive, and does not start verification.
+It does not reopen the NSP/XCI/NSZ/XCZ or containing archive, and does not start verification. Multi-content results can include a separate signature and integrity status for each title. The overview prefers the chosen language's saved image and can use another readable saved image from the same content.
 The full scan object graph is released after each result. Only the current overview's
 images are decoded; changing the selection releases the previous image cache.
 Copy/save image actions use the saved logo. Homebrew titles and logos are included.

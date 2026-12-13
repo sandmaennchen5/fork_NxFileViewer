@@ -25,6 +25,48 @@ public partial class MainWindow
         return path.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? path : null;
     }
 
+    private async System.Threading.Tasks.Task<ViewerPreferences> RemoveDisabledPluginsAsync(
+        ViewerPreferences previous, ViewerPreferences next)
+    {
+        var plugins = Path.Combine(ViewerDataDirectory.Root, "Plugins");
+        foreach (var (component, name) in PluginUpdateNames)
+        {
+            var disabled = component == "Desktop"
+                ? previous.SharedSettings.EnableDesktopComponent && !next.SharedSettings.EnableDesktopComponent
+                : previous.IsPluginEnabled(component) && !next.IsPluginEnabled(component);
+            if (!disabled) continue;
+            var packageEngine = component is "Rust" or "Desktop" or "Kronos";
+            var root = Path.Combine(plugins, packageEngine ? "PackageEngines" : component);
+            var owner = packageEngine ? Path.Combine(root, component) : root;
+            var storage = new PluginVersionStorage(root, Path.Combine(owner, "active.json"));
+            if (storage.ManagedActiveDirectory() == null) continue;
+            var prompt = string.Format(_text.Plugin_UninstallManagedPrompt, name);
+            var remove = _text.Plugin_UninstallManaged;
+            var keep = _text.Plugin_KeepInstalled;
+            var confirmed = await ConfirmPluginCleanupAsync(_text.Workspace_Plugins, prompt, remove, keep);
+            if (_closed) return next;
+            if (!confirmed) continue;
+            if (await System.Threading.Tasks.Task.Run(storage.UninstallManaged) is not { } removed) continue;
+            string? KeepExternal(string? path)
+            {
+                if (string.IsNullOrWhiteSpace(path)) return path;
+                var relative = Path.GetRelativePath(removed, path);
+                return relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                    Path.IsPathRooted(relative) ? path : null;
+            }
+
+            next = next with
+            {
+                NszGuiPath = KeepExternal(next.NszGuiPath), NszCliPath = KeepExternal(next.NszCliPath),
+                NandGuiPath = KeepExternal(next.NandGuiPath), NxPressPath = KeepExternal(next.NxPressPath),
+                RustBackendPath = KeepExternal(next.RustBackendPath), RustDesktopPath = KeepExternal(next.RustDesktopPath),
+                KronosGuiPath = KeepExternal(next.KronosGuiPath)
+            };
+            next.SharedSettings.KronosPackageDirectory = KeepExternal(next.SharedSettings.KronosPackageDirectory) ?? "";
+        }
+        return next;
+    }
+
     private ViewerPreferences AdoptExistingPlugins(ViewerPreferences preferences)
     {
         try

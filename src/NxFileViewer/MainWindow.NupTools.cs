@@ -17,24 +17,13 @@ public partial class MainWindow
     private bool NupToolsAvailable => !_closed && _preferences.SharedSettings.EnableNup &&
         _batchCancellation == null && _mtpCancellation == null && _fileVerificationCancellation == null;
 
-    private string NxPressText(string english, string german, string french, string spanish) =>
-        _preferences.Language.Split('-', '_')[0].ToLowerInvariant() switch
-        {
-            "de" => german,
-            "fr" => french,
-            "es" => spanish,
-            _ => english
-        };
-
     private void RefreshNupTools()
     {
         NupToolsButton.IsVisible = _preferences.SharedSettings.EnableNup;
         NupToolsButton.IsEnabled = NupToolsAvailable;
         NupToNxMenu.IsEnabled = UnpackNupMenu.IsEnabled = _overviewPackage?.Type == "NUP" && File.Exists(_overviewPackage.Path);
-        PackNupMenu.Header = NxPressText("Pack dump folder…", "Dump-Ordner packen…",
-            "Créer un NUP depuis un dossier…", "Empaquetar carpeta de volcado…");
-        UnpackNupMenu.Header = NxPressText("Unpack opened NUP…", "Geöffnete NUP-Datei entpacken…",
-            "Extraire le NUP ouvert…", "Extraer el NUP abierto…");
+        PackNupMenu.Header = _text.Nup_PackFolder;
+        UnpackNupMenu.Header = _text.Nup_UnpackOpened;
     }
 
     private async void PackNupClicked(object? sender, RoutedEventArgs e) => await RunNupToolAsync(NxPressArchiveAction.PackNup);
@@ -157,9 +146,7 @@ public partial class MainWindow
             if (outputs.Length != 1 || (outputIsDirectory
                 ? !Directory.Exists(outputs[0])
                 : !File.Exists(outputs[0]) || !string.Equals(Path.GetExtension(outputs[0]), expectedExtension, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException(NxPressText("NXPress produced no usable output.",
-                    "NXPress hat keine verwendbare Ausgabe erzeugt.", "NXPress n’a produit aucun résultat utilisable.",
-                    "NXPress no produjo un resultado utilizable."));
+                throw new InvalidDataException(_text.NxPress_NoUsableOutput);
 
             var output = outputs[0];
             var published = Path.Combine(destination, Path.GetFileName(output));
