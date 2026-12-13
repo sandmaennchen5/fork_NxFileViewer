@@ -56,7 +56,9 @@ jobs:
             }
 
             const notes = (release.body ?? '')
-              .split(/^####[ \t]+Which ZIP file do I need\?[ \t]*$/m, 1)[0]
+              .replace(/<!-- nxfileviewer-release-asset-guide -->[\s\S]*?<!-- \/nxfileviewer-release-asset-guide -->/g, '')
+              .replace(/<!-- \/?nxfileviewer-release-notices -->/g, '')
+              .split(/<!-- nxfileviewer-release-asset-guide -->|^####[ \t]+Which ZIP file do I need\?[ \t]*$/m, 1)[0]
               .trim();
             const description = notes.length > 4000
               ? notes.slice(0, 3995).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '\n\n...'

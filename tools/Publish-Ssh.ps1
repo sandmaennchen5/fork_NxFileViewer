@@ -25,8 +25,7 @@ $scpCommand = if ($ProtectedPassword) { 'pscp' } else { 'scp' }
 . (Join-Path $PSScriptRoot 'Publish-BuildIdentity.ps1')
 $git = Get-PublishGitExecutable
 if (!$git) { throw 'Git was not found. Install Git for Windows or add the directory containing git.exe to PATH, then reopen PowerShell.' }
-$requiredLocalTools = @('tar',$sshCommand)
-if (!$DockerTag) { $requiredLocalTools += $scpCommand }
+$requiredLocalTools = @('tar',$sshCommand,$scpCommand)
 foreach ($name in $requiredLocalTools) {
     if (!(Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) { throw "SSH publishing requires $name in PATH." }
 }
@@ -41,33 +40,23 @@ function Quote-RemotePath([string]$Path) {
     $escapedQuote = "'" + '"' + "'" + '"' + "'"
     return "'" + $Path.Replace("'", $escapedQuote) + "'"
 }
-function Send-SshArchive([string]$Executable, [string[]]$Arguments, [string]$ArchivePath) {
-    $start = [Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = $Executable
-    $start.UseShellExecute = $false
-    $start.RedirectStandardInput = $true
-    if ($start.PSObject.Properties['ArgumentList']) {
-        foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
-    } else {
-        # Windows PowerShell 5.1 exposes a command line rather than an argument list.
-        $start.Arguments = @(foreach ($argument in $Arguments) {
-            '"' + ($argument -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
-        }) -join ' '
+function Send-DockerBuildArchive([string]$CopyCommand, [string[]]$ConnectionOptions, [bool]$UsePutty,
+    [string]$Destination, [string]$RemoteDirectory, [string]$Archive) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $target = "${Destination}:$RemoteDirectory/source.tar.gz"
+    $sftp = @(if ($UsePutty) { '-sftp' })
+    & $CopyCommand @ConnectionOptions @sftp $Archive $target
+    if ($LASTEXITCODE -eq 0) { return }
+
+    # Some NAS servers expose a different filesystem through their SFTP subsystem.
+    # Legacy SCP uses a remote shell, so only pass a plain path to that protocol.
+    if ($RemoteDirectory -cmatch '^/[A-Za-z0-9._/-]+$') {
+        Write-Warning 'SFTP upload failed. Retrying the archive transfer with SCP.'
+        $scp = if ($UsePutty) { '-scp' } else { '-O' }
+        & $CopyCommand @ConnectionOptions $scp $Archive $target
+        if ($LASTEXITCODE -eq 0) { return }
     }
-    $archive = [IO.File]::OpenRead($ArchivePath)
-    try {
-        $process = [Diagnostics.Process]::Start($start)
-        try {
-            $transferError = $null
-            $stdin = $process.StandardInput.BaseStream
-            try { $archive.CopyTo($stdin) }
-            catch [IO.IOException] { $transferError = $_.Exception }
-            finally { $stdin.Dispose() }
-            $process.WaitForExit()
-            if ($process.ExitCode -ne 0) { throw "SSH file transfer failed ($($process.ExitCode))." }
-            if ($transferError) { throw $transferError }
-        } finally { $process.Dispose() }
-    } finally { $archive.Dispose() }
+    throw "Could not upload the Docker build context to $target."
 }
 
 $remoteBase = if ($WorkDirectory.StartsWith('~/')) {
@@ -119,7 +108,7 @@ function Write-PinnedKnownHost([string]$Path) {
 }
 $createdRemote = $false
 $workerPath = 'export PATH="$HOME/.local/bin:$HOME/.dotnet:$HOME/.dotnet/tools:/opt/homebrew/bin:/usr/local/bin:/snap/bin:$PATH"'
-$requiredTools = if ($DockerTag) { @('docker','tar','cat') } else { @('pwsh','dotnet','tar') }
+$requiredTools = if ($DockerTag) { @('docker','tar','sha256sum') } else { @('pwsh','dotnet','tar') }
 if (!$DockerTag -and $Platform -eq 'Linux' -and @($BuildConfig.RuntimeIdentifiers | Where-Object { $_ -like '*-appimage' }).Count) {
     $requiredTools += 'appimagetool'
 }
@@ -202,6 +191,7 @@ umask 077
 cd "$(dirname "$0")"
 test "$(uname -s)" = "@@PLATFORM@@" || { echo "Incorrect build host OS (expected @@PLATFORM@@)." >&2; exit 1; }
 @@WORKER_PATH@@
+export MSBUILDTERMINALLOGGER=off
 mkdir source
 tar -xzf source.tar.gz -C source
 pwsh -NoLogo -NoProfile -File ./build.ps1 "$@"
@@ -264,20 +254,37 @@ tar -czf artifacts.tar.gz -C source/out .
             $imageTags += ' --tag ' + (Quote-RemotePath $localGhcrImage)
         }
         Write-Host "Sending Docker build context to $Destination"
-        $sshExecutable = (Get-Command $sshCommand -CommandType Application | Select-Object -First 1).Source
-        $uploadCommand = "umask 077; cat > $(Quote-RemotePath "$remote/source.tar.gz")"
-        try {
-            Send-SshArchive $sshExecutable ($connectionOptions + @('-T',$Destination,$uploadCommand)) (Join-Path $local 'source.tar.gz')
-        } catch {
-            throw "Could not send the Docker build context to ${Destination}:$remote/source.tar.gz. $($_.Exception.Message)"
-        }
+        Send-DockerBuildArchive $scpCommand $connectionOptions ([bool]$ProtectedPassword) $Destination $remote (Join-Path $local 'source.tar.gz')
 
-        $dockerBuild = 'cd {0} && mkdir source && tar -xzf source.tar.gz -C source && cd source && docker build --file {1} {2} --build-arg NXFV_SOURCE_COMMIT={3} --build-arg NXFV_SOURCE_STATE={4} --build-arg NXFV_SOURCE_ID={5} .' -f
-            (Quote-RemotePath $remote),$dockerfile,$imageTags,$sourceCommit,$sourceState,$sourceId
-        & $sshCommand @connectionOptions $Destination "$workerPath; $dockerBuild"
+        $archiveHash = (Get-FileHash -LiteralPath (Join-Path $local 'source.tar.gz') -Algorithm SHA256).Hash.ToLowerInvariant()
+        $dockerBuild = 'cd {0} && printf ''%s  source.tar.gz\n'' {1} | sha256sum -c - >&2 && mkdir source && tar -xzf source.tar.gz -C source && cd source && docker build --label io.github.nxfileviewer.publish-job={7} --file {2} {3} --build-arg NXFV_SOURCE_COMMIT={4} --build-arg NXFV_SOURCE_STATE={5} --build-arg NXFV_SOURCE_ID={6} . >&2' -f
+            (Quote-RemotePath $remote),$archiveHash,$dockerfile,$imageTags,$sourceCommit,$sourceState,$sourceId,$jobName
+        $quotedImage = Quote-RemotePath $image
+        # Keep double quotes out of the templates passed through Windows PowerShell to SSH.
+        $verifyImage = 'docker image inspect --format ''NXFV_DOCKER_LABELS={{json .Config.Labels}}'' ' + $quotedImage +
+            ' && docker image inspect --format ''NXFV_DOCKER_IMAGE={{.Id}}'' ' + $quotedImage
+        if ($DockerLocalGhcrTag) {
+            $verifyImage += ' && docker image inspect --format ''NXFV_DOCKER_ALIAS={{.Id}}'' ' + (Quote-RemotePath $localGhcrImage)
+        }
+        $result = & $sshCommand @connectionOptions $Destination "$workerPath; $dockerBuild && $verifyImage"
         if ($LASTEXITCODE -ne 0) { throw "Docker test image failed on $Destination ($LASTEXITCODE)." }
-        Write-Host "Docker test image on ${Destination}: $image"
-        if ($DockerLocalGhcrTag) { Write-Host "Additional local Docker tag on ${Destination}: $localGhcrImage" }
+        $labelLines = @($result | Where-Object { $_ -clike 'NXFV_DOCKER_LABELS=*' })
+        if ($labelLines.Count -ne 1) { throw "Docker did not report the built image labels on $Destination." }
+        $labels = $labelLines[0].Substring('NXFV_DOCKER_LABELS='.Length) | ConvertFrom-Json
+        if ($labels.'io.github.nxfileviewer.publish-job' -cne $jobName) {
+            throw "Docker image $image does not belong to this publish run on $Destination."
+        }
+        $imageIds = @($result | Where-Object { $_ -cmatch '^NXFV_DOCKER_IMAGE=sha256:[0-9a-f]{64}$' })
+        if ($imageIds.Count -ne 1) { throw "Docker did not confirm the built image and its tags on $Destination." }
+        $imageId = $imageIds[0].Substring('NXFV_DOCKER_IMAGE='.Length)
+        if ($DockerLocalGhcrTag) {
+            $aliasIds = @($result | Where-Object { $_ -clike 'NXFV_DOCKER_ALIAS=*' })
+            if ($aliasIds.Count -ne 1 -or $aliasIds[0] -cne "NXFV_DOCKER_ALIAS=$imageId") {
+                throw "Docker tags $image and $localGhcrImage refer to different images on $Destination."
+            }
+        }
+        Write-Host "Docker test image on ${Destination}: $image ($imageId)"
+        if ($DockerLocalGhcrTag) { Write-Host "Additional local Docker tag on ${Destination}: $localGhcrImage ($imageId)" }
         return
     }
     if ($InstallMissingTools) {
@@ -309,8 +316,12 @@ tar -czf artifacts.tar.gz -C source/out .
     if ($WaitForTestCopy) {
         $buildOptions += if ($ProtectedPassword) { '-t' } else { '-tt' }
     }
-    & $sshCommand @buildOptions $Destination $command
-    if ($LASTEXITCODE -ne 0) { throw "Publish failed on $Destination ($LASTEXITCODE)." }
+    $previousEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = $utf8
+        & $sshCommand @buildOptions $Destination $command
+        if ($LASTEXITCODE -ne 0) { throw "Publish failed on $Destination ($LASTEXITCODE)." }
+    } finally { [Console]::OutputEncoding = $previousEncoding }
 
     $download = (New-Item -ItemType Directory -Path 'download').FullName
     & $scpCommand @transferOptions "${Destination}:$remote/artifacts.tar.gz" artifacts.tar.gz

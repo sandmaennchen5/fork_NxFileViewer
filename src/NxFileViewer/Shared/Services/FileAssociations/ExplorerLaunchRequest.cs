@@ -60,7 +60,7 @@ public sealed record ExplorerLaunchRequest(ExplorerLaunchMode Mode, string[] Pat
         var normalized = paths.Select(p => {
             if (string.IsNullOrWhiteSpace(p) || p.IndexOf('\0') >= 0) throw new ArgumentException("Invalid file path.");
             return Path.GetFullPath(p);
-        }).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }).Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();
         if (mode != ExplorerLaunchMode.Automatic && normalized.Length == 0)
             throw new ArgumentException("Select at least one file or folder.");
         if (mode is ExplorerLaunchMode.FileOpen or ExplorerLaunchMode.FileVerify &&

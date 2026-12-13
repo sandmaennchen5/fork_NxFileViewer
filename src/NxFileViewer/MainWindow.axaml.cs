@@ -25,6 +25,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Workspace.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, Workspace) && ReferenceEquals(Workspace.SelectedItem, SettingsTab) &&
+                ReferenceEquals(SettingsPages.SelectedItem, ProgramSettingsTab))
+                RefreshProgramIntegrations();
+        };
         Title = HomeProgramName.Text = ViewerBrand.DisplayName;
         Entries.AddHandler(TreeViewItem.ExpandedEvent, EntryExpanded);
         NandTabIcon.Source = HomeNandIcon.Source = NandPluginIcon.Source = WorkspaceIcons.Read("NandIcon");

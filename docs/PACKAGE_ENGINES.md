@@ -24,7 +24,7 @@ commit with the current master commit. Custom installations without matching
 installation metadata cannot be checked automatically. Installing from Updates
 also refreshes an open settings draft so applying it later retains the new path.
 
-nscb_rust is downloaded as a Windows executable from the latest stable
+nscb_rust is downloaded for the target system from the latest stable
 [cxfcxf/nscb_rust release](https://github.com/cxfcxf/nscb_rust/releases), verified
 against the release asset's SHA-256 digest.
 

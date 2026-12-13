@@ -12,6 +12,7 @@ public class LocalizationKeys_DE : LocalizationKeysBase, ILocalizationKeys
     public string KeysValidation_ConsoleInvalid => "Konsolenschlüssel mit ungültigem Format: {0}";
     public string Nand_DriveNotElevated => "NxFileViewer läuft ohne Administratorrechte. Falls Windows den Zugriff auf ein physisches Laufwerk verweigert, starte das Programm über „Als Administrator ausführen“ neu.";
     public string BatchPackages_ExpandAll => "Alle Multipakete aufklappen";
+    public string Features_StandardNsp => "StandardNSP-Prüfung und Neuaufbau";
     public string Features_Nup => "NUP-Unterstützung (experimentell)";
     public string Features_NupDisabled => "NUP-Unterstützung ist deaktiviert. Aktiviere sie in den Einstellungen.";
 
@@ -201,6 +202,7 @@ public class LocalizationKeys_DE : LocalizationKeysBase, ILocalizationKeys
     public string Update_Auto => "Beim Start nach Programm-Updates suchen";
     public string Update_Check => "Nach Updates suchen";
     public string Update_Install => "Herunterladen und installieren";
+    public string Update_DockerImageHint => "Docker-Update: Bei einem Versions-Tag im Stack den neuen Image-Tag eintragen. Bei einem fortlaufenden Tag wie edge oder latest denselben Tag erneut herunterladen (Pull). Danach den Container mit dem aktualisierten Image neu erstellen.";
     public string Update_RateLimited => "GitHub-Abfragelimit erreicht. Erneut möglich ab {0:g}.";
     public string Update_CachedAt => "Gespeichertes Ergebnis vom {0:g}.";
     public string Update_Checking => "Suche nach Updates…";
@@ -940,8 +942,9 @@ public class LocalizationKeys_DE : LocalizationKeysBase, ILocalizationKeys
     public string Settings_AutoVerifyBatchDropTip => "Gilt für mehrere Dateien, Ordner und gemischte Auswahlen sowie einzelne Dateien im Reiter Stapelprüfung. Aktiviert Einlesen und Integritätsprüfung statt nur Einlesen. Die Prüfung kann abgebrochen werden.";
     public string Settings_AutoVerifyProgram => "Beim Öffnen im Programm";
     public string Settings_AutoVerifyProgramTip => "Gilt für „Datei öffnen“ und einzelne per Drag-and-drop geöffnete Dateien. Die Integritätsprüfung startet nach dem Einlesen und kann abgebrochen werden. Stapelprüfung und History behalten ihre eigenen Abläufe.";
-    public string Settings_AutoVerifyWindows => "Beim Öffnen über Windows";
-    public string Settings_AutoVerifyWindowsTip => "Gilt für Doppelklick und „Öffnen mit“ über die Windows-Dateizuordnung sowie einen Dateipfad beim Programmstart. Diese Einstellung ist unabhängig vom Öffnen innerhalb des Programms.";
+    public string Settings_AutoVerifyExternal => "Beim Öffnen über {0}";
+    public string Settings_AutoVerifyExternalTip => "Gilt für Doppelklick und „Öffnen mit“ über {0} sowie für Dateipfade beim Programmstart. Diese Einstellung ist unabhängig vom Öffnen innerhalb des Programms.";
+    public string Settings_FileManager => "Dateimanager";
     public string Settings_GroupGeneral => "Allgemein";
     public string Settings_GroupHistory => "Verlauf";
     public string Settings_GroupTitleInfo => "Titelinformationen";

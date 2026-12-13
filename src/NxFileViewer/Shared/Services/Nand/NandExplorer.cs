@@ -1,11 +1,13 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Xml.Linq;
 using Microsoft.Win32.SafeHandles;
 
 namespace Emignatik.NxFileViewer.Services.Nand;
@@ -23,7 +25,7 @@ public sealed record NandExplorerEntry(string Name, string Path, bool IsDirector
 // This reader deliberately exposes no writes to the NAND source.
 public sealed class NandExplorer : IDisposable
 {
-    private readonly List<(FileStream Stream, long Start, long Length)> _parts = new();
+    private readonly List<(FileStream Stream, long Start, long Length, int Alignment, bool UnixDevice)> _parts = new();
     private long _length;
     private NandExplorerPartition? _partition;
     private byte[]? _key;
@@ -32,10 +34,18 @@ public sealed class NandExplorer : IDisposable
     private long _fat, _data;
     private uint _root, _clusterCount;
     private readonly CancellationToken _token;
-    public static bool IsDevice(string path) => path.StartsWith(@"\\.\", StringComparison.Ordinal);
+    public static bool IsDevice(string path) => OperatingSystem.IsWindows()
+        ? path.StartsWith(@"\\.\", StringComparison.Ordinal)
+        : NandDriveDiscovery.IsUnixDevicePath(path);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool DeviceIoControl(SafeFileHandle handle, uint code, IntPtr input, uint inputSize,
         out long output, uint outputSize, out uint returned, IntPtr overlapped);
+
+    [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
+    private static extern int ReadDiskSize(SafeFileHandle handle, nuint request, out long value);
+
+    [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
+    private static extern int ReadBlockSize(SafeFileHandle handle, nuint request, out int value);
 
     public NandExplorer(string path, CancellationToken token = default)
     {
@@ -46,9 +56,28 @@ public sealed class NandExplorer : IDisposable
             {
                 var stream = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096);
                 long size;
+                var unixDevice = NandDriveDiscovery.IsUnixDevicePath(part);
+                var alignment = 512;
                 try
                 {
-                    if (IsDevice(part))
+                    if (unixDevice)
+                    {
+                        var handle = stream.SafeFileHandle;
+                        if (OperatingSystem.IsMacOS())
+                        {
+                            (size, alignment) = ReadMacDriveGeometry(part, token);
+                        }
+                        else
+                        {
+                            nuint sizeRequest = IntPtr.Size == 8 ? 0x80081272u : 0x80041272u;
+                            if (ReadDiskSize(handle, sizeRequest, out size) != 0 ||
+                                ReadBlockSize(handle, 0x1268, out alignment) != 0)
+                                throw new IOException("Cannot read drive geometry.");
+                        }
+                        if (size <= 0 || alignment is < 512 or > 65536 || size % alignment != 0)
+                            throw new IOException("Invalid drive geometry.");
+                    }
+                    else if (IsDevice(part))
                     {
                         if (!DeviceIoControl(stream.SafeFileHandle, 0x7405c, IntPtr.Zero, 0, out size, 8, out _, IntPtr.Zero))
                             throw new IOException("Cannot read drive size.");
@@ -56,11 +85,50 @@ public sealed class NandExplorer : IDisposable
                     else size = stream.Length;
                 }
                 catch { stream.Dispose(); throw; }
-                _parts.Add((stream, _length, size));
+                _parts.Add((stream, _length, size, alignment, unixDevice));
                 _length = checked(_length + size);
             }
         }
         catch { Dispose(); throw; }
+    }
+
+    private static (long Size, int Alignment) ReadMacDriveGeometry(string path, CancellationToken token)
+    {
+        var start = new ProcessStartInfo("/usr/sbin/diskutil") { UseShellExecute = false, RedirectStandardOutput = true };
+        start.ArgumentList.Add("info");
+        start.ArgumentList.Add("-plist");
+        start.ArgumentList.Add(Path.GetFileName(path).TrimStart('r'));
+        using var diskutil = Process.Start(start) ?? throw new IOException("Cannot start diskutil.");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        string output;
+        try
+        {
+            output = diskutil.StandardOutput.ReadToEndAsync(timeout.Token).GetAwaiter().GetResult();
+            diskutil.WaitForExitAsync(timeout.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            if (!diskutil.HasExited) diskutil.Kill();
+            token.ThrowIfCancellationRequested();
+            throw new IOException("Timed out reading drive geometry.");
+        }
+        if (diskutil.ExitCode != 0) throw new IOException("Cannot read drive geometry.");
+        return ParseMacDriveGeometry(output);
+    }
+
+    internal static (long Size, int Alignment) ParseMacDriveGeometry(string plist)
+    {
+        try
+        {
+            var entries = XDocument.Parse(plist).Root?.Element("dict")?.Elements().ToArray() ?? [];
+            string? Value(string key) => entries.SkipWhile(element => element.Name != "key" || element.Value != key).Skip(1).FirstOrDefault()?.Value;
+            if (long.TryParse(Value("TotalSize") ?? Value("DiskSize") ?? Value("Size"), out var size) &&
+                int.TryParse(Value("DeviceBlockSize"), out var alignment))
+                return (size, alignment);
+        }
+        catch (System.Xml.XmlException error) { throw new IOException("Cannot read drive geometry.", error); }
+        throw new IOException("Cannot read drive geometry.");
     }
 
     private byte[] ReadRaw(long offset, int count)
@@ -75,13 +143,21 @@ public sealed class NandExplorer : IDisposable
             var take = (int)Math.Min(count - written, part.Length - (offset - part.Start));
             // Raw devices can require sector-aligned offsets and reads.
             var position = offset - part.Start;
-            var aligned = position / 512 * 512;
+            var aligned = position / part.Alignment * part.Alignment;
             var skip = (int)(position - aligned);
-            var length = (skip + take + 511) / 512 * 512;
+            var length = (skip + take + part.Alignment - 1) / part.Alignment * part.Alignment;
             length = (int)Math.Min(length, part.Length - aligned);
             var buffer = new byte[length];
-            part.Stream.Position = aligned;
-            part.Stream.ReadExactly(buffer);
+            if (part.UnixDevice)
+            {
+                if (RandomAccess.Read(part.Stream.SafeFileHandle, buffer, aligned) != length)
+                    throw new EndOfStreamException("Incomplete NAND device read.");
+            }
+            else
+            {
+                part.Stream.Position = aligned;
+                part.Stream.ReadExactly(buffer);
+            }
             buffer.AsSpan(skip, take).CopyTo(bytes.AsSpan(written));
             offset += take; written += take;
         }

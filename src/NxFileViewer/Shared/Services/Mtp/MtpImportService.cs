@@ -91,6 +91,18 @@ public sealed partial class MtpImportService
                 var file = plan[index];
                 var destination = CachePath(session, file.Relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                if (_backend is LibMtpBackend usb)
+                {
+                    using var target = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    usb.Download(file.Entry.Path, target, (received, total) =>
+                    {
+                        reporter.SetMode(false);
+                        reporter.SetText(string.Format(LocalizationManager.Instance.Current.Keys.Mtp_Copying,
+                            file.Relative, index + 1, plan.Count, received, total));
+                        reporter.SetPercentage(total == 0 ? 1 : Math.Clamp((double)received / total, 0, 1));
+                    }, token);
+                    continue;
+                }
                 using var input = _backend.OpenRead(file.Entry.Path);
                 long length = -1;
                 try { length = input.Length; } catch (Exception ex) when (ex is NotSupportedException or System.Runtime.InteropServices.COMException) { }

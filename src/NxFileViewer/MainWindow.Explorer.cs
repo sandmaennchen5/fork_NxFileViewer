@@ -75,6 +75,7 @@ public partial class MainWindow
     private void InitializeExplorerRegistration()
     {
         ExplorerRegistrationPanel.IsVisible = OperatingSystem.IsWindows();
+        WindowsAssociationPanel.IsVisible = OperatingSystem.IsWindows();
         ModernExplorerActions.IsVisible = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) &&
             RuntimeInformation.OSArchitecture is Architecture.X64 or Architecture.Arm64;
     }
@@ -84,18 +85,20 @@ public partial class MainWindow
         if (!OperatingSystem.IsWindows() || sender is not global::Avalonia.Controls.Button { Tag: string action }) return;
         using var workspaceJob = LockWorkspace(SettingsTab);
         ExplorerRegistrationActions.IsEnabled = false;
-        ExplorerRegistrationStatus.Text = "";
+        WindowsAssociationActions.IsEnabled = false;
+        var status = action is "Associate" or "Unassociate" ? WindowsAssociationResult : ExplorerRegistrationStatus;
+        status.Text = "";
         try
         {
             switch (action)
             {
                 case "Associate":
                     ForkFileAssociations.RegisterCurrentExecutable();
-                    ExplorerRegistrationStatus.Text = _text.Associations_Done;
+                    status.Text = _text.Associations_Done;
                     return;
                 case "Unassociate":
                     ForkFileAssociations.Unregister();
-                    ExplorerRegistrationStatus.Text = _text.Associations_Removed;
+                    status.Text = _text.Associations_Removed;
                     return;
                 case "Classic":
                     ExplorerIntegration.RegisterClassic();
@@ -139,14 +142,14 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            ExplorerRegistrationStatus.Text = _text.Update_Cancelled;
+            status.Text = _text.Update_Cancelled;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or
             InvalidOperationException or ArgumentException or NotSupportedException or System.Net.Http.HttpRequestException or
             System.Text.Json.JsonException or System.ComponentModel.Win32Exception or System.Security.SecurityException or
             System.Security.Cryptography.CryptographicException)
         {
-            ExplorerRegistrationStatus.Text = error.Message.Contains("0x800B0109", StringComparison.OrdinalIgnoreCase)
+            status.Text = error.Message.Contains("0x800B0109", StringComparison.OrdinalIgnoreCase)
                 ? (_text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
                     ? "Windows vertraut der Signatur dieser lokalen MSIX nicht (0x800B0109). Verwende das Online-Setup mit Zertifikatsbestätigung oder eine MSIX mit bereits vertrauenswürdiger Signatur."
                     : "Windows does not trust this local MSIX signature (0x800B0109). Use online setup with certificate confirmation, or a package with a trusted signature.")
@@ -156,7 +159,12 @@ public partial class MainWindow
         finally
         {
             ExplorerRegistrationActions.IsEnabled = true;
-            if (!_closed) RefreshUpdateExplorerSummary();
+            WindowsAssociationActions.IsEnabled = true;
+            if (!_closed)
+            {
+                RefreshProgramIntegrations();
+                RefreshUpdateExplorerSummary();
+            }
         }
     }
     private async Task OpenExplorerRequestAsync(ExplorerLaunchRequest request)

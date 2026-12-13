@@ -168,7 +168,8 @@ public class AppSettings : NotifyPropertyChangedBase, IAppSettings
     public bool NandPluginActive => NandActive && (_nandPluginActive ?? EnableNandPlugin);
     [JsonIgnore]
     public bool NandActive => _nandActive ?? EnableNand;
-    public bool EnableNup { get; set; }
+    public bool EnableStandardNsp { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableStandardNsp");
+    public bool EnableNup { get; set; } = DefaultSettings.Get<bool>("Settings", "EnableNup");
     [JsonIgnore]
     public bool PluginsActive => NszPluginActive || NandPluginActive;
     [JsonIgnore]

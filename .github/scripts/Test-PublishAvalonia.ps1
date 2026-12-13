@@ -51,6 +51,7 @@ try {
         $zipBytes = (Get-Item -LiteralPath (Join-Path $root ($columns[0].TrimEnd() + '.zip'))).Length
         $expectedMB = ([decimal]$zipBytes / 1000000).ToString('0.00',[Globalization.CultureInfo]::GetCultureInfo('de-DE'))
         if ($columns[3].Trim() -ne $expectedMB) { throw 'Reported ZIP MB size differs from the actual file.' }
+        if ($columns.Count -ne 5 -or $columns[4] -notmatch '^\d+,\d{2}$') { throw 'Build duration in seconds is missing.' }
     }
     & (Join-Path $PSScriptRoot '../../Publish.ps1') -Version '4.1.1-beta9' -OutputDirectory $root -Extras UpdateManifest
     $descriptor = Get-Content -LiteralPath (Join-Path $root 'nxfileviewer-update.json') -Raw | ConvertFrom-Json
@@ -83,7 +84,7 @@ try {
     if (@(Get-ChildItem -LiteralPath $exeOutput -Filter '*.zip').Count) { throw 'Executable-only mode created ZIPs.' }
     if (@(Get-ChildItem -LiteralPath $copyOutput -File).Count -ne 2) { throw 'Both selected executables must be copied.' }
     $exeReport = @(Get-Content -LiteralPath (Join-Path $exeOutput 'publish-sizes-v4.1.1-beta9.txt'))
-    if ($exeReport.Count -ne 6 -or @($exeReport | Select-Object -Skip 2 | Where-Object { ($_ -split "`t")[3] -ne '-' }).Count) { throw 'Executable-only report should have four variants and no ZIP sizes.' }
+    if ($exeReport.Count -ne 6 -or @($exeReport | Select-Object -Skip 2 | Where-Object { ($_ -split "`t")[3].Trim() -ne '-' }).Count) { throw 'Executable-only report should have four variants and no ZIP sizes.' }
     Write-Host 'Avalonia packaging passed: 7 runtimes, 28 packages, release version and staging cleanup.'
 }
 finally {

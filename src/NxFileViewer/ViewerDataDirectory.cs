@@ -168,6 +168,23 @@ internal static class ViewerDataDirectory
     internal static void ScheduleMove(string destination) =>
         WritePreference(PendingMoveFile, JsonSerializer.Serialize(new PendingMove(Root, LocationId(destination), RemoveLegacy: true)));
 
+    internal static string? RenamedDataLocation(string source)
+    {
+        if (!ViewerBrand.IsNxForgeRelease) return null;
+        var index = Array.FindIndex(LegacyLocations, path => PathsEqual(source, path));
+        if (index < 0) return null;
+        var destination = Locations[index].Path;
+        return PathsEqual(source, destination) ? null : destination;
+    }
+
+    internal static bool ScheduleRenamedDataFolderMove(string source)
+    {
+        if (RenamedDataLocation(source) is not { } destination || Directory.Exists(destination) || File.Exists(destination))
+            return false;
+        WritePreference(PendingMoveFile, JsonSerializer.Serialize(new PendingMove(source, LocationId(destination))));
+        return true;
+    }
+
     internal static void ScheduleLegacyMigration(string source, string destination, bool required = false)
     {
         if (PathsEqual(source, destination)) throw new IOException("Cannot migrate data to the same folder.");

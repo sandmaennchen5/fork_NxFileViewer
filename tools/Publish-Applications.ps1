@@ -174,7 +174,9 @@ try {
             $name = "${prefix}_v${appVersion}_$rid-$dotnetVariant"
             $publish = Join-Path $stage $name
             # Isolate restore assets from IDE builds and other publish runs.
+            $buildTimer = [Diagnostics.Stopwatch]::StartNew()
             dotnet publish $project --artifacts-path (Join-Path $stage "artifacts") -c Release -r $rid --self-contained $withRuntime "-p:Version=$appVersion" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:EnableCompressionInSingleFile=$withRuntime" -o $publish
+            $buildTimer.Stop()
             if ($LASTEXITCODE -ne 0) { throw "Publishing $name failed ($LASTEXITCODE)." }
             if ($app.Project -eq 'NxFileViewer' -or ($app.Project -eq 'NxFileViewer.Avalonia' -and $rid.StartsWith('win-'))) {
                 $identity = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'src/config/package-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -238,7 +240,7 @@ try {
                     Write-Host "Folder: $exeDirectory"
                 }
             }
-            Add-PublishSizeRow $sizes $name $reportDirectory $executable $zip
+            Add-PublishSizeRow $sizes $name $reportDirectory $executable $zip -BuildDuration $buildTimer.Elapsed
             $copyTarget = $CopyExecutableToTestDirectory -and $rid -eq $CopyRuntimeIdentifier -and $withRuntime -eq $CopyWithDotNet
             foreach ($nativeFormat in $target.Native.Keys) {
                 $nativeMode = $target.Native[$nativeFormat]

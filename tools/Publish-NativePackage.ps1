@@ -44,6 +44,42 @@ Categories=Utility;
 Terminal=false
 "@
     [IO.File]::WriteAllText((Join-Path $appDir "$id.desktop"), $desktop.Replace("`r`n", "`n") + "`n", $utf8)
+    $summary = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
+        'View and search NxFileViewer session logs'
+    } else {
+        'Inspect and verify Nintendo Switch files'
+    }
+    $description = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
+        'Open diagnostic logs, filter messages and inspect details from NxFileViewer sessions.'
+    } else {
+        'Inspect package contents, view title metadata and verify the integrity of Nintendo Switch files.'
+    }
+    $metadataDirectory = (New-Item -ItemType Directory -Path (Join-Path $appDir 'usr/share/metainfo') -Force).FullName
+    $metadata = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sandmaennchen5.$id</id>
+  <name>$([Security.SecurityElement]::Escape($displayName))</name>
+  <summary>$summary</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description><p>$description</p></description>
+  <launchable type="desktop-id">$id.desktop</launchable>
+  <url type="homepage">https://github.com/sandmaennchen5/fork_NxFileViewer</url>
+</component>
+"@
+    $metadataPath = Join-Path $metadataDirectory "$id.appdata.xml"
+    [void][xml]$metadata
+    [IO.File]::WriteAllText($metadataPath, $metadata.Replace("`r`n", "`n") + "`n", $utf8)
+    $validator = Get-Command appstreamcli -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($validator) {
+        $PSNativeCommandUseErrorActionPreference = $false
+        & $validator validate --no-net $metadataPath | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "AppStream validation failed for $AppName. Building the AppImage without optional catalog metadata."
+            Remove-Item -LiteralPath $metadataPath
+        }
+    }
     Copy-Item -LiteralPath $iconSource -Destination (Join-Path $appDir "$id.png")
     Copy-Item -LiteralPath (Join-Path $appDir "$id.png") -Destination (Join-Path $appDir '.DirIcon')
 
@@ -52,7 +88,7 @@ Terminal=false
     try {
         $env:ARCH = if ($RuntimeIdentifier -eq 'linux-arm64') { 'aarch64' } else { 'x86_64' }
         $env:APPIMAGE_EXTRACT_AND_RUN = '1'
-        $arguments = @($appDir, $asset)
+        $arguments = @('--no-appstream', $appDir, $asset)
         if ($env:NXFV_APPIMAGE_RUNTIME_DIR) {
             $runtime = Join-Path $env:NXFV_APPIMAGE_RUNTIME_DIR "runtime-$($env:ARCH)"
             if (!(Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "AppImage runtime missing: $runtime" }
@@ -91,6 +127,39 @@ Terminal=false
     }
 
     $bundleVersion = ($Version -split '-', 2)[0]
+    $documentTypes = ''
+    if ($AppName -notlike '*.LogViewer') {
+        $extensions = @('nsp', 'nsz', 'xci', 'xcz', 'nro', 'nup')
+        $identifiers = foreach ($ext in $extensions) { "            <string>io.github.nxfileviewer.document.$ext</string>" }
+        $declarations = foreach ($ext in $extensions) {
+            @"
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.nxfileviewer.document.$ext</string>
+            <key>UTTypeDescription</key><string>$($ext.ToUpperInvariant()) file</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>$ext</string></array>
+            </dict>
+        </dict>
+"@
+        }
+        $documentTypes = @"
+    <key>CFBundleDocumentTypes</key>
+    <array><dict>
+        <key>CFBundleTypeName</key><string>Nintendo Switch files</string>
+        <key>CFBundleTypeRole</key><string>Viewer</string>
+        <key>LSHandlerRank</key><string>Alternate</string>
+        <key>LSItemContentTypes</key>
+        <array>
+$($identifiers -join "`n")
+        </array>
+    </dict></array>
+    <key>UTImportedTypeDeclarations</key>
+    <array>
+$($declarations -join "`n")
+    </array>
+"@
+    }
     $plist = @"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -104,6 +173,7 @@ Terminal=false
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$bundleVersion</string>
     <key>CFBundleVersion</key><string>$bundleVersion</string>
+$documentTypes
 </dict>
 </plist>
 "@

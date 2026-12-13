@@ -17,6 +17,19 @@ $charts = [
 function publicUsageEscape(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_XML1, 'UTF-8');
 }
+function publicUsageDays(mixed $value, int $default): int {
+    if ($value === null || $value === '') return $default;
+    $days = is_string($value) ? filter_var($value, FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1, 'max_range' => 3650]]) : false;
+    if ($days === false) {
+        http_response_code(400);
+        exit(webT('Bitte einen Zeitraum von 1 bis 3650 Tagen angeben.'));
+    }
+    return $days;
+}
+function publicUsageGraphicUrl(string $path, int $days): string {
+    return $path . '?' . http_build_query(['lang' => webLanguage(), 'tage' => $days]);
+}
 function publicUsageLabel(string $key, string $label): string {
     if ($key === 'programmauslieferung') return usageProgramDeliveryLabel($label);
     if ($key === 'versionen' && !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z/', $label))
@@ -58,14 +71,19 @@ try {
     unset($definition);
     $db = databaseOpen($config);
     usageSchema($db);
-    $days = usagePeriodDays($config);
-    $cutoff = time() - $days * 86400;
+    $defaultDays = publicUsageDays($_GET['tage'] ?? null, usagePeriodDays($config));
+    $badge = $_GET['badge'] ?? null;
+    $trend = $_GET['trend'] ?? null;
+    $badgeDays = publicUsageDays($_GET['badge_tage'] ?? null, $defaultDays);
+    $trendDays = publicUsageDays($_GET['verlauf_tage'] ?? null, $defaultDays);
+    $barDays = publicUsageDays($_GET['balken_tage'] ?? null, $defaultDays);
+    $days = $badge !== null ? $badgeDays : ($trend !== null ? $trendDays : $barDays);
+    $now = time();
+    $cutoff = $now - $days * 86400;
     $statement = $db->prepare('SELECT COUNT(*) FROM usage_statistics WHERE last_seen >= ?');
     $statement->execute([$cutoff]);
     $total = (int)$statement->fetchColumn();
     require_once dirname(__DIR__) . '/store/usage-graphics.php';
-    $badge = $_GET['badge'] ?? null;
-    $trend = $_GET['trend'] ?? null;
     if ($badge !== null) {
         if (!is_string($badge) || (!in_array($badge, ['installationen', 'installs'], true) && !isset($charts[$badge]))) {
             http_response_code(404);
@@ -143,14 +161,24 @@ try {
 <meta http-equiv="refresh" content="300"><title><?=webT('NxFileViewer Nutzungsstatistik')?></title>
 <style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:960px;margin:40px auto;padding:0 20px;line-height:1.6}img{display:block;width:100%;height:auto;border-radius:12px}section{margin:32px 0}h1{font-size:1.8rem}h2{font-size:1.2rem}code{overflow-wrap:anywhere}</style>
 <h1><?=webT('NxFileViewer Nutzungsstatistik')?></h1><?php webLanguageSelector(); ?>
-<?php foreach(['installationen','installs'] as $badge):$url='/statistik/badges/'.$badge.'.svg?lang='.webLanguage(); ?>
-<p><a href="<?=publicUsageEscape($url)?>"><img style="width:auto;max-width:100%" src="<?=publicUsageEscape($url)?>" alt="<?=publicUsageEscape(usageText('badges.'.($badge==='installationen'?'installations':'installs'),['days'=>$days]))?>"></a></p>
+<form action="/statistik" method="get">
+<input type="hidden" name="lang" value="<?=webLanguage()?>">
+<?php foreach (['badge_tage' => ['Badges (Tage)', $badgeDays], 'verlauf_tage' => ['Verlauf (Tage)', $trendDays], 'balken_tage' => ['Balken (Tage)', $barDays]] as $field => [$label, $period]): ?>
+<label><?=webT($label)?> <input type="number" name="<?=$field?>" min="1" max="3650" value="<?=$period?>" required></label>
 <?php endforeach ?>
-<section><h2><?=webT('Aktive Installationen im Verlauf')?></h2><a href="/statistik/verlauf/installationen.svg?lang=<?=webLanguage()?>"><img src="/statistik/verlauf/installationen.svg?lang=<?=webLanguage()?>" alt="<?=webT('Verlauf der aktiven Installationen')?>"></a></section>
+<button type="submit"><?=webT('Anzeigen')?></button>
+</form>
+<?php foreach(['installationen','installs'] as $badge):$url=publicUsageGraphicUrl('/statistik/badges/'.$badge.'.svg', $badgeDays); ?>
+<p><a href="<?=publicUsageEscape($url)?>"><img style="width:auto;max-width:100%" src="<?=publicUsageEscape($url)?>" alt="<?=publicUsageEscape(usageText('badges.'.($badge==='installationen'?'installations':'installs'),['days'=>$badgeDays]))?>"></a></p>
+<?php endforeach ?>
+<?php $installationTrend = publicUsageEscape(publicUsageGraphicUrl('/statistik/verlauf/installationen.svg', $trendDays)); ?>
+<section><h2><?=webT('Aktive Installationen im Verlauf')?></h2><a href="<?=$installationTrend?>"><img src="<?=$installationTrend?>" alt="<?=webT('Verlauf der aktiven Installationen')?>"></a></section>
 <p><?=$total?> <?=webT('Kennungen haben sich in den letzten')?> <?=$days?> <?=webT('Tagen gemeldet. Jede Kennung zählt mit ihrer zuletzt gemeldeten Version und Umgebung.')?></p>
 <?php foreach ($charts as $key => $definition):
 [$title, $expression] = $definition; $hasTrend = $definition[2] ?? true;
-$bars='/statistik/'.$key.'.svg?lang='.webLanguage();$trend='/statistik/verlauf/'.$key.'.svg?lang='.webLanguage();$badge='/statistik/badges/'.$key.'.svg?lang='.webLanguage(); ?>
+$bars=publicUsageGraphicUrl('/statistik/'.$key.'.svg', $barDays);
+$trend=publicUsageGraphicUrl('/statistik/verlauf/'.$key.'.svg', $trendDays);
+$badge=publicUsageGraphicUrl('/statistik/badges/'.$key.'.svg', $badgeDays); ?>
 <section><h2><?=publicUsageEscape($title)?></h2>
 <a href="<?=publicUsageEscape($bars)?>"><img src="<?=publicUsageEscape($bars)?>" alt="<?=webT('Aktive Kennungen nach')?> <?=publicUsageEscape($title)?>"></a>
 <p><a href="<?=publicUsageEscape($bars)?>"><?=webT('Balkengrafik für README oder Webseite')?></a></p>
@@ -160,7 +188,7 @@ $bars='/statistik/'.$key.'.svg?lang='.webLanguage();$trend='/statistik/verlauf/'
 <?php endif ?>
 <p><?=webT('Kombi-Badge:')?> <a href="<?=publicUsageEscape($badge.'&kombiniert=1')?>"><img style="width:auto;max-width:100%" src="<?=publicUsageEscape($badge.'&kombiniert=1')?>" alt="<?=publicUsageEscape($title)?> – <?=webT('alle Werte')?>"></a></p>
 <p><?=webT('Einzel-Badges:')?>
-<?php foreach (publicUsageRows($db, $key, $expression, $cutoff) as $label => $count): ?>
+<?php foreach (publicUsageRows($db, $key, $expression, $now - $badgeDays * 86400) as $label => $count): ?>
 <a href="<?=publicUsageEscape($badge.'&wert='.rawurlencode((string)$label))?>"><?=publicUsageEscape(usageDisplayLabel((string)$label))?> (<?=$count?>)</a>
 <?php endforeach ?></p></section>
 <?php endforeach ?>

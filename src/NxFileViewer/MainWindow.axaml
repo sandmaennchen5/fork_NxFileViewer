@@ -740,8 +740,8 @@
             <TabItem x:Name="ProgramSettingsTab" Header="{Binding Settings_Program}">
               <ScrollViewer>
                 <StackPanel x:Name="ProgramSettingsHost" Margin="8,4" Spacing="4" MaxWidth="1100" HorizontalAlignment="Left">
-                  <Border x:Name="ExplorerRegistrationPanel" Classes="overview-group" IsVisible="False">
-                    <StackPanel x:Name="ExplorerRegistrationActions" Spacing="8">
+                  <Border x:Name="WindowsAssociationPanel" Classes="overview-group" IsVisible="False">
+                    <StackPanel x:Name="WindowsAssociationActions" Spacing="8">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Associations_Title}" FontWeight="Bold" />
                         <Border Classes="help-tip" ToolTip.Tip="{Binding Associations_Tip}">
@@ -752,14 +752,22 @@
                         <Button Content="{Binding Associations_Register}" Tag="Associate" Click="ManageExplorer" Margin="0,0,8,0" />
                         <Button Content="{Binding Associations_Remove}" Tag="Unassociate" Click="ManageExplorer" />
                       </WrapPanel>
-                      <TextBlock Text="{Binding Explorer_Title}" Classes="overview-label" />
+                      <SelectableTextBlock x:Name="AssociationActivity" TextWrapping="Wrap" />
+                      <TextBlock x:Name="WindowsAssociationResult" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <Border x:Name="ExplorerRegistrationPanel" Classes="overview-group" IsVisible="False">
+                    <StackPanel x:Name="ExplorerRegistrationActions" Spacing="8">
+                      <TextBlock Text="{Binding Explorer_Title}" FontWeight="Bold" />
                       <TextBlock Text="{Binding Explorer_Tip}" TextWrapping="Wrap" />
                       <WrapPanel>
                         <Button Content="{Binding Explorer_AddClassic}" Tag="Classic" Click="ManageExplorer" Margin="0,0,8,0" />
                         <Button Content="{Binding Explorer_RemoveClassic}" Tag="RemoveClassic" Click="ManageExplorer" />
                       </WrapPanel>
+                      <SelectableTextBlock x:Name="ClassicExplorerActivity" TextWrapping="Wrap" />
                       <StackPanel x:Name="ModernExplorerActions" Spacing="8">
                         <TextBlock Text="{Binding Explorer_ModernTip}" TextWrapping="Wrap" />
+                        <SelectableTextBlock x:Name="ModernExplorerActivity" TextWrapping="Wrap" />
                         <WrapPanel>
                           <Button Content="{Binding Explorer_AddModern}" Tag="Online" Click="ManageExplorer" Margin="0,0,8,0" />
                           <Button Content="{Binding Explorer_Local}" Tag="Local" Click="ManageExplorer" Margin="0,0,8,0" />
@@ -944,6 +952,7 @@
                       <StackPanel Spacing="4" Margin="8,4">
                         <TextBlock x:Name="ApplicationUpdateHeading" />
                         <TextBlock x:Name="ApplicationUpdateMessage" TextWrapping="Wrap" IsVisible="False" />
+                        <TextBlock x:Name="DockerUpdateHint" TextWrapping="Wrap" IsVisible="False" Text="{Binding Update_DockerImageHint}" />
                         <WrapPanel x:Name="ApplicationUpdateActions">
                           <Button x:Name="ApplicationInstallUpdate" Content="{Binding Update_Install}" IsVisible="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
                           <Button x:Name="ApplicationSwitchToX64" Content="{Binding Update_SwitchToX64}" IsVisible="False" Click="InstallApplicationUpdate" Margin="0,0,8,0" />
@@ -1159,6 +1168,7 @@
                     <StackPanel Spacing="12">
                       <TextBlock Text="{Binding Features_Title}" FontWeight="Bold" />
                       <CheckBox x:Name="NszActiveSetting" Content="{Binding Features_NszPlugin}" />
+                      <CheckBox x:Name="StandardNspActiveSetting" Content="{Binding Features_StandardNsp}" />
                       <CheckBox x:Name="NupActiveSetting" Content="{Binding Features_Nup}" />
                       <CheckBox x:Name="NandActiveSetting" Content="{Binding Features_Nand}" />
                       <CheckBox x:Name="NandPluginActiveSetting" IsEnabled="{Binding IsChecked, ElementName=NandActiveSetting}" Content="{Binding Features_NandPlugin}" />

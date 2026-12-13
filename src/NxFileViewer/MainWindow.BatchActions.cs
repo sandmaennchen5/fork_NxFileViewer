@@ -244,6 +244,13 @@ public partial class MainWindow
         var verifiable = _batchRows.Where(row => paths.Contains(row.Path) && row.Nand == null && IsAvailableBatchSource(row.Path)).ToArray();
         Add(_text.MenuItem_CheckIntegrity, () => VerifyBatchSelectionAsync(verifiable), verifiable.Length > 0);
 
+        var standardNsps = files.Where(row => row.RawFileType == "NSP" && IsAvailableBatchSource(row.Path)).ToArray();
+        if (_preferences.SharedSettings.EnableStandardNsp && standardNsps.Length > 0)
+        {
+            Add(StandardNspText("StandardNSP prüfen", "Check StandardNSP"), () => RunBatchStandardNsp(standardNsps, false));
+            Add(StandardNspText("Als StandardNSP neu bauen…", "Rebuild as StandardNSP…"), () => RunBatchStandardNsp(standardNsps, true));
+        }
+
         var renameable = _batchRows.Where(row => paths.Contains(row.Path) && row.RawFileType is "NSP" or "NSZ" or "XCI" or "XCZ" &&
             row.DisplayPath == row.Path && File.Exists(row.Path)).ToArray();
         Add(_text.BatchNaming_Check, async () => { await PrepareBatchNames(true, renameable); }, renameable.Length > 0);

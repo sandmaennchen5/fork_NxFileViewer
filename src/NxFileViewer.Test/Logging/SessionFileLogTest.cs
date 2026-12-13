@@ -11,6 +11,14 @@ namespace Emignatik.NxFileViewer.Test.Logging;
 
 public sealed class SessionFileLogTest : IDisposable
 {
+    [Theory]
+    [InlineData("PRETTY_NAME=\"SteamOS\"", "VERSION_ID=3.8", "SteamOS 3.8 (Linux kernel)")]
+    [InlineData("PRETTY_NAME=\"SteamOS 3.8\"", "VERSION_ID=3.8", "SteamOS 3.8 (Linux kernel)")]
+    [InlineData("NAME=CachyOS", "ID=cachyos", "CachyOS (Linux kernel)")]
+    [InlineData("ID=linux", "VERSION_ID=1", "Linux kernel")]
+    public void ReadsLinuxDistributionNameAndAvailableVersion(string name, string version, string expected) =>
+        Assert.Equal(expected, SessionEnvironment.DescribeLinuxRelease([name, version], "Linux kernel"));
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "NxSessionLog-" + Guid.NewGuid());
 
     [Theory]

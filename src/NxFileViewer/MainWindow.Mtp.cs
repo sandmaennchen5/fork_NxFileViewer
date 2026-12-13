@@ -12,6 +12,9 @@ namespace NxFileViewer.Avalonia;
 public partial class MainWindow
 {
     private MtpImportService? _mtpImport;
+    private IMtpBackend? _mtpBackend;
+    private static bool SupportsMtp => OperatingSystem.IsWindows() ||
+        (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && Environment.Is64BitProcess;
     private CancellationTokenSource? _mtpCancellation;
     private (string Display, string Local)? _mtpBatchPath;
     private sealed class MtpProgress(IProgress<string> progress) : IProgressReporter
@@ -19,9 +22,10 @@ public partial class MainWindow
     private void CancelMtp(object? sender, RoutedEventArgs e) => _mtpCancellation?.Cancel();
     private async void OpenMtp(object? sender, RoutedEventArgs e)
     {
-        if (!OperatingSystem.IsWindows() || !_preferences.SharedSettings.EnableMtp || _mtpCancellation != null || _batchCancellation != null) return;
+        if (!SupportsMtp || !_preferences.SharedSettings.EnableMtp || _mtpCancellation != null || _batchCancellation != null) return;
+        var backend = _mtpBackend ??= OperatingSystem.IsWindows() ? new ShellMtpBackend() : new LibMtpBackend();
         var batch = ReferenceEquals(sender, BatchMtpButton);
-        var selection = await MtpWindow.Choose(this, _text, batch);
+        var selection = await MtpWindow.Choose(this, _text, batch, backend);
         if (selection == null || _closed) return;
         using var workspaceJob = LockWorkspace(batch ? BatchTab : FileTab);
         using var cancellation = new CancellationTokenSource(); _mtpCancellation = cancellation; MtpCancelButton.IsVisible = !batch; SetBatchBusy(batch); FileMtpButton.IsEnabled = BatchMtpButton.IsEnabled = false;
@@ -31,7 +35,7 @@ public partial class MainWindow
             StatusText.Text = message;
             LogSession("DEBUG", message, "MTP");
         }));
-        _mtpImport ??= new MtpImportService(new ShellMtpBackend(), Path.Combine(Path.GetTempPath(), "NxFileViewer-MTP"));
+        _mtpImport ??= new MtpImportService(backend, Path.Combine(Path.GetTempPath(), "NxFileViewer-MTP"));
         try
         {
             LogSession("INFO", selection.Direct ? _text.Mtp_Title + " · Direct" : _text.Mtp_Title + " · Import", "MTP");

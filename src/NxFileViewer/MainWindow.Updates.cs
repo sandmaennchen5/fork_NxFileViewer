@@ -15,6 +15,7 @@ using Avalonia.Interactivity;
 using Emignatik.NxFileViewer.Services.Updates;
 using NxFileViewer.Avalonia.Updates;
 using Emignatik.NxFileViewer.Services;
+using Emignatik.NxFileViewer.Logging;
 
 namespace NxFileViewer.Avalonia;
 
@@ -24,7 +25,6 @@ public partial class MainWindow
     {
         public AvaloniaRelease? ApplicationRelease { get; init; }
         public string InstallText { get; init; } = "";
-        public bool CanInstall => ApplicationRelease != null;
         public bool Available { get; init; }
         public bool ShowStatus => !string.Equals(Installed, Status, StringComparison.Ordinal);
     }
@@ -40,19 +40,21 @@ public partial class MainWindow
     private readonly Dictionary<string, string?> _pluginUpdateStatuses = new();
     private readonly Dictionary<string, TextBlock> _pluginUpdateMessages = new();
     private readonly HashSet<string> _availablePluginUpdates = new();
-    private bool _applicationUpdateAvailable;
+    private AvaloniaRelease? _applicationUpdateOffer;
+    private bool _dockerUpdateAvailable;
 
     internal void RefreshHomeUpdateNotice()
     {
         var extras = _availablePluginUpdates.Count > 0 ||
             UpdateTitleDbAvailable.Classes.Contains("update-available") ||
             UpdateFirmwareAvailable.Classes.Contains("update-available");
-        HomeUpdateText.IsVisible = _applicationUpdateAvailable;
-        HomeInstallUpdate.IsVisible = _applicationUpdateAvailable;
+        var applicationUpdateAvailable = _applicationUpdateOffer != null || _dockerUpdateAvailable;
+        HomeUpdateText.IsVisible = applicationUpdateAvailable;
+        HomeInstallUpdate.IsVisible = _applicationUpdateOffer != null;
         HomeExtraUpdateText.IsVisible = extras;
         HomeExtraUpdateText.Text = _text.CultureName.StartsWith("de", StringComparison.OrdinalIgnoreCase)
             ? "Updates für Zusätze und Plugins verfügbar." : "Updates for add-ons and plugins are available.";
-        HomeUpdatePanel.IsVisible = _applicationUpdateAvailable || extras;
+        HomeUpdatePanel.IsVisible = applicationUpdateAvailable || extras;
         HomeUpdatesButton.Classes.Set("update-available", HomeUpdatePanel.IsVisible);
     }
 
@@ -96,12 +98,21 @@ public partial class MainWindow
         if (!_closed) RefreshHomeUpdateNotice();
     }
 
-    internal void SetHomeApplicationUpdate(bool available, string status, object? offer, string installText)
+    internal void SetApplicationUpdateOffer(AvaloniaRelease? offer, string status, string installText, bool dockerUpdateAvailable = false)
     {
-        _applicationUpdateAvailable = available;
-        HomeUpdateText.Text = "NxFileViewer: " + status;
-        HomeInstallUpdate.DataContext = offer;
+        _applicationUpdateOffer = offer;
+        _dockerUpdateAvailable = dockerUpdateAvailable;
+        ApplicationInstallUpdate.IsVisible = offer != null;
+        ApplicationInstallUpdate.Content = installText;
+        HomeUpdateText.Text = "NxFileViewer: " + status +
+            (dockerUpdateAvailable ? Environment.NewLine + _text.Update_DockerImageHint : "");
         HomeInstallUpdate.Content = installText;
+    }
+
+    private void SetApplicationInstallEnabled(bool enabled)
+    {
+        HomeInstallUpdate.IsEnabled = enabled;
+        ApplicationInstallUpdate.IsEnabled = enabled;
     }
 
     private static JsonDocument ReadUpdateConfiguration(string resource)
@@ -169,6 +180,9 @@ public partial class MainWindow
 
     private void UpdateSettingsPageChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (ReferenceEquals(e.Source, SettingsPages) && ReferenceEquals(SettingsPages.SelectedItem, ProgramSettingsTab) &&
+            ReferenceEquals(Workspace.SelectedItem, SettingsTab))
+            RefreshProgramIntegrations();
         if (ReferenceEquals(e.Source, SettingsPages) && ReferenceEquals(SettingsPages.SelectedItem, UpdatesTab) && ApplicationRollback != null)
             _ = RefreshApplicationBackupsAsync();
     }
@@ -197,6 +211,7 @@ public partial class MainWindow
 
     private void RefreshUpdateDataSummaries()
     {
+        DockerUpdateHint.IsVisible = SessionEnvironment.IsDockerContainer();
         var titleDb = TitleDbSources.Resolve(_preferences.TitleDbRepository);
         var region = TitleDbRegion;
         string CatalogStatus(string catalogRegion)
@@ -305,7 +320,7 @@ public partial class MainWindow
         _updateCancellation = cancellation;
         UpdateCheckButton.IsEnabled = false;
         UpdateCancelButton.IsEnabled = true;
-        HomeInstallUpdate.IsEnabled = false;
+        SetApplicationInstallEnabled(false);
         UpdateStatus.Text = _text.Update_Checking;
         try
         {
@@ -321,6 +336,7 @@ public partial class MainWindow
             };
             var requests = GitHubUpdateRequests.For(null);
             var automatic = ReferenceEquals(sender, this);
+            var docker = SessionEnvironment.IsDockerContainer();
             foreach (var component in components)
             {
                 cancellation.Token.ThrowIfCancellationRequested();
@@ -342,8 +358,9 @@ public partial class MainWindow
                             (_preferences.IncludePreReleases || !item.GetProperty("prerelease").GetBoolean()))
                         .OrderByDescending(item => component.IsApplication && AvaloniaAppUpdater.IsNxForgeTag(item.GetProperty("tag_name").GetString() ?? ""))
                         .ThenByDescending(item => AvaloniaAppUpdater.ParseVersion(AvaloniaAppUpdater.VersionFromTag(item.GetProperty("tag_name").GetString() ?? ""))).ToArray();
-                    var release = candidates.FirstOrDefault(item => !component.IsApplication ||
-                        SelectApplicationRelease(item, component.Repository) != null);
+                    var release = candidates.FirstOrDefault(item => !component.IsApplication || (docker
+                        ? AvaloniaAppUpdater.ParseVersion(AvaloniaAppUpdater.VersionFromTag(item.GetProperty("tag_name").GetString() ?? "")) != null
+                        : SelectApplicationRelease(item, component.Repository) != null));
                     if (component.IsApplication && CanSwitchUpdateToX64)
                         x64Release = AvaloniaAppUpdater.SelectX64SwitchRelease(candidates, component.Repository, installed, ViewerDistribution.IsSelfContained);
                     if (release.ValueKind == JsonValueKind.Undefined)
@@ -361,7 +378,7 @@ public partial class MainWindow
                                 ? "NXForge " + AvaloniaAppUpdater.VersionFromTag(latest) : latest) : _text.Update_Current;
                         row = new UpdateRow(installed, status)
                         {
-                            ApplicationRelease = component.IsApplication && newer ? SelectApplicationRelease(release, component.Repository) : null,
+                            ApplicationRelease = component.IsApplication && newer && !docker ? SelectApplicationRelease(release, component.Repository) : null,
                             Available = newer && installed != _text.Component_NotInstalled,
                             InstallText = _text.Update_Install
                         };
@@ -375,13 +392,10 @@ public partial class MainWindow
                 var statusMessage = row.ShowStatus ? row.Status : null;
                 if (component.IsApplication)
                 {
-                    ApplicationInstallUpdate.DataContext = row;
-                    ApplicationInstallUpdate.Content = row.InstallText;
-                    ApplicationInstallUpdate.IsVisible = row.CanInstall;
                     ApplicationSwitchToX64.Tag = x64Release;
-                    ApplicationSwitchToX64.IsVisible = x64Release != null;
+                    ApplicationSwitchToX64.IsVisible = x64Release != null && row.ApplicationRelease?.RuntimeIdentifier != "win-x64";
                     SetUpdateMessage(ApplicationUpdateMessage, statusMessage, row.Available);
-                    SetHomeApplicationUpdate(row.CanInstall, row.Status, row, row.InstallText);
+                    SetApplicationUpdateOffer(row.ApplicationRelease, row.Status, row.InstallText, docker && row.Available);
                 }
                 else
                 {
@@ -413,21 +427,32 @@ public partial class MainWindow
             {
                 UpdateCheckButton.IsEnabled = true;
                 UpdateCancelButton.IsEnabled = false;
-                HomeInstallUpdate.IsEnabled = true;
+                SetApplicationInstallEnabled(true);
             }
         }
     }
 
     private static AvaloniaRelease? SelectApplicationRelease(JsonElement release, string repository) =>
-        AvaloniaAppUpdater.SelectRelease(release, repository, CurrentUpdateRuntime, ViewerDistribution.IsSelfContained,
-            ViewerDataDirectory.IsAppImage, AvaloniaAppUpdater.GetRunningMacBundle() != null);
+        AvaloniaAppUpdater.SelectApplicationPackage(release, repository, CurrentUpdateRuntime, ViewerDistribution.IsSelfContained,
+            ViewerDataDirectory.IsAppImage, AvaloniaAppUpdater.GetRunningMacBundle() != null,
+            AvaloniaAppUpdater.IsPortableUnixExecutable(Environment.ProcessPath) &&
+                !ViewerDataDirectory.HasDataDirectoryOverride && ViewerDataDirectory.IsDedicatedLocation(ViewerDataDirectory.Root),
+            preferWindowsX64: CanSwitchUpdateToX64);
 
     private async void InstallApplicationUpdate(object? sender, RoutedEventArgs e)
     {
         if (_updateCancellation != null || sender is not Button button) return;
+        if (SessionEnvironment.IsDockerContainer())
+        {
+            Workspace.SelectedItem = SettingsTab;
+            SettingsPages.SelectedItem = UpdatesTab;
+            UpdateStatus.Text = _text.Update_DockerImageHint;
+            return;
+        }
         var rollback = ReferenceEquals(button, ApplicationRollback);
         var switchToX64 = ReferenceEquals(button, ApplicationSwitchToX64);
-        var release = switchToX64 ? button.Tag as AvaloniaRelease : (button.DataContext as UpdateRow)?.ApplicationRelease;
+        var release = switchToX64 ? button.Tag as AvaloniaRelease : _applicationUpdateOffer;
+        switchToX64 = release?.RuntimeIdentifier == "win-x64" && CurrentUpdateRuntime == "win-x86";
         if ((!rollback && release == null) || (switchToX64 && !CanSwitchUpdateToX64)) return;
         Workspace.SelectedItem = SettingsTab;
         SettingsPages.SelectedItem = UpdatesTab;
@@ -443,7 +468,7 @@ public partial class MainWindow
             return;
         }
         if (switchToX64 && !await ConfirmPluginCleanupAsync(_text.Update_SwitchToX64,
-                string.Format(ViewerDistribution.IsSelfContained ? _text.Update_SwitchToX64Confirm : _text.Update_SwitchToX64ConfirmAvaloniaRuntime, release!.Version),
+                string.Format(release!.SelfContained ? _text.Update_SwitchToX64Confirm : _text.Update_SwitchToX64ConfirmAvaloniaRuntime, release.Version),
                 _text.Update_SwitchToX64)) return;
         if (rollback && !await ConfirmPluginCleanupAsync(_text.Nsz_Rollback, _text.Update_RollbackConfirm, _text.Nsz_Rollback)) return;
         if (_closed || _updateCancellation != null) return;
@@ -451,6 +476,7 @@ public partial class MainWindow
         _updateCancellation = cancellation;
         _applicationUpdatePending = true;
         UpdateCheckButton.IsEnabled = false; UpdateCancelButton.IsEnabled = true;
+        SetApplicationInstallEnabled(false);
         using var workspaceJob = LockWorkspace(SettingsTab);
         try
         {
@@ -471,12 +497,17 @@ public partial class MainWindow
                 UpdateStatus.Text = _text.Update_Downloading;
                 using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("NxFileViewerFork-Avalonia-Updater/1.0");
-                var stage = await AvaloniaAppUpdater.DownloadAsync(client, release!, ApplicationInstallDirectory,
-                    switchToX64 ? "win-x64" : CurrentUpdateRuntime, ViewerDistribution.IsSelfContained,
-                    cancellation.Token, image == null ? null : Path.GetFileName(image), macBundle: bundle != null,
+                var nativeMigration = release!.NativeMigrationTarget;
+                var stage = await AvaloniaAppUpdater.DownloadAsync(client, release, ApplicationInstallDirectory,
+                    release.RuntimeIdentifier ?? CurrentUpdateRuntime, release.SelfContained,
+                    cancellation.Token, image == null ?
+                        (nativeMigration == AvaloniaAppUpdater.DefaultAppImageName ? nativeMigration : null) : Path.GetFileName(image),
+                    macBundle: bundle != null || nativeMigration == AvaloniaAppUpdater.DefaultMacAppName,
                     dataRoot: ViewerDataDirectory.Root);
                 cancellation.Token.ThrowIfCancellationRequested();
-                job = bundle != null
+                job = nativeMigration != null
+                    ? await Task.Run(() => AvaloniaAppUpdater.CreateNativeMigrationJob(stage, executable, CurrentUpdateRuntime, nativeMigration), cancellation.Token)
+                    : bundle != null
                     ? await Task.Run(() => AvaloniaAppUpdater.CreateMacBundleJob(stage, bundle, worker, CurrentUpdateRuntime), cancellation.Token)
                     : AvaloniaAppUpdater.CreateJob(stage, executable, workerExecutable: image == null ? null : worker);
             }
@@ -492,7 +523,12 @@ public partial class MainWindow
         {
             _applicationUpdatePending = false;
             _updateCancellation = null;
-            if (!_closed) { UpdateCheckButton.IsEnabled = true; UpdateCancelButton.IsEnabled = false; }
+            if (!_closed)
+            {
+                UpdateCheckButton.IsEnabled = true;
+                UpdateCancelButton.IsEnabled = false;
+                SetApplicationInstallEnabled(true);
+            }
         }
     }
 

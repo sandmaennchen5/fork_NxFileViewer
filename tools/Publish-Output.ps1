@@ -20,32 +20,35 @@ function New-PublishFirmwareHashesZip([string]$RepositoryRoot, [string]$StagingR
     Compress-Archive -LiteralPath (Join-Path $hashRoot 'Plugins') -DestinationPath $Zip -Force
     return $hashRoot
 }
-function Add-PublishSizeRow($Rows, [string]$Name, [string]$Directory, [string]$Executable, [string]$Zip) {
+function Add-PublishSizeRow($Rows, [string]$Name, [string]$Directory, [string]$Executable, [string]$Zip, [Nullable[TimeSpan]]$BuildDuration) {
     $files = @(Get-ChildItem -LiteralPath $Directory -File -Recurse)
     $total = ($files | Measure-Object -Property Length -Sum).Sum
     $exeBytes = if ($Executable) { (Get-Item -LiteralPath $Executable).Length } else { $null }
     $zipBytes = if ($Zip) { (Get-Item -LiteralPath $Zip).Length } else { $null }
-    $Rows.Add([pscustomobject]@{Name=$Name;ExecutableBytes=$exeBytes;UnpackedBytes=[long]$total;ZipBytes=$zipBytes})
+    $Rows.Add([pscustomobject]@{Name=$Name;ExecutableBytes=$exeBytes;UnpackedBytes=[long]$total;ZipBytes=$zipBytes;BuildDuration=$BuildDuration})
 }
 function Format-PublishMegabytes($Bytes) {
     if ($null -eq $Bytes) { return '-' }
     return ([decimal]$Bytes / 1000000).ToString('0.00', [Globalization.CultureInfo]::GetCultureInfo('de-DE'))
 }
 function Save-PublishSizeReport($Rows, [string]$Path) {
-    $table = @(,@('Datei / Paket','Programmdatei (MB)','Ungepacktes Paket (MB)','ZIP (MB)'))
+    $table = @(,@('Datei / Paket','Programmdatei (MB)','Ungepacktes Paket (MB)','ZIP (MB)','Buildzeit (s)'))
+    $culture = [Globalization.CultureInfo]::GetCultureInfo('de-DE')
     foreach ($row in $Rows) {
-        $table += ,@([string]$row.Name, (Format-PublishMegabytes $row.ExecutableBytes), (Format-PublishMegabytes $row.UnpackedBytes), (Format-PublishMegabytes $row.ZipBytes))
+        $seconds = if ($null -eq $row.BuildDuration) { '-' } else { $row.BuildDuration.TotalSeconds.ToString('0.00', $culture) }
+        $table += ,@([string]$row.Name, (Format-PublishMegabytes $row.ExecutableBytes), (Format-PublishMegabytes $row.UnpackedBytes), (Format-PublishMegabytes $row.ZipBytes), $seconds)
     }
-    $widths = @(0,0,0,0)
+    $columnCount = $table[0].Count
+    $widths = [int[]]::new($columnCount)
     foreach ($entry in $table) {
-        for ($column=0; $column -lt 4; $column++) { $widths[$column] = [Math]::Max($widths[$column], $entry[$column].Length) }
+        for ($column=0; $column -lt $columnCount; $column++) { $widths[$column] = [Math]::Max($widths[$column], $entry[$column].Length) }
     }
     $lines = [Collections.Generic.List[string]]::new()
-    $lines.Add('Groessen in MB (1 MB = 1.000.000 Bytes), 2 Nachkommastellen. - = nicht erstellt / nicht anwendbar.')
+    $lines.Add('Groessen in MB (1 MB = 1.000.000 Bytes). Buildzeit: dotnet publish inklusive Restore. - = nicht erstellt / nicht anwendbar.')
     foreach ($entry in $table) {
         # Equal field widths keep tab stops aligned, including after the longest filename.
-        $fields = for ($column=0; $column -lt 4; $column++) {
-            if ($column -lt 3) { $entry[$column].PadRight($widths[$column]) } else { $entry[$column] }
+        $fields = for ($column=0; $column -lt $columnCount; $column++) {
+            if ($column -lt $columnCount - 1) { $entry[$column].PadRight($widths[$column]) } else { $entry[$column] }
         }
         $lines.Add(($fields -join "`t"))
     }

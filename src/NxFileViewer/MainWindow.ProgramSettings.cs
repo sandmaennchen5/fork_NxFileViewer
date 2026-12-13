@@ -99,12 +99,13 @@ public partial class MainWindow
         var language = new StackPanel { Spacing = 4 }; ProgramLabel(language, _text.SettingsView_Title_Language); language.Children.Add(LanguageChoice); LanguageChoice.MinWidth = 100; LanguageChoice.HorizontalAlignment = HorizontalAlignment.Left;
         var theme = new StackPanel { Spacing = 4 }; ProgramLabel(theme, _text.SettingsView_Title_Theme); theme.Children.Add(ThemeChoice); ThemeChoice.MinWidth = 100; ThemeChoice.HorizontalAlignment = HorizontalAlignment.Left;
         Grid.SetColumn(theme, 1); grid.Children.Add(language); grid.Children.Add(theme); general.Children.Add(grid); AddSystemReportControls(general);
-        AddDataLocationSettings();
-        if (OperatingSystem.IsLinux()) AddLinuxShortcutSettings();
         var verification = ProgramGroup(_text.Workspace_File);
         ProgramLabel(verification, _text.Settings_AutoVerifyTitle);
         verification.Children.Add(WithSettingsTip(VerifyOnOpenSetting, _text.Settings_AutoVerifyProgramTip));
-        verification.Children.Add(WithSettingsTip(SharedCheck(_text.Settings_AutoVerifyWindows, nameof(AppSettings.VerifyFilesOpenedFromWindows)), _text.Settings_AutoVerifyWindowsTip));
+        var fileManager = OperatingSystem.IsWindows() ? "Explorer" : OperatingSystem.IsMacOS() ? "Finder" : _text.Settings_FileManager;
+        verification.Children.Add(WithSettingsTip(
+            SharedCheck(string.Format(_text.Settings_AutoVerifyExternal, fileManager), nameof(AppSettings.VerifyFilesOpenedFromWindows)),
+            string.Format(_text.Settings_AutoVerifyExternalTip, fileManager)));
         verification.Children.Add(WithSettingsTip(AutoVerifyBatchDropSetting, _text.Settings_AutoVerifyBatchDropTip));
         verification.Children.Add(new Separator { Margin = new Thickness(0,8) });
         verification.Children.Add(WithSettingsTip(SharedCheck(_text.SettingsView_CheckBox_IgnoreMissingDeltaFragments, nameof(AppSettings.IgnoreMissingDeltaFragments)), _text.SettingsView_ToolTip_IgnoreMissingDeltaFragments));
@@ -137,7 +138,6 @@ public partial class MainWindow
         customPanel.IsVisible = false;
         void UpdateAreas() { paths.IsEnabled = expand.IsEnabled = customPanel.IsEnabled = areas.IsChecked == true; logos.IsEnabled = HistoryLimitSetting.IsEnabled = HistoryEnabledSetting.IsChecked == true; }
         areas.IsCheckedChanged += (_, _) => UpdateAreas(); if (_programHistoryChanged != null) HistoryEnabledSetting.IsCheckedChanged -= _programHistoryChanged; _programHistoryChanged = (_, _) => UpdateAreas(); HistoryEnabledSetting.IsCheckedChanged += _programHistoryChanged; UpdateAreas();
-        ProgramSettingsHost.Children.Add(ExplorerRegistrationPanel);
         var titles = ProgramGroup(_text.Settings_GroupTitleInfo);
         var sources = Emignatik.NxFileViewer.Services.ExternalSources.Current;
         var pageUrl = _editedSharedSettings.TitlePageUrl;
@@ -187,5 +187,20 @@ public partial class MainWindow
         ProgramLabel(titles, _text.SettingsView_TitleDbRegion);
         titles.Children.Add(CreateTitleDbRegionChoice());
         var logging = ProgramGroup(_text.Settings_GroupLogging); ProgramLabel(logging, _text.SettingsView_LogLevel, _text.SettingsView_ToolTip_LogLevel); logging.Children.Add(LogLevelSetting); ProgramLabel(logging, _text.SettingsView_LogFileRetention); logging.Children.Add(LogRetentionSetting);
+        AddDataLocationSettings();
+        if (OperatingSystem.IsWindows())
+        {
+            ProgramSettingsHost.Children.Add(WindowsAssociationPanel);
+            AddWindowsShortcutStatus();
+            ProgramSettingsHost.Children.Add(ExplorerRegistrationPanel);
+        }
+        else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        {
+            AddUnixFileAssociationStatus();
+            if (OperatingSystem.IsLinux()) AddLinuxShortcutSettings();
+            else AddMacApplicationStatus();
+        }
+        if (Workspace.SelectedItem == SettingsTab && SettingsPages.SelectedItem == ProgramSettingsTab)
+            RefreshProgramIntegrations();
     }
 }

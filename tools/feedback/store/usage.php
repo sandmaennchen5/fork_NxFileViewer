@@ -69,3 +69,9 @@ function usageModeLabel(?string $type,?int $enabled): string {
 function usageProgramDeliveryLabel(?string $delivery): string {
     return in_array($delivery, ['exe', 'bin', 'appimage', 'app', 'docker'], true) ? $delivery : webT('Unbekannt');
 }
+function usageDistributionLabel(string $distribution, ?string $delivery): string {
+    if ($delivery === 'docker' && in_array($distribution, ['framework-dependent', 'framework-dependent (system .NET)'], true)) {
+        return webT('.NET separat im Docker-Basisimage');
+    }
+    return $distribution;
+}

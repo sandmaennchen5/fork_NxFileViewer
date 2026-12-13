@@ -15,9 +15,10 @@ using Emignatik.NxFileViewer.Services.Updates;
 namespace NxFileViewer.Avalonia.Updates;
 
 internal sealed record AvaloniaRelease(string Version, string AssetName, string DownloadUrl, string? Digest, bool RequiresManifest,
-    bool HasReleaseManifest = false, DateTimeOffset? ReleasedAt = null, bool IsNxForge = false);
+    bool HasReleaseManifest = false, DateTimeOffset? ReleasedAt = null, bool IsNxForge = false, string? NativeMigrationTarget = null,
+    bool SelfContained = false, string? RuntimeIdentifier = null);
 internal sealed record UpdateFile(string Name, string Sha256);
-internal sealed record UpdateJob(int ParentId, long ParentStarted, string Executable, string PreviousExecutable, UpdateFile[] Files, string? PreviousSha256 = null, UpdateFile[]? Remove = null, UpdateFile[]? ExpectedInstalled = null, string? MacBundle = null);
+internal sealed record UpdateJob(int ParentId, long ParentStarted, string Executable, string PreviousExecutable, UpdateFile[] Files, string? PreviousSha256 = null, UpdateFile[]? Remove = null, UpdateFile[]? ExpectedInstalled = null, string? MacBundle = null, string? NativeMigrationTarget = null);
 internal sealed record UpdateBackup(string Executable, string InstalledExecutable, UpdateFile[] Files, UpdateFile[] InstalledFiles);
 internal sealed record AvaloniaPackage(int SchemaVersion, string Framework, string Version, string RuntimeIdentifier, bool SelfContained, string Executable);
 
@@ -48,7 +49,7 @@ internal static partial class AvaloniaAppUpdater
     internal static AvaloniaRelease? SelectX64SwitchRelease(IEnumerable<JsonElement> eligibleReleases, string repository, string installed, bool selfContained)
     {
         return eligibleReleases
-            .Select(release => SelectRelease(release, repository, "win-x64", selfContained))
+            .Select(release => SelectWindowsX64Package(release, repository, selfContained))
             .OfType<AvaloniaRelease>()
             .Where(release => MeetsInstalledVersion(installed, release.Version, ViewerBrand.IsNxForgeRelease, release.IsNxForge, allowSame: true))
             .OrderByDescending(release => release.IsNxForge)
@@ -81,7 +82,7 @@ internal static partial class AvaloniaAppUpdater
                 if (asset.ValueKind == JsonValueKind.Undefined) continue;
                 var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(name)}";
                 var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-                return new(versionTag, name, url, digest, false, ReleasedAt: releasedAt, IsNxForge: isNxForge);
+                return new(versionTag, name, url, digest, false, ReleasedAt: releasedAt, IsNxForge: isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
             }
             return null;
         }
@@ -92,7 +93,7 @@ internal static partial class AvaloniaAppUpdater
             if (currentAsset.ValueKind == JsonValueKind.Undefined) continue;
             var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(currentName)}";
             var digest = currentAsset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-            return new(versionTag, currentName, url, digest, true, hasReleaseManifest, releasedAt, isNxForge);
+            return new(versionTag, currentName, url, digest, true, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
         }
         foreach (var prefix in new[] { "NxFileViewerFork_Avalonia", "NxFileViewerFork" })
         {
@@ -105,10 +106,14 @@ internal static partial class AvaloniaAppUpdater
             if (asset.ValueKind == JsonValueKind.Undefined) continue;
             var url = $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(name)}";
             var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
-            return new(versionTag, name, url, digest, generic, hasReleaseManifest, releasedAt, isNxForge);
+            return new(versionTag, name, url, digest, generic, hasReleaseManifest, releasedAt, isNxForge, SelfContained: selfContained, RuntimeIdentifier: rid);
         }
         return null;
     }
+
+    internal static AvaloniaRelease? SelectWindowsX64Package(JsonElement release, string repository, bool installedWithRuntime) =>
+        SelectRelease(release, repository, "win-x64", true) ??
+        (installedWithRuntime ? null : SelectRelease(release, repository, "win-x64", false));
 
     internal static async Task<string> DownloadAsync(HttpClient client, AvaloniaRelease release, string install, string rid, bool selfContained, CancellationToken cancellation, string? appImageName = null, bool macBundle = false, string? dataRoot = null)
     {
@@ -480,7 +485,13 @@ internal static partial class AvaloniaAppUpdater
                     throw;
                 }
             }
-            if (job.MacBundle != null)
+            if (job.NativeMigrationTarget != null)
+            {
+                var rid = OperatingSystem.IsMacOS() ? "osx-" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()
+                    : OperatingSystem.IsLinux() ? RuntimeAppImageRid() : throw new InvalidDataException("Native migration requires Linux or macOS.");
+                ApplyNativeMigration(stage, install, job, rid, Launch);
+            }
+            else if (job.MacBundle != null)
             {
                 if (!OperatingSystem.IsMacOS()) throw new InvalidDataException("App bundle updates require macOS.");
                 var rid = "osx-" + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();

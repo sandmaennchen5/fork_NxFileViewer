@@ -68,9 +68,10 @@ public partial class MainWindow
         _memoryTrace?.Refresh();
         if (retentionChanged) ApplyLogRetention();
         PackageFile.AllowBlockless = preferences.SharedSettings.OpenBlocklessCompressionNCZ; PackageFile.IgnoreMissingDeltaFragments = preferences.SharedSettings.IgnoreMissingDeltaFragments;
-        FileMtpButton.IsVisible = BatchMtpButton.IsVisible = OperatingSystem.IsWindows() && preferences.SharedSettings.EnableMtp;
-        MtpActiveSetting.IsVisible = OperatingSystem.IsWindows();
+        FileMtpButton.IsVisible = BatchMtpButton.IsVisible = SupportsMtp && preferences.SharedSettings.EnableMtp;
+        MtpActiveSetting.IsVisible = SupportsMtp;
         MtpActiveSetting.IsChecked = preferences.SharedSettings.EnableMtp;
+        StandardNspActiveSetting.IsChecked = preferences.SharedSettings.EnableStandardNsp;
         NupActiveSetting.IsChecked = preferences.SharedSettings.EnableNup;
         NandPluginActiveSetting.IsChecked = preferences.SharedSettings.EnableNandPlugin;
         NandPluginSettingsTab.IsVisible = preferences.NandActive && preferences.SharedSettings.EnableNandPlugin;
@@ -231,9 +232,10 @@ public partial class MainWindow
         _editedSharedSettings.SaveTicketKeys = SaveTicketKeysSetting.IsChecked == true;
         _editedSharedSettings.NandBisKeysPath = NandBisKeysPath.Text?.Trim() ?? "";
         _editedSharedSettings.PackageEngine = PackageChoices[Math.Max(0, PackageEngineSetting.SelectedIndex)];
+        _editedSharedSettings.EnableStandardNsp = StandardNspActiveSetting.IsChecked == true;
         _editedSharedSettings.EnableNup = NupActiveSetting.IsChecked == true;
         _editedSharedSettings.EnableNandPlugin = NandPluginActiveSetting.IsChecked == true;
-        if (OperatingSystem.IsWindows()) _editedSharedSettings.EnableMtp = MtpActiveSetting.IsChecked == true;
+        if (SupportsMtp) _editedSharedSettings.EnableMtp = MtpActiveSetting.IsChecked == true;
         _editedSharedSettings.KeysDownloadHost = KeysDownloadHost.Text?.Trim() ?? "";
         _editedSharedSettings.ProdKeysDownloadUrl = ProdKeysDownloadUrl.Text?.Trim() ?? "";
         _editedSharedSettings.TitleKeysDownloadUrl = TitleKeysDownloadUrl.Text?.Trim() ?? "";

@@ -12,6 +12,7 @@ public class LocalizationKeys_FR : LocalizationKeysBase, ILocalizationKeys
     public string KeysValidation_ConsoleInvalid => "Clés de console au format non valide : {0}";
     public string Nand_DriveNotElevated => "NxFileViewer s’exécute sans droits d’administrateur. Si Windows refuse l’accès à un disque physique, relancez le programme avec « Exécuter en tant qu’administrateur ».";
     public string BatchPackages_ExpandAll => "Développer tous les paquets multiples";
+    public string Features_StandardNsp => "Vérification et reconstruction StandardNSP";
     public string Features_Nup => "Prise en charge de NUP (expérimentale)";
     public string Features_NupDisabled => "La prise en charge de NUP est désactivée. Activez-la dans les paramètres.";
 
@@ -201,6 +202,7 @@ public class LocalizationKeys_FR : LocalizationKeysBase, ILocalizationKeys
     public string Update_Auto => "Rechercher les mises à jour au démarrage";
     public string Update_Check => "Rechercher les mises à jour";
     public string Update_Install => "Télécharger et installer";
+    public string Update_DockerImageHint => "Mise à jour Docker : si la pile utilise un tag de version, remplacez-le par le nouveau tag d’image. Pour un tag évolutif comme edge ou latest, téléchargez de nouveau le même tag (pull). Recréez ensuite le conteneur avec l’image mise à jour.";
     public string Update_RateLimited => "Limite de requêtes GitHub atteinte. Réessayez après {0:g}.";
     public string Update_CachedAt => "Résultat enregistré le {0:g}.";
     public string Update_Checking => "Recherche de mises à jour…";
@@ -940,8 +942,9 @@ public class LocalizationKeys_FR : LocalizationKeysBase, ILocalizationKeys
     public string Settings_AutoVerifyBatchDropTip => "Concerne plusieurs fichiers, dossiers, sélections mixtes et les fichiers individuels déposés dans l’onglet de lot. Charge les fichiers et vérifie leur intégrité. La vérification peut être annulée.";
     public string Settings_AutoVerifyProgram => "Fichiers ouverts dans le programme";
     public string Settings_AutoVerifyProgramTip => "Concerne Ouvrir un fichier et les fichiers individuels déposés par glisser-déposer. La vérification démarre après le chargement et peut être annulée. Les lots et l’historique gardent leur fonctionnement.";
-    public string Settings_AutoVerifyWindows => "Fichiers ouverts depuis Windows";
-    public string Settings_AutoVerifyWindowsTip => "Concerne le double-clic, Ouvrir avec et un chemin de fichier fourni au démarrage. Ce réglage est indépendant de l’ouverture dans le programme.";
+    public string Settings_AutoVerifyExternal => "À l’ouverture depuis {0}";
+    public string Settings_AutoVerifyExternalTip => "Concerne le double-clic ou la commande « Ouvrir avec » dans {0}, ainsi que les chemins de fichiers transmis au démarrage. Ce réglage est indépendant de l’ouverture dans le programme.";
+    public string Settings_FileManager => "le gestionnaire de fichiers";
     public string Settings_GroupGeneral => "Général";
     public string Settings_GroupHistory => "Historique";
     public string Settings_GroupTitleInfo => "Informations des titres";

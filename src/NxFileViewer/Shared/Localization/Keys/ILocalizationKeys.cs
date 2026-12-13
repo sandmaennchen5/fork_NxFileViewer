@@ -194,6 +194,7 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string Update_Prerelease { get; }
     string Update_Check { get; }
     string Update_Install { get; }
+    string Update_DockerImageHint { get; }
     string Update_RateLimited { get; }
     string Update_CachedAt { get; }
     string Update_Checking { get; }
@@ -418,6 +419,7 @@ public interface ILocalizationKeys : ILocalizationKeysBase
 
     string FileNotSupported_Log { get; }
     string OpenFile_Filter { get; }
+    string Features_StandardNsp { get; }
     string Features_Nup { get; }
     string Features_NupDisabled { get; }
     string OpenSdCard { get; }
@@ -836,8 +838,9 @@ public interface ILocalizationKeys : ILocalizationKeysBase
     string Settings_AutoVerifyBatchDropTip { get; }
     string Settings_AutoVerifyProgram { get; }
     string Settings_AutoVerifyProgramTip { get; }
-    string Settings_AutoVerifyWindows { get; }
-    string Settings_AutoVerifyWindowsTip { get; }
+    string Settings_AutoVerifyExternal { get; }
+    string Settings_AutoVerifyExternalTip { get; }
+    string Settings_FileManager { get; }
     string Settings_GroupGeneral { get; }
     string Settings_GroupHistory { get; }
     string Settings_GroupTitleInfo { get; }

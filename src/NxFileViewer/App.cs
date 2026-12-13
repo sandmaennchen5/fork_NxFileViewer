@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Emignatik.NxFileViewer.Localization.Keys;
@@ -16,6 +17,7 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
     string startupLanguage = "en-US") : Application
 {
     private bool _dataReady;
+    private readonly System.Collections.Generic.Queue<ExplorerLaunchRequest> _pendingFileActivations = new();
     private ILocalizationKeys _startupText = LocalizationCatalog.Resolve(startupLanguage);
 
     [STAThread]
@@ -80,7 +82,22 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
     {
         FileDialogBookmarks.ConfigureDockerQuickLinks();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            if (OperatingSystem.IsMacOS() && this.TryGetFeature<IActivatableLifetime>() is { } activation)
+                activation.Activated += (_, args) =>
+                {
+                    if (args is not FileActivatedEventArgs files) return;
+                    var paths = files.Files.Select(file => file.TryGetLocalPath()).OfType<string>().ToArray();
+                    if (paths.Length == 0) return;
+                    var selection = ExplorerLaunchRequest.Create(ExplorerLaunchMode.Automatic, paths);
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (desktop.MainWindow is MainWindow viewer) viewer.EnqueueExplorerRequest(selection);
+                        else _pendingFileActivations.Enqueue(selection);
+                    });
+                };
             desktop.MainWindow = CreateStartupWindow(desktop);
+        }
         base.OnFrameworkInitializationCompleted();
     }
 
@@ -95,6 +112,11 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
                 return CreateMigrationOfferWindow(desktop, source);
             if (choice == null && readyFile == null && ViewerDataDirectory.NeedsLocationChoice)
                 return CreateLocationChoiceWindow(desktop);
+            // The updater still needs the old data path to confirm the new app opened.
+            if (readyFile == null && !_startupMigrationHandled && !ViewerDataDirectory.HasDataDirectoryOverride &&
+                (choice ?? ViewerDataDirectory.ExistingLocations.FirstOrDefault()) is { } selected &&
+                ViewerDataDirectory.ScheduleRenamedDataFolderMove(selected))
+                return CreateMigrationProgressWindow(desktop, selected, toDelete);
             ViewerDataDirectory.InitializeData(choice ?? (readyFile == null ? null : ViewerDataDirectory.UpdateRestartLocation()));
             if (readyFile == null && !ViewerDataDirectory.HasDataDirectoryOverride && !_pluginMigrationHandled &&
                 PendingPluginLayoutMigration() is { Length: > 0 } plugins)
@@ -202,6 +224,8 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
                 };
         }
         window.InitializeExplorerQueue(request, startupError);
+        while (_pendingFileActivations.TryDequeue(out var selection))
+            window.EnqueueExplorerRequest(selection);
         if (_migrationResult is { } migration)
             window.Opened += (_, _) => window.ReportDataMigration(migration);
         if (OperatingSystem.IsWindows() && instance != null)

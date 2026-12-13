@@ -12,6 +12,7 @@ public class LocalizationKeys_EN : LocalizationKeysBase, ILocalizationKeys
     public string KeysValidation_ConsoleInvalid => "Console keys with invalid format: {0}";
     public string Nand_DriveNotElevated => "NxFileViewer is running without administrator rights. If Windows denies access to a physical drive, restart the app using “Run as administrator”.";
     public string BatchPackages_ExpandAll => "Expand all multi-packages";
+    public string Features_StandardNsp => "StandardNSP verification and rebuilding";
     public string Features_Nup => "NUP support (experimental)";
     public string Features_NupDisabled => "NUP support is disabled. Enable it in Settings.";
 
@@ -201,6 +202,7 @@ public class LocalizationKeys_EN : LocalizationKeysBase, ILocalizationKeys
     public string Update_Auto => "Check for application updates on startup";
     public string Update_Check => "Check for updates";
     public string Update_Install => "Download and install";
+    public string Update_DockerImageHint => "Docker update: If the stack uses a version tag, change it to the new image tag. If it uses a rolling tag such as edge or latest, pull the same tag again. Then recreate the container with the updated image.";
     public string Update_RateLimited => "GitHub request limit reached. Try again after {0:g}.";
     public string Update_CachedAt => "Saved result from {0:g}.";
     public string Update_Checking => "Checking for updates…";
@@ -938,8 +940,9 @@ public class LocalizationKeys_EN : LocalizationKeysBase, ILocalizationKeys
     public string Settings_AutoVerifyBatchDropTip => "Applies to multiple files, folders and mixed selections, and individual files dropped onto the batch tab. Loads and verifies integrity instead of only loading. Verification can be cancelled.";
     public string Settings_AutoVerifyProgram => "Files opened inside the program";
     public string Settings_AutoVerifyProgramTip => "Applies to Open file and individual files opened by drag and drop. Integrity verification starts after loading and can be cancelled. Batch checks and history keep their own workflows.";
-    public string Settings_AutoVerifyWindows => "Files opened from Windows";
-    public string Settings_AutoVerifyWindowsTip => "Applies to double-click and Open with through Windows file associations, and a file path supplied at program startup. This setting is independent of opening files inside the program.";
+    public string Settings_AutoVerifyExternal => "When opening through {0}";
+    public string Settings_AutoVerifyExternalTip => "Applies when double-clicking or using Open with in {0}, and to file paths passed at startup. This setting is independent of opening files inside the program.";
+    public string Settings_FileManager => "the file manager";
     public string Settings_GroupGeneral => "General";
     public string Settings_GroupHistory => "History";
     public string Settings_GroupTitleInfo => "Title information";

@@ -9,7 +9,7 @@ env:
   BUILD_RUNNERS: |
     Windows windows-latest
     Linux ubuntu-latest
-    macOS self-hosted, macOS, X64, self-macos
+    macOS macos-15-intel
   BUILD_TARGETS: |
     Windows arch win-x64
     Windows arch win-x86
@@ -91,6 +91,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/global.json
+
+      - name: Ensure PowerShell on Unix runners
+        if: runner.os != 'Windows'
+        shell: bash
+        run: sh ./.github/scripts/Ensure-UnixPowerShell.sh
 
       - name: Build portable Viewer and LogViewer ZIPs
         if: matrix.zipVariants[0] != null

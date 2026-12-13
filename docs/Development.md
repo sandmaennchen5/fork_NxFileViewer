@@ -63,6 +63,15 @@ The Build workflow provides separate artifacts retained for seven days. Release
 ZIPs belong in GitHub Releases for permanent downloads and application updates.
 See [update packages and release automation](Application-updates.md).
 
+To edit the release download instructions, change
+[`.github/release-download-guide.md`](../.github/release-download-guide.md).
+Put one-off messages about a rename or data migration in
+[`.github/release-notices.md`](../.github/release-notices.md).
+An empty or comment-only notices file is omitted. Put `changelog`, `notices`
+and `downloads` in the desired order in
+[`.github/release-notes.conf`](../.github/release-notes.conf).
+The Markdown templates support `{{ViewerVersion}}` and `{{ExplorerVersion}}`.
+
 In the Windows Publish GUI, open **GitHub workflows** to configure the
 packaging runner for each platform and for Build, Release and Prerelease
 independently. Enter a GitHub-hosted runner label such as `macos-latest`, or
@@ -100,8 +109,9 @@ The Viewer project defines the visible name and storage names in
 `ViewerDisplayName`, `ViewerDataFolderName`, `ViewerMacDataFolderName` and
 `ViewerLogPrefix`. For a future NXForge release, set those to `NXForge`,
 `NXForge-Data`, `NXForge-Data` and `NXForge` respectively. Existing data
-folders remain discoverable on all three platforms. Users can move them with
-the data-folder settings. If both names exist, startup offers a choice. The
+folders remain discoverable on all three platforms. On its first regular launch,
+NXForge moves the selected legacy folder to the new name in the same location
+if the destination is free. If both names exist, startup offers a choice. The
 LogViewer reads the product name from new and old session headers.
 
 To restart numbering at 1.0.0, set the Viewer project `Version` to `1.0.0`

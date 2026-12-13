@@ -90,7 +90,8 @@ internal sealed partial class App
         return window;
     }
 
-    private Window CreateMigrationProgressWindow(IClassicDesktopStyleApplicationLifetime desktop)
+    private Window CreateMigrationProgressWindow(IClassicDesktopStyleApplicationLifetime desktop,
+        string? selectedLocation = null, string[]? toDelete = null)
     {
         _startupMigrationHandled = true;
         var (window, panel, message) = CreateMigrationWindow();
@@ -126,14 +127,14 @@ internal sealed partial class App
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
             {
                 working = false;
-                var failure = CreateMigrationErrorWindow(desktop, error, null);
+                var failure = CreateMigrationErrorWindow(desktop, error, selectedLocation);
                 desktop.MainWindow = failure;
                 failure.Show();
                 window.Close();
                 return;
             }
             working = false;
-            ReplaceStartupWindow(desktop, window, null);
+            ReplaceStartupWindow(desktop, window, selectedLocation == null ? null : _migrationResult?.Destination, toDelete);
         };
         return window;
     }

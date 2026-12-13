@@ -16,10 +16,9 @@ namespace NxFileViewer.Avalonia;
 internal sealed record MtpSelection(MtpEntry Entry, string DisplayPath, string CacheDirectory, bool Direct, bool BufferInMemory, bool SwitchMode);
 internal sealed class MtpWindow : Window
 {
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    internal static Task<MtpSelection?> Choose(Window owner, ILocalizationKeys text, bool batch)
+    internal static Task<MtpSelection?> Choose(Window owner, ILocalizationKeys text, bool batch, IMtpBackend backend)
     {
-        var backend = new ShellMtpBackend();
+        var supportsDirect = OperatingSystem.IsWindows();
         var window = new MtpWindow { Title = text.Mtp_Title, Width = 650, Height = 620, MinWidth = 450, MinHeight = 400, WindowStartupLocation = WindowStartupLocation.CenterOwner, RequestedThemeVariant = owner.ActualThemeVariant };
         var grid = new Grid { Margin = new Thickness(16), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto"), RowSpacing = 8 };
         var entries = new ListBox { DisplayMemberBinding = new global::Avalonia.Data.Binding(nameof(MtpEntry.Name)) };
@@ -59,7 +58,7 @@ internal sealed class MtpWindow : Window
                 entries.SelectedItem = null;
                 entries.ItemsSource = items;
                 location.Text = entry != null ? DisplayPath(entry) : items.Count == 0 ? text.Mtp_NoDevice : text.Mtp_Devices;
-                if (SwitchMode() && entry is { Name: "Games" } && parents.TryPeek(out var device) && device is { IsDevice: true })
+                if (supportsDirect && SwitchMode() && entry is { Name: "Games" } && parents.TryPeek(out var device) && device is { IsDevice: true })
                     direct.IsChecked = true;
                 if (entry == null) shortcuts.IsVisible = false;
                 if (SwitchMode() && entry is { IsDevice: true })
@@ -101,7 +100,8 @@ internal sealed class MtpWindow : Window
         navigation.Children.Add(devices); navigation.Children.Add(up); Add(navigation, 2);
         var readOptions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         readOptions.Children.Add(direct); readOptions.Children.Add(memory); Add(readOptions, 3);
-        Add(new TextBlock { Text = text.Mtp_DirectTip, TextWrapping = TextWrapping.Wrap }, 4);
+        readOptions.IsVisible = supportsDirect;
+        Add(new TextBlock { Text = supportsDirect ? text.Mtp_DirectTip : text.Mtp_Tip, TextWrapping = TextWrapping.Wrap }, 4);
         var cachePanel = new StackPanel { Spacing = 4 }; cachePanel.Children.Add(new TextBlock { Text = text.Mtp_Cache });
         var cacheRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 }; cacheRow.Children.Add(cache);
         var browse = new Button { Content = text.BatchIntegrity_Browse }; Grid.SetColumn(browse, 1); cacheRow.Children.Add(browse);

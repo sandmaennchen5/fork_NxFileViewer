@@ -21,6 +21,7 @@
 | File associations and Explorer menus | [File associations](User-guide.md#windows-file-associations) · [Explorer integration](Explorer-integration.md) |
 | Feedback, Support ID, polls and system reports | [Community features](Community.md) |
 | Application and plugin updates | [Updates](Application-updates.md) |
+| Installation, data and configuration migrations | [Migration overview](Migrations.md) |
 | Settings, caches and local storage | [Storage](User-guide.md#updates-and-local-storage) |
 | Interface examples | [Screenshot gallery](Screenshots.md) |
 

@@ -46,6 +46,21 @@ public sealed class ViewerDataDirectoryTest : IDisposable
     }
 
     [Fact]
+    public void RebrandingKeepsEachDataFolderInItsOriginalParent()
+    {
+        foreach (var (id, current) in ViewerDataDirectory.Locations)
+        {
+            var parent = Path.GetDirectoryName(current)!;
+            var legacyName = id == "local" && OperatingSystem.IsMacOS()
+                ? ViewerBrand.LegacyMacDataFolderName : ViewerBrand.LegacyDataFolderName;
+            var legacy = Path.Combine(parent, legacyName);
+            var expected = ViewerBrand.IsNxForgeRelease && legacy != current ? current : null;
+            Assert.Equal(expected, ViewerDataDirectory.RenamedDataLocation(legacy));
+        }
+        Assert.Null(ViewerDataDirectory.RenamedDataLocation(_root.FullName));
+    }
+
+    [Fact]
     public void WindowsUsesNewFolderUnlessAnExistingInstallationStillUsesTheExecutableDirectory()
     {
         var program = _root.CreateSubdirectory("windows").FullName;

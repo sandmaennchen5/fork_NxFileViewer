@@ -23,8 +23,39 @@ public static class NandDriveDiscovery
         .Where(name => Regex.IsMatch(name, @"^PhysicalDrive[0-9]+$", RegexOptions.IgnoreCase))
         .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => ulong.Parse(name[13..]))
         .Select(name => @"\\.\" + name).ToArray();
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static IReadOnlyList<NandDriveChoice> List()
+    {
+        if (OperatingSystem.IsWindows()) return ListWindows();
+        if (OperatingSystem.IsLinux() && Directory.Exists("/sys/class/block"))
+            return Directory.EnumerateDirectories("/sys/class/block")
+                .Select(directory =>
+                {
+                    var name = Path.GetFileName(directory);
+                    var path = "/dev/" + name;
+                    if (!File.Exists(path) || !IsUnixDevicePath(path)) return null;
+                    var sizePath = Path.Combine(directory, "size");
+                    var size = File.Exists(sizePath) && ulong.TryParse(File.ReadAllText(sizePath), out var sectors) ? sectors * 512 : 0;
+                    return new NandDriveChoice(path, name, size);
+                }).OfType<NandDriveChoice>().OrderBy(choice => choice.Path, StringComparer.Ordinal).ToArray();
+        if (OperatingSystem.IsMacOS())
+            return Directory.EnumerateFileSystemEntries("/dev", "disk*").Where(IsUnixDevicePath)
+                .Order(StringComparer.Ordinal).Select(path => new NandDriveChoice(path, Path.GetFileName(path))).ToArray();
+        return [];
+    }
+
+    internal static bool IsUnixDevicePath(string path)
+    {
+        if (OperatingSystem.IsLinux() && path.StartsWith("/dev/", StringComparison.Ordinal))
+        {
+            var name = path[5..];
+            return name.Length > 0 && name != "." && name != ".." && Path.GetFileName(name) == name &&
+                Directory.Exists(Path.Combine("/sys/class/block", name));
+        }
+        return OperatingSystem.IsMacOS() && Regex.IsMatch(path, @"\A/dev/r?disk[0-9]+(s[0-9]+)*\z");
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static IReadOnlyList<NandDriveChoice> ListWindows()
     {
         var choices = new Dictionary<string, NandDriveChoice>(StringComparer.OrdinalIgnoreCase);
         for (var size = 16384; size <= 1024 * 1024; size *= 2) {

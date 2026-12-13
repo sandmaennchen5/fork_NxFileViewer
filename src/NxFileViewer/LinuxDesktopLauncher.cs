@@ -1,15 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace NxFileViewer.Avalonia;
 
 internal static class LinuxDesktopLauncher
 {
-    internal static string Create(string executable, string dataHome, string directory, bool appImage)
+    internal static string Create(string executable, string dataHome, string directory, bool appImage,
+        IEnumerable<string>? mimeTypes = null)
     {
         if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
             throw new FileNotFoundException("The application executable could not be located.", executable);
-        var id = appImage ? "NxFileViewerFork.AppImage" : "NxFileViewerFork";
+        var id = LauncherId(appImage);
         var icon = Path.Combine(Path.GetDirectoryName(executable)!, "nxfv-icon.png");
         if (appImage || !File.Exists(icon))
         {
@@ -21,10 +23,13 @@ internal static class LinuxDesktopLauncher
         }
 
         var launcher = Path.Combine(Directory.CreateDirectory(directory).FullName, id + ".desktop");
-        var command = executable.Replace("\\", "\\\\").Replace("\"", "\\\"")
-            .Replace(((char)96).ToString(), "\\" + (char)96).Replace("$", "\\$").Replace("%", "%%");
+        if (mimeTypes == null && File.Exists(launcher))
+            mimeTypes = Array.FindAll(File.ReadAllLines(launcher), line => line.StartsWith("MimeType=", StringComparison.Ordinal))
+                is [var registered] ? registered[9..].Split(';', StringSplitOptions.RemoveEmptyEntries) : null;
         var contents = $"[Desktop Entry]\nType=Application\nName={EscapeValue(ViewerBrand.DisplayName)}\n" +
-            $"Exec=\"{EscapeValue(command)}\" %F\nIcon={EscapeValue(icon)}\nTerminal=false\nCategories=Utility;\n";
+            $"Exec={ExecutableCommand(executable)}\nIcon={EscapeValue(icon)}\nTerminal=false\nCategories=Utility;\n";
+        if (mimeTypes != null)
+            contents += "MimeType=" + string.Join(';', mimeTypes) + ";\n";
         WriteAtomically(launcher, output =>
         {
             var bytes = System.Text.Encoding.UTF8.GetBytes(contents);
@@ -33,6 +38,17 @@ internal static class LinuxDesktopLauncher
                 File.SetUnixFileMode(output.Name, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         });
         return launcher;
+    }
+
+    internal static string LauncherId(bool appImage) => appImage ? "NxFileViewerFork.AppImage" : "NxFileViewerFork";
+
+    internal static string ExecutableCommand(string executable) => QuoteExecutable(executable) + " %F";
+
+    internal static string QuoteExecutable(string executable)
+    {
+        var command = executable.Replace("\\", "\\\\").Replace("\"", "\\\"")
+            .Replace(((char)96).ToString(), "\\" + (char)96).Replace("$", "\\$").Replace("%", "%%");
+        return $"\"{EscapeValue(command)}\"";
     }
 
     private static string EscapeValue(string value) =>

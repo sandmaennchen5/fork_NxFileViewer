@@ -1,10 +1,10 @@
 # NxNandManager plugin
 
-The **NAND** workspace includes a native, read-only FAT32 explorer for dump files, split dumps and Windows NAND drives. [THZoria/NxNandManager](https://github.com/THZoria/NxNandManager) remains available as a separate CLI process for detailed NAND information and raw partition export. Restore, resizing and AutoRCM changes are not exposed.
+The **NAND** workspace includes a native, read-only FAT32 explorer for dump files, split dumps and physical drives on Windows, Linux and macOS. On Windows, [THZoria/NxNandManager](https://github.com/THZoria/NxNandManager) is also available as a separate CLI process for detailed NAND information and raw partition export. Restore, resizing and AutoRCM changes are not exposed.
 
 ## Integrated explorer
 
-Open a dump and choose **NAND Explorer**, or choose **Open drive…** and select or enter a Windows device path such as `\\.\PhysicalDrive2`. Raw physical drives may require starting NxFileViewer with administrator rights. The explorer itself does not elevate, install drivers or write to the source. It recognizes Switch GPT partitions, including common full-NAND and partition-based emuNAND offsets; generic PC partition tables are rejected.
+Open a dump and choose **NAND Explorer**, or choose **Open drive…** and select a device. You can also enter its path, such as `\\.\PhysicalDrive2` on Windows, `/dev/sdb` on Linux or `/dev/disk2` on macOS. Choose the correct drive and ensure your user has permission to read the device. The explorer itself does not elevate, install drivers or write to the source. It recognizes Switch GPT partitions, including common full-NAND and partition-based emuNAND offsets; generic PC partition tables are rejected.
 
 Select USER or SYSTEM; changing the explorer partition automatically loads its root. Use the folder tree or double-click a folder in the file list. **Parent folder** navigates upwards. **Export file…** copies the selected file to a new destination without replacing existing files. Split dump reads can cross file boundaries. Failed or cancelled file exports remove their partial output.
 

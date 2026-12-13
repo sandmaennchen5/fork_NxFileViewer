@@ -45,6 +45,7 @@ public partial class MainWindow
     }
     private static bool IsNandSourcePath(string source, string destination)
     {
+        if (NandExplorer.IsDevice(destination)) return true;
         var target = Path.GetFullPath(destination);
         return (NandExplorer.IsDevice(source) ? new[] { source } : NandDetection.SplitFiles(source)).Any(part => string.Equals(Path.GetFullPath(part), target, StringComparison.OrdinalIgnoreCase));
     }
@@ -72,10 +73,11 @@ public partial class MainWindow
     }
     private async void OpenNandDrive(object? sender, RoutedEventArgs e)
     {
-        if (_nandBusy || !OperatingSystem.IsWindows()) return;
+        if (_nandBusy) return;
         var panel = new StackPanel { Margin = new global::Avalonia.Thickness(16), Spacing = 8 };
         var choices = new ComboBox { HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch, DisplayMemberBinding = new global::Avalonia.Data.Binding(nameof(NandDriveChoice.DisplayName)) };
-        var path = new TextBox { PlaceholderText = @"\\.\PhysicalDrive0" };
+        var example = OperatingSystem.IsWindows() ? @"\\.\PhysicalDrive0" : OperatingSystem.IsMacOS() ? "/dev/disk2" : "/dev/sdb";
+        var path = new TextBox { PlaceholderText = example };
         var open = new Button { Content = _text.Nand_OpenDrive, IsDefault = true, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right };
         var refresh = new Button { Content = _text.Nand_DriveRefresh, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Left };
         var error = new TextBlock { TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };
@@ -83,16 +85,17 @@ public partial class MainWindow
         async Task Refresh()
         {
             refresh.IsEnabled = false;
-            try { choices.ItemsSource = await Task.Run(() => OperatingSystem.IsWindows() ? NandDriveDiscovery.List() : Array.Empty<NandDriveChoice>()); }
+            try { choices.ItemsSource = await Task.Run(NandDriveDiscovery.List); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { error.Text = ex.Message; }
             finally { refresh.IsEnabled = true; }
         }
         choices.SelectionChanged += (_, _) => { if (choices.SelectedItem is NandDriveChoice drive) path.Text = drive.Path; };
         refresh.Click += async (_, _) => await Refresh();
         open.Click += (_, _) => { if (NandExplorer.IsDevice(path.Text?.Trim() ?? "")) dialog.Close(path.Text!.Trim()); };
-        panel.Children.Add(new TextBlock { Text = _text.Nand_DriveTip, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap });
-        using (var identity = WindowsIdentity.GetCurrent())
+        panel.Children.Add(new TextBlock { Text = _text.Nand_DriveTip.Replace(@"\\.\PhysicalDrive2", example, StringComparison.Ordinal), TextWrapping = global::Avalonia.Media.TextWrapping.Wrap });
+        if (OperatingSystem.IsWindows())
         {
+            using var identity = WindowsIdentity.GetCurrent();
             if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
             {
                 var warning = new TextBlock { Text = _text.Nand_DriveNotElevated, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };

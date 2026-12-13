@@ -9,14 +9,26 @@ By default only stable releases are offered. Enable **Include pre-releases in ap
 
 1. The Avalonia viewer requests up to 30 releases from its configured GitHub repository. The default channel includes stable releases. Enable **Include pre-releases in application updates** to also consider GitHub pre-releases. Drafts are excluded.
 2. It sorts the candidates by the version in the Git tag, such as `4.1.2` or `4.1.2-beta3`. The display title can be edited without changing update detection.
-3. It selects the newest candidate with a matching download. If that release lacks a package for the running platform, process architecture, .NET variant or installation format, it can fall back to an older compatible release that is still newer than the installed version.
+3. It selects the newest candidate with a matching download. In each release, the updater prefers the installed .NET variant. An installation without bundled .NET can switch to a package with bundled .NET if needed. If that release lacks a compatible package, the updater can offer an older compatible release that is still newer than the installed version.
 4. Before installation, the updater verifies the SHA-256 checksum. It prefers GitHub's asset digest. The release manifest, package index and per-ZIP metadata provide checksum fallbacks where applicable.
 
 | Running installation | Download it looks for |
 | --- | --- |
-| Portable viewer on Windows, Linux or macOS | A ZIP such as `NxFileViewerFork_v4.1.2_win-x64-with-net.zip`. The architecture and `with-net` / `without-net` variant must match. |
+| Portable viewer on Windows, Linux or macOS | A ZIP such as `NxFileViewerFork_v4.1.2_win-x64-with-net.zip`. The architecture must match. |
 | Linux AppImage | A matching `.AppImage.zip` containing `NxFileViewerFork.AppImage`, or a direct `.AppImage`. For example, `NxFileViewerFork_v4.1.2_linux-x64-with-net.AppImage.zip` identifies the version and variant while the file inside keeps a fixed name. Updates replace the AppImage at its existing path. Older AppImage updaters require the direct asset. |
 | Installed macOS app bundle | A matching `.dmg` if available, otherwise a matching `.app.zip` from that release. |
+
+When updating a standalone Linux or macOS viewer executable with an existing
+dedicated data folder, the updater prefers a matching AppImage or macOS app
+bundle from the same release. The native package is installed beside the old
+executable and uses the same data folder. The updater keeps the original
+executable until the new app opens successfully and saves it in a ZIP. If the
+new app fails to start, it restores the portable launch. When the release has
+no matching native package, the updater uses the portable ZIP.
+
+On x64 Windows, the normal update of an x86 Viewer prefers a compatible x64
+package from that release. It prefers bundled .NET for that architecture switch
+because the installed x86 .NET runtime cannot run the x64 Viewer.
 
 GitHub Actions artifacts and source archives are separate from the files attached to a release. For example, a beta with Linux and macOS packages only will not appear as a Windows application update.
 

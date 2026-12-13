@@ -12,6 +12,7 @@ public class LocalizationKeys_ES : LocalizationKeysBase, ILocalizationKeys
     public string KeysValidation_ConsoleInvalid => "Claves de consola con formato no válido: {0}";
     public string Nand_DriveNotElevated => "NxFileViewer se está ejecutando sin permisos de administrador. Si Windows deniega el acceso a un disco físico, vuelve a iniciar el programa con «Ejecutar como administrador».";
     public string BatchPackages_ExpandAll => "Expandir todos los paquetes múltiples";
+    public string Features_StandardNsp => "Verificación y reconstrucción de StandardNSP";
     public string Features_Nup => "Compatibilidad con NUP (experimental)";
     public string Features_NupDisabled => "La compatibilidad con NUP está desactivada. Actívala en la configuración.";
 
@@ -201,6 +202,7 @@ public class LocalizationKeys_ES : LocalizationKeysBase, ILocalizationKeys
     public string Update_Auto => "Buscar actualizaciones al iniciar";
     public string Update_Check => "Buscar actualizaciones";
     public string Update_Install => "Descargar e instalar";
+    public string Update_DockerImageHint => "Actualización de Docker: si el stack usa una etiqueta de versión, cambia a la nueva etiqueta de imagen. Si usa una etiqueta continua como edge o latest, vuelve a descargarla (pull). Después, vuelve a crear el contenedor con la imagen actualizada.";
     public string Update_RateLimited => "Límite de consultas de GitHub alcanzado. Reintente después de {0:g}.";
     public string Update_CachedAt => "Resultado guardado del {0:g}.";
     public string Update_Checking => "Buscando actualizaciones…";
@@ -938,8 +940,9 @@ public class LocalizationKeys_ES : LocalizationKeysBase, ILocalizationKeys
     public string Settings_AutoVerifyBatchDropTip => "Se aplica a varios archivos, carpetas, selecciones mixtas y archivos individuales arrastrados a la pestaña de lotes. Carga y verifica la integridad de los archivos. La verificación se puede cancelar.";
     public string Settings_AutoVerifyProgram => "Archivos abiertos en el programa";
     public string Settings_AutoVerifyProgramTip => "Se aplica a Abrir archivo y a archivos individuales arrastrados al programa. La verificación comienza tras la carga y se puede cancelar. Los lotes y el historial mantienen su funcionamiento.";
-    public string Settings_AutoVerifyWindows => "Archivos abiertos desde Windows";
-    public string Settings_AutoVerifyWindowsTip => "Se aplica al doble clic, Abrir con y a una ruta de archivo al iniciar el programa. Es independiente de la apertura dentro del programa.";
+    public string Settings_AutoVerifyExternal => "Al abrir desde {0}";
+    public string Settings_AutoVerifyExternalTip => "Se aplica al hacer doble clic o usar Abrir con en {0}, y a las rutas de archivos indicadas al iniciar el programa. Es independiente de la apertura dentro del programa.";
+    public string Settings_FileManager => "el gestor de archivos";
     public string Settings_GroupGeneral => "General";
     public string Settings_GroupHistory => "Historial";
     public string Settings_GroupTitleInfo => "Información de títulos";

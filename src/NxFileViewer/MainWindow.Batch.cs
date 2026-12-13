@@ -107,6 +107,7 @@ public partial class MainWindow
         public string SystemUpdateVersion => Stored(nameof(SystemUpdateVersion)) ?? Package?.SystemUpdateVersion ?? "—";
         public BatchVersionSortKey SystemUpdateVersionSortKey => new(SystemUpdateVersion);
         public string Demo => SummaryValue(content => content.NacpData?.IsDemo.ToString() ?? "");
+        public string StandardNspStatus { get; init; } = "";
         public string ConversionStatus { get; init; } = "";
         public string Compression => Stored(nameof(Compression)) ?? Package?.Compression ?? (RawFileType is "NSZ" or "XCZ" or "NCZ" ? "Zstandard" : "—");
         public string MinimumSystemVersion => SummaryValue(content => content.MinimumSystemVersion?.Version.ToString() ?? "", true);
@@ -487,7 +488,7 @@ public partial class MainWindow
                 _batchVerifyingPath = null;
                 if (_closed) return;
                 LogBatchFile(updated);
-                updated = StoreActiveBatchArtwork(updated);
+                updated = StoreActiveBatchArtwork(updated with { StandardNspStatus = row.StandardNspStatus });
                 var index = _batchRows.IndexOf(row); if (index >= 0) _batchRows[index] = updated;
                 RefreshBatchFilter(followResult: updated);
                 LogFileSection(row.DisplayPath, [("TRACE", $"Batch verification completed: {updated.Integrity}")]);
@@ -531,6 +532,7 @@ public partial class MainWindow
             (nameof(BatchRow.Structure), _text.PackageStructure_Title, 110, true),
             (nameof(BatchRow.Signature), _text.Signature_Title, 125, true),
             (nameof(BatchRow.Integrity), _text.Title_FileInfo_Integrity, 110, true),
+            (nameof(BatchRow.StandardNspStatus), "StandardNSP", 180, false),
             (nameof(BatchRow.Size), _text.FileInfo_FileSize, 110, true),
             (nameof(BatchRow.Compression), _text.Title_FileInfo_Compression, 110, true),
             (nameof(BatchRow.CompressionRatio), _text.FileInfo_CompressionRatio, 140, false),

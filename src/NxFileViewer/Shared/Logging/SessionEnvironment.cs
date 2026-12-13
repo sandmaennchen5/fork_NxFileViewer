@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -17,7 +18,7 @@ internal static class SessionEnvironment
             : assembly.GetReferencedAssemblies().Any(reference => reference.Name == "PresentationFramework") ? "WPF" : "Unknown";
         var platform = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux"
             : OperatingSystem.IsMacOS() ? "macOS" : RuntimeInformation.OSDescription;
-        var os = RuntimeInformation.OSDescription;
+        var os = OperatingSystem.IsLinux() ? LinuxDescription() : RuntimeInformation.OSDescription;
         if (OperatingSystem.IsWindows())
         {
             try
@@ -39,6 +40,39 @@ internal static class SessionEnvironment
             GetProgramDelivery(platform, Environment.ProcessPath, Environment.GetEnvironmentVariable("APPIMAGE"), IsDockerContainer()));
     }
 
+    private static string LinuxDescription()
+    {
+        var kernel = RuntimeInformation.OSDescription;
+        foreach (var path in new[] { "/etc/os-release", "/usr/lib/os-release" })
+        {
+            try { return DescribeLinuxRelease(File.ReadLines(path), kernel); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+        return kernel;
+    }
+
+    internal static string DescribeLinuxRelease(IEnumerable<string> lines, string kernel)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            var separator = line.IndexOf('=');
+            if (separator <= 0) continue;
+            var key = line[..separator];
+            if (key is not ("PRETTY_NAME" or "NAME" or "VERSION_ID")) continue;
+            var value = line[(separator + 1)..].Trim();
+            if (value.Length >= 2 && value[0] == value[^1] && value[0] is '"' or '\'')
+                value = value[1..^1];
+            if (value.Length is > 0 and <= 200 && !value.Any(char.IsControl)) fields[key] = value;
+        }
+        var name = fields.GetValueOrDefault("PRETTY_NAME") ?? fields.GetValueOrDefault("NAME");
+        if (name == null) return kernel;
+        if (fields.TryGetValue("VERSION_ID", out var version) &&
+            !System.Text.RegularExpressions.Regex.IsMatch(name, $@"(?<![\w.]){System.Text.RegularExpressions.Regex.Escape(version)}(?![\w.])"))
+            name += " " + version;
+        return name == kernel ? name : $"{name} ({kernel})";
+    }
+
     internal static string GetProgramDelivery(string platform, string? executablePath, string? appImage, bool isDockerContainer = false)
     {
         if (platform == "Windows") return "exe";
@@ -56,7 +90,7 @@ internal static class SessionEnvironment
             bundle?.EndsWith(".app", StringComparison.OrdinalIgnoreCase) == true ? "app" : "bin";
     }
 
-    private static bool IsDockerContainer() =>
+    internal static bool IsDockerContainer() =>
         string.Equals(Environment.GetEnvironmentVariable("NXFV_CONTAINER"), "docker", StringComparison.OrdinalIgnoreCase) ||
         File.Exists("/.dockerenv");
 

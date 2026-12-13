@@ -155,6 +155,7 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         Assert.Equal("4.1.2", AvaloniaAppUpdater.SelectX64SwitchRelease(releases, "owner/repo", "4.1.2", false)?.Version);
         Assert.Null(AvaloniaAppUpdater.SelectX64SwitchRelease(releases, "owner/repo", "4.1.3", false));
         Assert.Null(AvaloniaAppUpdater.SelectX64SwitchRelease(releases, "owner/repo", "4.1.2", true));
+        Assert.True(AvaloniaAppUpdater.SelectX64SwitchRelease([releases[2]], "owner/repo", "4.1.1", false)?.SelfContained);
     }
 
     [Fact]
@@ -451,6 +452,98 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         var stage = await AvaloniaAppUpdater.DownloadAsync(client, release!, _root, "linux-x64", true, TestContext.Current.CancellationToken, localName);
         Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(stage, "payload", localName)));
         Assert.Throws<InvalidDataException>(() => AvaloniaAppUpdater.ValidateAppImage(Path.Combine(stage, "payload", localName), "linux-arm64"));
+    }
+
+    [Fact]
+    public void NormalWindowsUpdatePrefersBundledX64OnlyForEligibleX86Installations()
+    {
+        var release = JsonSerializer.SerializeToElement(new
+        {
+            tag_name = "v4.2.5",
+            assets = new[] { "win-x86-without-net", "win-x64-without-net", "win-x64-with-net" }
+                .Select(variant => new { name = $"NxFileViewerFork_v4.2.5_{variant}.zip" })
+        });
+        AvaloniaRelease? Select(bool preferX64) => AvaloniaAppUpdater.SelectApplicationPackage(
+            release, "owner/repo", "win-x86", false, false, false, false, preferWindowsX64: preferX64);
+        Assert.Equal("win-x64", Select(true)?.RuntimeIdentifier);
+        Assert.True(Select(true)?.SelfContained);
+        Assert.Equal("win-x86", Select(false)?.RuntimeIdentifier);
+        Assert.False(Select(false)?.SelfContained);
+    }
+
+    [Fact]
+    public void PortableUpdatesPreferMatchingNativePackagesAndKeepZipFallback()
+    {
+        using var release = JsonDocument.Parse("""
+            {"tag_name":"v4.2.1","assets":[{"name":"v4.2.1_linux-x64-with-net.AppImage.zip"},{"name":"v4.2.1_linux-x64-without-net.zip"},{"name":"v4.2.1_osx-x64-with-net.app.zip"},{"name":"v4.2.1_win-x64-with-net.zip"}]}
+            """);
+        AvaloniaRelease? Select(string rid, bool withNet, bool migrate = true) => AvaloniaAppUpdater.SelectApplicationPackage(
+            release.RootElement, "owner/repo", rid, withNet, false, false, migrate);
+        Assert.Equal(AvaloniaAppUpdater.DefaultAppImageName, Select("linux-x64", true)?.NativeMigrationTarget);
+        Assert.Equal(AvaloniaAppUpdater.DefaultMacAppName, Select("osx-x64", true)?.NativeMigrationTarget);
+        Assert.Null(Assert.IsType<AvaloniaRelease>(Select("linux-x64", false)).NativeMigrationTarget);
+        Assert.Null(Select("linux-x64", true, migrate: false));
+        Assert.Null(Assert.IsType<AvaloniaRelease>(Select("win-x64", true)).NativeMigrationTarget);
+    }
+
+    [Theory]
+    [InlineData("win-x64", ".zip", false, false)]
+    [InlineData("linux-x64", ".AppImage.zip", true, false)]
+    [InlineData("osx-arm64", ".dmg", false, true)]
+    public void UpdatesPreferInstalledDotNetVariantThenFallBackToBundled(string rid, string extension, bool appImage, bool macBundle)
+    {
+        var prefix = "NxFileViewerFork_v4.2.5_" + rid;
+        var bundled = prefix + "-with-net" + extension;
+        var standard = prefix + "-without-net" + extension;
+        AvaloniaRelease? Select(bool installedWithNet, params string[] names)
+        {
+            var release = JsonSerializer.SerializeToElement(new { tag_name = "v4.2.5", assets = names.Select(name => new { name }) });
+            return AvaloniaAppUpdater.SelectApplicationPackage(release, "owner/repo", rid, installedWithNet, appImage, macBundle, false);
+        }
+
+        Assert.Equal(standard, Select(false, bundled, standard)?.AssetName);
+        Assert.False(Select(false, bundled, standard)?.SelfContained);
+        Assert.Equal(bundled, Select(false, bundled)?.AssetName);
+        Assert.True(Select(false, bundled)?.SelfContained);
+        Assert.Null(Select(true, standard));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AppImageMigrationKeepsTheOldExecutableUntilTheNewOneStarts(bool launchFails)
+    {
+        var stage = Path.Combine(_root, "stage");
+        var payload = Directory.CreateDirectory(Path.Combine(stage, "payload")).FullName;
+        var previous = Path.Combine(_root, "NxFileViewerFork");
+        var imageName = AvaloniaAppUpdater.DefaultAppImageName;
+        var installed = Path.Combine(_root, imageName);
+        var bytes = Elf();
+        bytes[8] = (byte)'A';
+        bytes[9] = (byte)'I';
+        bytes[10] = 2;
+        File.WriteAllBytes(Path.Combine(payload, imageName), bytes);
+        File.WriteAllText(previous, "old");
+        var jobPath = AvaloniaAppUpdater.CreateNativeMigrationJob(stage, previous, "linux-x64", imageName);
+        var job = JsonSerializer.Deserialize<UpdateJob>(File.ReadAllText(jobPath))!;
+        void Install() => AvaloniaAppUpdater.ApplyNativeMigration(stage, _root, job, "linux-x64", start =>
+        {
+            Assert.Equal(installed, start.FileName);
+            Assert.Equal(bytes, File.ReadAllBytes(installed));
+            Assert.Equal("old", File.ReadAllText(previous));
+            if (launchFails) throw new IOException("Restart failed.");
+        });
+        if (launchFails) Assert.Throws<IOException>(Install);
+        else Install();
+
+        Assert.Equal(launchFails, File.Exists(previous));
+        Assert.Equal(!launchFails, File.Exists(installed));
+        if (!launchFails)
+        {
+            using var archive = ZipFile.OpenRead(Assert.Single(Directory.GetFiles(stage, "*.zip")));
+            using var reader = new StreamReader(Assert.Single(archive.Entries).Open());
+            Assert.Equal("old", reader.ReadToEnd());
+        }
     }
 
     [Fact]

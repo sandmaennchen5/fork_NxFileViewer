@@ -127,6 +127,10 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/global.json
+      - name: Ensure PowerShell on Unix runners
+        if: runner.os != 'Windows'
+        shell: bash
+        run: sh ./.github/scripts/Ensure-UnixPowerShell.sh
       - name: Validate Linux launch scripts
         if: matrix.platform == 'Linux'
         shell: bash
@@ -333,12 +337,12 @@ jobs:
                   }
               }
 
-              ./.github/scripts/Add-ReleaseAssetGuide.ps1 -Version $env:RELEASE_VERSION -PackageDirectory Publish-Release -NotesPath (Join-Path $env:RUNNER_TEMP 'release-notes.md')
           }
           if (!$hasUpdateZips) {
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras UpdateManifest
           }
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          ./.github/scripts/Add-ReleaseAssetGuide.ps1 -Version $env:RELEASE_VERSION -PackageDirectory Publish-Release -NotesPath $notes
           $packages = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object { ($_.Extension -in @('.zip','.AppImage','.dmg')) -and $_.Name -cnotin $existingPackageNames } | ForEach-Object FullName)
           $metadata = @(Get-Item -LiteralPath 'Publish-Release/nxfileviewer-update.json','Publish-Release/nxfileviewer-packages.json' | ForEach-Object FullName)
           if (!$existing) {

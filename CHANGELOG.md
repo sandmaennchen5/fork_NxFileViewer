@@ -8,6 +8,28 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [4.2.1-beta4] - 2026-12-12
+
+### Added
+
+- Check or rebuild selected NSPs from the Batch context menu. Both actions support multiple files. Enable the optional StandardNSP column to see the result for each source file. [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55)
+- Import files from Sphaira over USB MTP on 64-bit Linux and macOS using libmtp. Imported files are cached locally for single-file or batch inspection.
+- Manage file associations on Linux and macOS and see integration status in Settings.
+- Add firmware hash references for Nintendo Switch system version 23.6.0.
+
+### Changed
+
+- Prefer the matching AppImage or macOS app bundle when updating an eligible portable installation. Preserve the active data folder and keep the previous executable available for rollback.
+- Offer an in-app switch from the x86 Viewer to the x64 build on compatible Windows systems.
+- Prepare the updater to recognize NXForge 1.0.0 as the successor to NxFileViewer Fork 4.2.1. On first regular launch, NXForge can move the selected legacy data folder to `NXForge-Data` in the same location.
+- Configure runner labels independently for Windows, Linux and macOS in the GitHub build and release workflows.
+- Generate release download instructions from the packages actually built and include build durations in local publish size reports.
+
+### Fixed
+
+- Improve Linux NAND drive discovery and report when device access requires elevated permissions.
+- Improve Linux distribution identification in session logs, including SteamOS.
+
 ## [4.2.1-beta3] - 2026-12-10
 
 ### Added
