@@ -1,6 +1,6 @@
-# NxFileViewer Fork v4
+# NXForge
 
-[![Viewer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fdownloads.json&style=flat-square)](.github/Download-badge.md)
+[![Viewer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fdownloads.json&style=flat-square)](.github/Download-badge.md)
 
 ![Release](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?label=release&style=flat-square)
 ![Prerelease](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?include_prereleases&label=prerelease&style=flat-square)

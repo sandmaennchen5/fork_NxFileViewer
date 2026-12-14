@@ -2,7 +2,7 @@
 
 [The workflow](workflows/update-download-badge.yml) generates fresh Shields JSON every six
 hours or on manual dispatch. It publishes the file to the webspace over FTPS without
-writing to the repository. The README badge reads its data via Shields from `https://nxfile.sandmaennchen5.de/downloads.json`.
+writing to the repository. The README badge reads its data via Shields from `https://nxforge.sandmaennchen5.de/downloads.json`.
 
 ## All-inkl webspace setup
 
@@ -14,7 +14,7 @@ as the HBStore workflow:
 | `FTPS_HOST` | All-inkl FTP hostname from KAS, without a protocol or port |
 | `FTPS_USER` | FTP username |
 | `FTPS_PASSWORD` | FTP account password |
-| `FTPS_SERVER_DIR` | FTP path for the document root of `nxfile.sandmaennchen5.de`, relative to the FTP account root or absolute within its FTP view |
+| `FTPS_SERVER_DIR` | FTP path for the document root of `nxforge.sandmaennchen5.de`, relative to the FTP account root or absolute within its FTP view |
 
 Use the NxFileViewer directory for `FTPS_SERVER_DIR`. The workflow uses explicit
 FTPS on port 21, verifies the server certificate, uploads to a temporary file,

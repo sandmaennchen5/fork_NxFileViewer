@@ -6,12 +6,12 @@ The Viewer and LogViewer use Avalonia. Release packages target Windows, Linux an
 
 ## Applications and settings
 
-- Viewer project: `src/NxFileViewer/NxFileViewer.csproj`; Windows executable: `NxFileViewerFork.exe`.
+- Viewer project: `src/NXForge/NXForge.csproj`; Windows executable: `NxFileViewerFork.exe`.
 
 Release ZIPs use `NxFileViewerFork_v<version>_<runtime>-with-net.zip` or `NxFileViewerFork_v<version>_<runtime>-without-net.zip`. ZIPs containing a native AppImage or DMG add `-appimage` or `-dmg` before `.zip`.
 
 For a release that switches installed WPF copies to Avalonia, run `Publish.ps1 -Version <version> -Extras CompatibilityWpf41 UpdateManifest` after building the Avalonia Windows ZIPs. This creates compatibility aliases for x64, x86 and ARM64 and writes the update manifests. The legacy WPF updater selects the alias and reads the new entry point from its package manifest. Run `-Extras UpdateManifest` without migration aliases for later releases once that upgrade path is no longer needed.
-- LogViewer project: `src/NxFileViewer.LogViewer`; Windows executable: `NxFileViewerFork.LogViewer.exe`.
+- LogViewer project: `src/NXForge.LogViewer`; Windows executable: `NxFileViewerFork.LogViewer.exe`.
 - Viewer preferences are stored in `NxFileViewerFork.settings.json`. Shared settings use the WPF layout and Avalonia-specific preferences are stored under `AvaloniaPreferences`. Avalonia reads the previous settings filenames for migration.
   beside the executable. Existing WPF preferences can supply the initial settings.
 
@@ -30,8 +30,8 @@ data folders in the user's data directory are also considered as sources.
 ## Build and test publishing
 
 ```powershell
-dotnet build src/NxFileViewer/NxFileViewer.csproj -c Release
-dotnet build src/NxFileViewer.LogViewer/NxFileViewer.LogViewer.csproj -c Release
+dotnet build src/NXForge/NXForge.csproj -c Release
+dotnet build src/NXForge.LogViewer/NXForge.LogViewer.csproj -c Release
 ```
 
 The Viewer's Info page and session log show the package type and build identity. The source ID comes from the actual application inputs, including local edits. Committing the same inputs leaves that ID unchanged. The Git commit can change, and the checkout is marked dirty when a local status check detects uncommitted changes. A source snapshot without Git metadata still has a source ID. The web admin displays the same build identity when it receives a system report.

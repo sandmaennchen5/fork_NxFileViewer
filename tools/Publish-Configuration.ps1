@@ -34,8 +34,8 @@ function Add-DefaultPublishProfile($Store) {
 }
 function Get-ViewerProjectPath([string]$Project) {
     switch ($Project) {
-        'NxFileViewer.Avalonia' { 'src/NxFileViewer/NxFileViewer.csproj' }
-        'NxFileViewer.LogViewer.Avalonia' { 'src/NxFileViewer.LogViewer/NxFileViewer.LogViewer.csproj' }
+        'NxFileViewer.Avalonia' { 'src/NXForge/NXForge.csproj' }
+        'NxFileViewer.LogViewer.Avalonia' { 'src/NXForge.LogViewer/NXForge.LogViewer.csproj' }
         default { "src/$Project/$Project.csproj" }
     }
 }
@@ -422,7 +422,7 @@ function Invoke-PublishConfiguration($Config,[string]$RepositoryRoot,[string]$Ve
     if (!$runnableTargets.Count -and !$remoteTargets.Linux.Count -and !$remoteTargets.MacOS.Count -and !$Config.Extras.Count -and !$Config.DockerTest.Enabled) { throw 'The selected profile has no build targets for this host.' }
     $projects = Get-PublishVersionProjects
     $versions = @{}
-    if (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'src/NxFileViewer/NxFileViewer.csproj')) {
+    if (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'src/NXForge/NXForge.csproj')) {
         $versions = Get-PublishProjectVersions $RepositoryRoot
         foreach ($key in $projects.Keys) {
             $override = if ($null -ne $Config.Versions) { $Config.Versions.PSObject.Properties[$key] }

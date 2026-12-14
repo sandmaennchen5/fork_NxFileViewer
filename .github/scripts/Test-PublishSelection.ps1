@@ -24,9 +24,9 @@ try {
     & $script -AvaloniaViewer -AvaloniaRuntimeIdentifiers linux-x64 -WithDotNet -Version 4.1.1-beta9 -OutputDirectory $root
     & $script --AvaloniaLogViewer -AvaloniaRuntimeIdentifiers osx-arm64 -WithoutDotNet -Version 4.1.1-beta9 -OutputDirectory $root
     $calls = $global:publishSelectionCalls
-    if ($calls.Count -ne 2 -or $calls[0].Project -notlike '*NxFileViewer.csproj' -or
+    if ($calls.Count -ne 2 -or $calls[0].Project -notlike '*NXForge.csproj' -or
         $calls[0].Rid -ne 'linux-x64' -or !$calls[0].Contained -or
-        $calls[1].Project -notlike '*NxFileViewer.LogViewer.csproj' -or
+        $calls[1].Project -notlike '*NXForge.LogViewer.csproj' -or
         $calls[1].Rid -ne 'osx-arm64' -or $calls[1].Contained) { throw 'Targeted Avalonia dispatch failed.' }
     if (@(Get-ChildItem -LiteralPath $root -Filter '*.zip').Count -ne 2) { throw 'Targeted mode built extra packages.' }
     # Exercise CI and release initialization, including typed switch variables.
@@ -66,14 +66,14 @@ try {
     Save-PublishConfiguration $config $configPath
     $before=$global:publishSelectionCalls.Count
     & $script -NoGui -ConfigFile $configPath -Version 4.1.1-beta9
-    if($global:publishSelectionCalls.Count -ne ($before+1) -or $global:publishSelectionCalls[$before].Project -notlike '*NxFileViewer.LogViewer.csproj'){throw 'Bare configured dispatch failed.'}
+    if($global:publishSelectionCalls.Count -ne ($before+1) -or $global:publishSelectionCalls[$before].Project -notlike '*NXForge.LogViewer.csproj'){throw 'Bare configured dispatch failed.'}
     $named=New-PublishConfiguration
     $named.Applications=@('AvaloniaViewer');$named.RuntimeIdentifiers=@('linux-arm64');$named.WithDotNet=$true;$named.WithoutDotNet=$false;$named.FirmwareHashes=$false
     $named.OutputDirectory=Join-Path $root 'profile-output'
     Save-PublishConfiguration $named $configPath 'Linux ARM'
     & $script -NoGui -Profile 'Linux ARM' -ConfigFile $configPath -Version 4.1.1-beta9
     $last=$global:publishSelectionCalls[$global:publishSelectionCalls.Count-1]
-    if($last.Rid -ne 'linux-arm64' -or !$last.Contained -or $last.Project -notlike '*NxFileViewer.csproj'){throw 'Named profile dispatch failed.'}
+    if($last.Rid -ne 'linux-arm64' -or !$last.Contained -or $last.Project -notlike '*NXForge.csproj'){throw 'Named profile dispatch failed.'}
     $named.OutputDirectory=Join-Path $root 'matrix-output'
     $named | Add-Member -NotePropertyName TargetOutputs -NotePropertyValue ([pscustomobject]@{
         'win-x64'=[pscustomobject]@{WithDotNet='Both';WithoutDotNet='Folder'}

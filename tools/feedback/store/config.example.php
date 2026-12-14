@@ -4,7 +4,7 @@ return [
     'client_secret' => '',
     'installation_id' => 0,
     'repository_id' => 0,
-    'callback_url' => 'https://nxfile.web.de/report.php',
+    'callback_url' => 'https://nxforge.sandmaennchen5.de/report.php',
     'private_key' => __DIR__ . '/github-app.pem',
 
     'database_driver' => 'mariadb',

@@ -18,7 +18,7 @@ env:
     Windows zip without-net
     Linux arch linux-x64
     Linux arch linux-arm64
-    ## Linux arch linux-arm
+    Linux arch linux-arm
     Linux zip with-net
     Linux zip without-net
     Linux appimage with-net
@@ -31,7 +31,7 @@ env:
     macOS app without-net
     macOS dmg with-net
     macOS dmg without-net
-    ## compatibility win40
+    compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
 
@@ -65,7 +65,7 @@ jobs:
       - name: Test Viewer and LogViewer
         shell: pwsh
         working-directory: src
-        run: dotnet run --project NxFileViewer.Test/NxFileViewer.Test.csproj -c Release
+        run: dotnet run --project NXForge.Test/NXForge.Test.csproj -c Release
       - name: Create firmware-hashes.zip
         shell: pwsh
         run: |

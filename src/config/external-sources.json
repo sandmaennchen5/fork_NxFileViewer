@@ -6,6 +6,9 @@
     "Path": "fw/hashes",
     "Sources": [
       "github:sandmaennchen5/fork_NxFileViewer",
+      "github:sandmaennchen5/NXForge",
+      "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
+      "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge",
       "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
       "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
     ]
@@ -70,6 +73,9 @@
   "NxContentPageUrl": "https://nx-content.ghostland.at/?game={TitleId}",
   "ExplorerSources": [
     "github:sandmaennchen5/fork_NxFileViewer",
+    "github:sandmaennchen5/NXForge",
+    "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
+    "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge",
     "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
     "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
   ]

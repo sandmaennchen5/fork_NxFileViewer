@@ -1,7 +1,7 @@
 [
   {
     "label": "Viewer downloads",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fdownloads.json&style=flat-square",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fdownloads.json&style=flat-square",
     "link": "https://github.com/sandmaennchen5/fork_NxFileViewer/blob/master/.github/Download-badge.md"
   },
   {
@@ -39,38 +39,38 @@
     "url": "https://img.shields.io/badge/Application-Desktop-orange?style=flat-square"
   },
   {
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Finstallationen.json%3Flang%3Dde%26tage%3D60&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Finstallationen.json%3Flang%3Dde%26tage%3D60&style=flat-square&color=2563eb",
     "label": "Aktive Installationen (60 Tage)",
     "statistics": "total"
   },
   {
     "label": "Versionen",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fversionen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fversionen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   },
   {
     "label": "Betriebssysteme",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fbetriebssysteme.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fbetriebssysteme.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   },
   {
     "label": "Architekturen",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Farchitekturen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Farchitekturen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   },
   {
     "label": "Oberflächen",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Foberflaechen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Foberflaechen.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   },
   {
     "label": ".NET-Auslieferung",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fdotnet.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fdotnet.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   },
   {
     "label": "Programmauslieferung",
-    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxfile.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fprogrammauslieferung.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
+    "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fstatistik%2Fbadges%2Fprogrammauslieferung.json%3Flang%3Dde%26tage%3D60%26kombiniert%3D1&style=flat-square&color=2563eb",
     "statistics": "breakdown"
   }
 ]

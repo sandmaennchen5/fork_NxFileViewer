@@ -194,7 +194,7 @@ try {
                 $marker = [ordered]@{ SchemaVersion=1; Framework='Avalonia'; Version=$appVersion; RuntimeIdentifier=$rid; SelfContained=[bool]$withRuntime; Executable=$executableName }
                 [IO.File]::WriteAllText((Join-Path $publish 'nxfileviewer-viewer.json'), ($marker | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
                 if ($rid.StartsWith('linux-')) {
-                    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/Resources/nxfv-xci.png') -Destination (Join-Path $publish 'nxfv-icon.png')
+                    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/Resources/NXForge.png') -Destination (Join-Path $publish 'nxfv-icon.png')
                     if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
                         & chmod +x $executable
                         if ($LASTEXITCODE -ne 0) { throw 'Could not set Linux executable permissions.' }

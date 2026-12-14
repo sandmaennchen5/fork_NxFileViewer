@@ -1,0 +1,110 @@
+<Project>
+  <UsingTask TaskName="EmbedNXForgeFileTypeIcons" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyPath ParameterType="System.String" Required="true" />
+      <Icons ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+        using System;
+        using System.ComponentModel;
+        using System.IO;
+        using System.Linq;
+        using System.Runtime.InteropServices;
+
+        public class EmbedNXForgeFileTypeIcons : Microsoft.Build.Utilities.Task
+        {
+            public string AssemblyPath { get; set; }
+            public Microsoft.Build.Framework.ITaskItem[] Icons { get; set; }
+
+            public override bool Execute()
+            {
+                var update = BeginUpdateResource(AssemblyPath, false);
+                if (update == IntPtr.Zero)
+                {
+                    Log.LogErrorFromException(new Win32Exception());
+                    return false;
+                }
+
+                bool commit = false;
+                try
+                {
+                    int imageId = 2000;
+                    foreach (var item in Icons.OrderBy(icon => icon.ItemSpec, StringComparer.Ordinal))
+                    {
+                        var path = item.GetMetadata("FullPath");
+                        var name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                        int groupId = 40000 + ((name[0] - 'a') * 26 + name[1] - 'a') * 26 + name[2] - 'a';
+                        using (var icon = new BinaryReader(File.OpenRead(path)))
+                        using (var group = new MemoryStream())
+                        using (var directory = new BinaryWriter(group))
+                        {
+                            if (icon.ReadUInt16() != 0 || icon.ReadUInt16() != 1)
+                                throw new InvalidDataException("Invalid ICO header: " + path);
+                            ushort count = icon.ReadUInt16();
+                            if (count == 0 || count > 32) throw new InvalidDataException("Invalid ICO frame count: " + path);
+                            directory.Write((ushort)0);
+                            directory.Write((ushort)1);
+                            directory.Write(count);
+                            for (int index = 0; index < count; index++)
+                            {
+                                icon.BaseStream.Position = 6 + index * 16;
+                                var frame = icon.ReadBytes(12);
+                                var offset = icon.ReadUInt32();
+                                var length = BitConverter.ToInt32(frame, 8);
+                                if (length <= 0 || length > icon.BaseStream.Length - offset || offset < 6 + count * 16)
+                                    throw new InvalidDataException("Invalid ICO frame: " + path);
+                                icon.BaseStream.Position = offset;
+                                var bytes = icon.ReadBytes(length);
+                                Write(update, 3, imageId, bytes);
+                                directory.Write(frame);
+                                directory.Write((ushort)imageId++);
+                            }
+                            Write(update, 14, groupId, group.ToArray());
+                        }
+                    }
+                    commit = true;
+                }
+                catch (Exception error)
+                {
+                    Log.LogErrorFromException(error);
+                }
+                finally
+                {
+                    if (!EndUpdateResource(update, !commit)) Log.LogErrorFromException(new Win32Exception());
+                }
+                return !Log.HasLoggedErrors;
+            }
+
+            private static void Write(IntPtr update, int type, int name, byte[] bytes)
+            {
+                if (!UpdateResource(update, (IntPtr)type, (IntPtr)name, 0, bytes, (uint)bytes.Length))
+                    throw new Win32Exception();
+            }
+
+            [DllImport("kernel32.dll", EntryPoint = "BeginUpdateResourceW", CharSet = CharSet.Unicode, SetLastError = true)]
+            private static extern IntPtr BeginUpdateResource(string path, bool deleteExistingResources);
+
+            [DllImport("kernel32.dll", EntryPoint = "UpdateResourceW", SetLastError = true)]
+            private static extern bool UpdateResource(IntPtr update, IntPtr type, IntPtr name, ushort language, byte[] bytes, uint length);
+
+            [DllImport("kernel32.dll", EntryPoint = "EndUpdateResourceW", SetLastError = true)]
+            private static extern bool EndUpdateResource(IntPtr update, bool discard);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <ItemGroup>
+    <_NXForgeFileTypeIcons Include="$(MSBuildThisFileDirectory)Resources/FileTypes/*.ico" />
+  </ItemGroup>
+  <!-- The .NET SDK copies native resources from the managed assembly into the Windows apphost before bundling. -->
+  <Target Name="EmbedWindowsFileTypeIcons" BeforeTargets="_CreateAppHost;_CreateSingleFileHost;_CreateAppHostForPublish"
+          Condition="'$(DesignTimeBuild)' != 'true' and Exists('@(IntermediateAssembly)') and
+                     ('$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win')))"
+          Inputs="@(IntermediateAssembly);@(_NXForgeFileTypeIcons);$(MSBuildThisFileFullPath)"
+          Outputs="$(IntermediateOutputPath)nxforge-file-icons.stamp">
+    <EmbedNXForgeFileTypeIcons AssemblyPath="@(IntermediateAssembly->'%(FullPath)')" Icons="@(_NXForgeFileTypeIcons)" />
+    <Touch Files="$(IntermediateOutputPath)nxforge-file-icons.stamp" AlwaysCreate="true" />
+  </Target>
+</Project>

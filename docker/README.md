@@ -1,4 +1,4 @@
-# NxFileViewer im Browser mit noVNC
+# NXForge im Browser mit noVNC
 
 ## Fertiges Image aus GHCR starten
 
@@ -76,7 +76,7 @@ absoluten Pfad zum eigenen Spieleordner angeben.
 NXFV_GAMES_DIR=/pfad/zu/spielen docker compose -f docker/compose.yaml up --build -d
 ```
 
-Im Browser `http://localhost:6080` öffnen. NxFileViewer sieht den
+Im Browser `http://localhost:6080` öffnen. NXForge sieht den
 Spieleordner unter `/games`. Der Mount ist
 schreibgeschützt. Zum Umbenennen, Verschieben oder Löschen von Dateien in `compose.yaml` das Suffix `:ro`
 entfernen und dem Containerbenutzer Schreibrechte auf dem Host geben.
@@ -99,6 +99,8 @@ Beim Schließen des Viewer-Fensters bleibt noVNC geöffnet und zeigt eine Auswah
 **App starten** öffnet nur den Viewer erneut. **Container neu starten** startet
 Viewer, X11, VNC und noVNC innerhalb desselben Containers neu.
 **Container herunterfahren** beendet den Container.
+
+Beim Wechsel auf NXForge die Compose-Datei ebenfalls aktualisieren. Der Mountpfad lautet jetzt `/opt/nxfileviewer/NXForge-Data`. Den bisherigen Volume-Namen `viewer-data` und das Compose-Projekt beibehalten, damit NXForge dieselben Dateien öffnet.
 
 Einstellungen und Benutzerdateien bleiben in den benannten Docker-Volumes
 erhalten. Schlüssel lassen sich über die Viewer-Einstellungen laden. Dazu

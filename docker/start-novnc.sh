@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Existing Compose files can still mount the volume at the old path.
+legacy_data=/opt/nxfileviewer/NxFileViewerFork-Daten
+if [[ "${NXFV_DATA_DIRECTORY:-}" == /opt/nxfileviewer/NXForge-Data && -d "$legacy_data" ]] &&
+    awk -v path="$legacy_data" '$5 == path { found = 1 } END { exit !found }' /proc/self/mountinfo &&
+    ! awk -v path="$NXFV_DATA_DIRECTORY" '$5 == path { found = 1 } END { exit !found }' /proc/self/mountinfo; then
+    export NXFV_DATA_DIRECTORY="$legacy_data"
+fi
+
 if [[ "$(id -u)" == 0 ]]; then
     PUID="${PUID:-1654}"
     PGID="${PGID:-1654}"
@@ -8,7 +16,7 @@ if [[ "$(id -u)" == 0 ]]; then
         echo "PUID and PGID must be numeric." >&2
         exit 1
     fi
-    chown -R "$PUID:$PGID" /opt/nxfileviewer/NxFileViewerFork-Daten /home/app
+    chown -R "$PUID:$PGID" "$NXFV_DATA_DIRECTORY" /home/app
     exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups "$0" "$@"
 fi
 
@@ -84,7 +92,7 @@ while true; do
 
     set +e
     xmessage -center -buttons "App starten:0,Container neu starten:75,Container herunterfahren:1" \
-        "NxFileViewer wurde geschlossen.\n\nApp starten startet nur den Viewer erneut.\nContainer neu starten startet Viewer, X11, VNC und noVNC erneut."
+        "NXForge wurde geschlossen.\n\nApp starten startet nur den Viewer erneut.\nContainer neu starten startet Viewer, X11, VNC und noVNC erneut."
     action=$?
     set -e
     case "$action" in

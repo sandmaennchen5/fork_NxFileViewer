@@ -200,7 +200,7 @@ if ($PackageName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$' -or $PackageName.
 & (Join-Path $PSScriptRoot 'src/config/Validate-DefaultSettings.ps1')
 & (Join-Path $PSScriptRoot 'src/config/Validate-MasterKeys.ps1')
 $AppName = $PackageName
-$ProjectPath = Join-Path $PSScriptRoot "src/NxFileViewer/NxFileViewer.csproj"
+$ProjectPath = Join-Path $PSScriptRoot "src/NXForge/NXForge.csproj"
 $PublishedExecutableName = (Select-Xml -LiteralPath $ProjectPath -XPath "//Project/PropertyGroup/AssemblyName").Node.InnerText
 if (!$PublishedExecutableName) { $PublishedExecutableName = [IO.Path]::GetFileNameWithoutExtension($ProjectPath) }
 $PublishedExecutableName += '.exe'
@@ -300,26 +300,26 @@ function Write-PublishExtraPackage([string]$Name, [string[]]$Files, [string]$For
 function Publish-ExplorerPackages([string[]]$Architectures=@('x64','arm64')) {
     $ExplorerOutput = Join-Path $StagingRoot 'explorer'
     New-Item -ItemType Directory -Path $ExplorerOutput -Force | Out-Null
-    if (!$ExplorerSdkBin) { $ExplorerSdkBin = & (Join-Path $PSScriptRoot 'src/NxFileViewer.Explorer/Get-SdkBin.ps1') }
+    if (!$ExplorerSdkBin) { $ExplorerSdkBin = & (Join-Path $PSScriptRoot 'src/NXForge.Explorer/Get-SdkBin.ps1') }
     $ownCertificate = $null
     if (!$UnsignedExplorerPackages -and !$ExplorerCertificateThumbprint) {
-        $ownCertificate = & (Join-Path $PSScriptRoot 'src/NxFileViewer.Explorer/Get-SigningCertificate.ps1') -Publisher $ExplorerPublisher
+        $ownCertificate = & (Join-Path $PSScriptRoot 'src/NXForge.Explorer/Get-SigningCertificate.ps1') -Publisher $ExplorerPublisher
         $ExplorerCertificateThumbprint = $ownCertificate.Thumbprint
         $ExplorerPublisher = $ownCertificate.Subject
         Write-Host "Using local signing certificate $ExplorerCertificateThumbprint (created: $($ownCertificate.Created))"
         $publicCertificate = Join-Path $ExplorerOutput 'NxFileViewerFork.Explorer.cer'
         [IO.File]::WriteAllBytes($publicCertificate, [Convert]::FromBase64String($ownCertificate.PublicCertificate))
-        $trustScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/NxFileViewer.Explorer/Trust-ExplorerCertificate.ps1') -Raw
+        $trustScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/NXForge.Explorer/Trust-ExplorerCertificate.ps1') -Raw
         $trustScript = $trustScript.Replace('@CERTIFICATE_THUMBPRINT@', $ExplorerCertificateThumbprint)
         [IO.File]::WriteAllText((Join-Path $ExplorerOutput 'Trust-ExplorerCertificate.ps1'), $trustScript, [Text.UTF8Encoding]::new($true))
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src/NxFileViewer.Explorer/Trust-ExplorerCertificate.cmd') -Destination $ExplorerOutput -Force
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'src/NXForge.Explorer/Trust-ExplorerCertificate.cmd') -Destination $ExplorerOutput -Force
         $instructions = @"
-NxFileViewer Fork - modern Explorer menu
+NXForge - modern Explorer menu
 
 1. If you downloaded the setup ZIP, extract it into a folder.
 2. Run Trust-ExplorerCertificate.cmd. Approve the Windows administrator prompt.
 3. Check the publisher and thumbprint, then type YES to trust the public certificate.
-4. Open NxFileViewer Fork normally. In Settings > Program, add the modern menu and select the MSIX from this folder.
+4. Open NXForge normally. In Settings > Program, add the modern menu and select the MSIX from this folder.
 
 This trust step is needed once per PC while the same certificate is used. Later updates do not require importing it again.
 Certificate: $ExplorerPublisher
@@ -327,11 +327,11 @@ Thumbprint: $ExplorerCertificateThumbprint
 Valid until: $($ownCertificate.NotAfter)
 Only the public certificate is included. The private signing key is never distributed.
 The helper trusts this certificate in Local Machine > Trusted People, not Trusted Root Certification Authorities.
-You can remove the menu in NxFileViewer Fork. If you no longer want to trust this publisher, remove this exact certificate from Trusted People using certlm.msc.
+You can remove the menu in NXForge. If you no longer want to trust this publisher, remove this exact certificate from Trusted People using certlm.msc.
 
 Deutsch:
 Falls als ZIP vorliegend, zuerst entpacken. Trust-ExplorerCertificate.cmd starten, die Windows-Adminabfrage bestaetigen und im angezeigten Fenster YES eingeben.
-Danach NxFileViewer Fork normal starten und unter Einstellungen > Programm das moderne Menue mit der beiliegenden MSIX hinzufuegen.
+Danach NXForge normal starten und unter Einstellungen > Programm das moderne Menue mit der beiliegenden MSIX hinzufuegen.
 "@
         [IO.File]::WriteAllText((Join-Path $ExplorerOutput 'Explorer-install.txt'), $instructions, [Text.UTF8Encoding]::new($true))
     }
@@ -347,7 +347,7 @@ Danach NxFileViewer Fork normal starten und unter Einstellungen > Programm das m
     }
     foreach ($shellArchitecture in $Architectures) {
         Write-Host "Packaging Explorer menu ($shellArchitecture)"
-        & (Join-Path $PSScriptRoot 'src/NxFileViewer.Explorer/Build-Package.ps1') @packageOptions -Architecture $shellArchitecture
+        & (Join-Path $PSScriptRoot 'src/NXForge.Explorer/Build-Package.ps1') @packageOptions -Architecture $shellArchitecture
         if ($ownCertificate) {
             $setupFiles = @(
                 (Join-Path $ExplorerOutput "NxFileViewerFork.Explorer_${ExplorerPackageVersion}_${shellArchitecture}.msix"),
@@ -418,7 +418,7 @@ function New-CompatibilityUpdatePackages($AvaloniaPackages, [bool]$Win40, [bool]
             })
             if (!$paths.Count) { continue }
             if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'Building the Windows compatibility updater requires Windows.' }
-            $project = Join-Path $PSScriptRoot 'src/NxFileViewer.Transition/NxFileViewer.Transition.csproj'
+            $project = Join-Path $PSScriptRoot 'src/NXForge.Transition/NXForge.Transition.csproj'
             $stage = Join-Path $StagingRoot "transition-$architecture"
             dotnet publish $project --artifacts-path (Join-Path $StagingRoot 'artifacts') -p:Version=$AppVersion -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -c Release --self-contained true -r "win-$architecture" -o $stage | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Building the $architecture compatibility updater failed." }
@@ -528,7 +528,7 @@ try {
             $withRuntime = $selection.EndsWith('WithRuntime')
             $suffix = if ($withRuntime) { '_self-contained' } else { '' }
             if ($selection.StartsWith('LogViewer')) {
-                $selectedProject = Join-Path $PSScriptRoot 'src/NxFileViewer.LogViewer/NxFileViewer.LogViewer.csproj'
+                $selectedProject = Join-Path $PSScriptRoot 'src/NXForge.LogViewer/NXForge.LogViewer.csproj'
                 $builtExe = 'NxFileViewerFork.LogViewer.exe'
                 $targetExe = $builtExe
                 $releaseName = "NxFileViewerFork.LogViewer_v$($AppVersion)$($suffix)_$architecture"

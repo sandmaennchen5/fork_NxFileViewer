@@ -27,18 +27,18 @@ env:
     Linux arch linux-arm64
     ## Linux arch linux-arm
     Linux zip with-net
-    Linux zip without-net
+    ## Linux zip without-net
     Linux appimage with-net
-    Linux appimage without-net
+    ## Linux appimage without-net
     macOS arch osx-x64
     macOS arch osx-arm64
     macOS zip with-net
-    macOS zip without-net
+    ## macOS zip without-net
     macOS app with-net
-    macOS app without-net
+    ## macOS app without-net
     macOS dmg with-net
-    macOS dmg without-net
-    ## compatibility win40
+    ## macOS dmg without-net
+    compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
   PRERELEASE_TARGETS: |
@@ -51,18 +51,18 @@ env:
     Linux arch linux-arm64
     ## Linux arch linux-arm
     Linux zip with-net
-    Linux zip without-net
+    ## Linux zip without-net
     Linux appimage with-net
-    Linux appimage without-net
+    ## Linux appimage without-net
     macOS arch osx-x64
     macOS arch osx-arm64
     macOS zip with-net
-    macOS zip without-net
+    ## macOS zip without-net
     macOS app with-net
-    macOS app without-net
+    ## macOS app without-net
     macOS dmg with-net
-    macOS dmg without-net
-    ## compatibility win40
+    ## macOS dmg without-net
+    compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
 
@@ -96,7 +96,7 @@ jobs:
           }
           $version = $Matches['version']
           $series = if ($Matches['nxforge']) { 'nxforge' } else { 'legacy' }
-          $project = [xml](Get-Content -LiteralPath 'src/NxFileViewer/NxFileViewer.csproj' -Raw)
+          $project = [xml](Get-Content -LiteralPath 'src/NXForge/NXForge.csproj' -Raw)
           if ($project.SelectSingleNode('/Project/PropertyGroup/ViewerReleaseSeries').InnerText -cne $series) {
               throw 'The release tag does not match ViewerReleaseSeries in the Viewer project.'
           }
@@ -345,7 +345,7 @@ jobs:
           $packages = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object { ($_.Extension -in @('.zip','.dmg')) -and $_.Name -cnotin $existingPackageNames } | ForEach-Object FullName)
           $metadata = @(Get-Item -LiteralPath 'Publish-Release/nxfileviewer-update.json','Publish-Release/nxfileviewer-packages.json' | ForEach-Object FullName)
           if (!$existing) {
-              gh release create $env:RELEASE_TAG --verify-tag --draft --notes-file $notes --title "$env:RELEASE_DISPLAY_NAME $env:RELEASE_VERSION" "--prerelease=$env:RELEASE_PRERELEASE" @packages @metadata
+              gh release create $env:RELEASE_TAG --verify-tag --draft --notes-file $notes --title "$env:RELEASE_DISPLAY_NAME v$env:RELEASE_VERSION" "--prerelease=$env:RELEASE_PRERELEASE" @packages @metadata
               if ($LASTEXITCODE -ne 0) { throw 'Creating the draft release or uploading packages failed.' }
           } else {
               if ($packages.Count) {

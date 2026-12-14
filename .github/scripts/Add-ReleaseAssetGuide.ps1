@@ -27,7 +27,7 @@ if ($order.Count -ne 3 -or 'changelog' -cnotin $order -or 'notices' -cnotin $ord
     throw 'release-notes.conf must list changelog, notices and downloads exactly once.'
 }
 if ($template.Contains('{{ExplorerVersion}}') -or $notices.Contains('{{ExplorerVersion}}')) {
-    [xml]$project = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'src/NxFileViewer/NxFileViewer.csproj'))
+    [xml]$project = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'src/NXForge/NXForge.csproj'))
     $explorerVersion = $project.SelectSingleNode('/Project/PropertyGroup/ExplorerPackageVersion').InnerText
     if ($explorerVersion -cnotmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Explorer package version.' }
     $template = $template.Replace('{{ExplorerVersion}}', $explorerVersion)

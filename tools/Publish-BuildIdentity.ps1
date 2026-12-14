@@ -57,7 +57,7 @@ function Get-PublishGitIdentity([string]$Git, [string[]]$GitOptions, [string]$Re
 
 function Initialize-PublishSourceIdentity([string]$RepositoryRoot) {
     if ($env:NXFV_SOURCE_ID -match '^[0-9a-f]{64}$') { return }
-    $project = Join-Path $RepositoryRoot 'src/NxFileViewer/NxFileViewer.csproj'
+    $project = Join-Path $RepositoryRoot 'src/NXForge/NXForge.csproj'
     if (!(Test-Path -LiteralPath $project -PathType Leaf)) { return }
     $git = Get-PublishGitExecutable
     if ($git) {

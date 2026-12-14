@@ -3,6 +3,7 @@ name: Publish Docker image to GHCR
 on:
   push:
     tags:
+      - 'nxforge-v[0-9]*'
       - 'v[0-9]*'
       - '[0-9]*'
   workflow_dispatch:
@@ -39,7 +40,7 @@ jobs:
             local tags=(--tag "$image:sha-$GITHUB_SHA$suffix")
             if [[ "$GITHUB_REF_TYPE" == tag ]]; then
               tags+=(--tag "$image:$GITHUB_REF_NAME$suffix")
-              if [[ "$GITHUB_REF_NAME" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              if [[ "$GITHUB_REF_NAME" =~ ^(nxforge-v|v)?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                 tags+=(--tag "$image:latest$suffix")
               fi
             elif [[ "$GITHUB_REF_NAME" == "$DEFAULT_BRANCH" ]]; then

@@ -88,6 +88,6 @@ jobs:
       - name: Verify published badge
         run: |
           curl --fail --silent --show-error --retry 3 --max-time 30 \
-            "https://nxfile.sandmaennchen5.de/downloads.json?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            "https://nxforge.sandmaennchen5.de/downloads.json?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --output "$RUNNER_TEMP/published-downloads.json"
           cmp "$RUNNER_TEMP/downloads.json" "$RUNNER_TEMP/published-downloads.json"

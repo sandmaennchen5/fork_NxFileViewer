@@ -12,14 +12,14 @@ From the repository root:
 
 ```powershell
 cd src
-dotnet restore NxFileViewer.sln
-dotnet build NxFileViewer.sln -c Release --no-restore
+dotnet restore NXForge.sln
+dotnet build NXForge.sln -c Release --no-restore
 ```
 
 ## Add an application language
 
 Copy an existing `LocalizationKeys_XX.cs` file in
-`src/NxFileViewer/Shared/Localization/Keys`. Give the new public class a unique
+`src/NXForge/Shared/Localization/Keys`. Give the new public class a unique
 `LocalizationKeys_XX` name and set `CultureName` to its culture code, such as
 `it-IT`. Set `DisplayName` to the native language name and translate the
 `ILocalizationKeys` properties. Use `IsFallback = true` for the default
@@ -33,7 +33,7 @@ output directory and then run both executables:
 
 ```powershell
 $testOutput = [IO.Path]::GetFullPath((Join-Path $PWD '../work/tests/'))
-dotnet build NxFileViewer.sln -c Release "-p:OutDir=$testOutput"
+dotnet build NXForge.sln -c Release "-p:OutDir=$testOutput"
 & (Join-Path $testOutput 'NxFileViewer.Test.exe') -noLogo -noColor
 & (Join-Path $testOutput 'LibHac.NSZ.Test.exe') -noLogo -noColor
 ```
@@ -107,23 +107,20 @@ the target machine needs .NET 10 Desktop Runtime for the selected architecture.
 
 The Viewer project defines the visible name and storage names in
 `ViewerDisplayName`, `ViewerDataFolderName`, `ViewerMacDataFolderName` and
-`ViewerLogPrefix`. For a future NXForge release, set those to `NXForge`,
-`NXForge-Data`, `NXForge-Data` and `NXForge` respectively. Existing data
+`ViewerLogPrefix`. NXForge uses `NXForge`, `NXForge-Data`, `NXForge-Data`
+and `NXForge` respectively. Existing data
 folders remain discoverable on all three platforms. On its first regular launch,
 NXForge moves the selected legacy folder to the new name in the same location
 if the destination is free. If both names exist, startup offers a choice. The
 LogViewer reads the product name from new and old session headers.
 
-To restart numbering at 1.0.0, set the Viewer project `Version` to `1.0.0`
-and `ViewerReleaseSeries` to `nxforge`, then tag the release `nxforge-v1.0.0`.
-The tag distinguishes the two release series in the same GitHub repository,
-while the app and packages use version 1.0.0. Ship an NxFileViewer Fork release
-with the updated updater before publishing the first NXForge release. That
-updater can offer the transition from a higher legacy version. Installations
-with an earlier updater need the intermediate release or a manual install.
+The first NXForge release uses project version `1.0.0`, release series `nxforge`
+and tag `nxforge-v1.0.0`. NxFileViewer Fork 4.2.1 recognizes this tag as an
+upgrade. Installations with an earlier updater need the intermediate release
+or a manual install.
 
 The executable name, update manifests and application ID, macOS bundle ID,
-Windows registration IDs and Docker volume path are compatibility identifiers
+Windows registration IDs and Docker volume name are compatibility identifiers
 separate from these properties. Keep those stable for a display-name release.
 
 Publish commands read the version from the Viewer project or an explicit -Version. The Explorer extension has an independent version. Configure a local executable-copy target in the publish profile for testing.
@@ -338,7 +335,7 @@ explicit `-p:EnableSourceControlManagerQueries=true` overrides the local default
 - [Download badge](../.github/Download-badge.md): viewer-only release counters and scheduled updates.
 - [LogViewer](LogViewer.md) and [logging](Logging.md): diagnostics and saved logs.
 
-Release diagnostics map source paths to `/_/NxFileViewer/`, with debug symbols
+Release diagnostics map source paths to `/_/NXForge/`, with debug symbols
 embedded in the executable. Runtime file paths remain visible.
 
 ## Contributing and attribution

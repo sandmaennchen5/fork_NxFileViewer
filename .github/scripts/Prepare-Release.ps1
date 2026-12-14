@@ -35,7 +35,7 @@ $end = if ($following.Count) { $following[0].Line } else { $lines.Length }
 $notes = if ($end -gt $start) { ($lines[$start..($end - 1)] -join "`n").Trim() } else { '' }
 if ([string]::IsNullOrWhiteSpace($notes)) { throw "The changelog section for $Version is empty." }
 
-$projectPath = Join-Path $RepositoryRoot 'src/NxFileViewer/NxFileViewer.csproj'
+$projectPath = Join-Path $RepositoryRoot 'src/NXForge/NXForge.csproj'
 $project = [IO.File]::ReadAllText($projectPath)
 [xml]$xml = $project
 $versionNodes = @($xml.SelectNodes('/Project/PropertyGroup/Version'))

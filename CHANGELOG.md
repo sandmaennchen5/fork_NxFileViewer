@@ -1,12 +1,19 @@
 # Changelog
 
-All notable application changes to NxFileViewer Fork will be documented in this file.
+All notable application changes to NXForge will be documented in this file.
 Changes specific to the separately deployed web service are recorded in `tools/feedback/CHANGELOG.md`.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.0.0]
+
+- Rename the application to NXForge and move existing data to `NXForge-Data` on the first regular launch when the destination is free.
+- Start the NXForge Explorer extension at `1.0.0.0` with its own Windows package identity.
+- Retarget active shortcuts and file associations when moving to the NXForge executable, AppImage or macOS app.
+- Use separate blue/red document icons for NSP, NSZ, XCI, XCZ, NCA, NRO and NUP.
 
 ## [4.2.1] - 2026-12-13
 

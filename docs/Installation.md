@@ -1,4 +1,4 @@
-# Install NxFileViewer Fork
+# Install NXForge
 
 [Documentation index](README.md) · [GitHub releases](https://github.com/sandmaennchen5/fork_NxFileViewer/releases)
 
@@ -55,19 +55,21 @@ The installed app needs write access to its data directory. The updater also nee
 
 | Package | Default data location |
 | --- | --- |
-| Windows ZIP | `NxFileViewerFork-Daten\` next to `NxFileViewerFork.exe` |
-| Linux AppImage | `NxFileViewerFork-Daten/` next to the original `.AppImage` |
-| Linux ZIP | `NxFileViewerFork-Daten/` next to the `NxFileViewerFork` executable |
-| macOS app in `/Applications` or `~/Applications` | `~/Documents/NxFileViewerFork-Daten/` |
-| macOS app elsewhere or standalone executable | `NxFileViewerFork-Daten/` next to the app or executable |
+| Windows ZIP | `NXForge-Data\` next to `NxFileViewerFork.exe` |
+| Linux AppImage | `NXForge-Data/` next to the original `.AppImage` |
+| Linux ZIP | `NXForge-Data/` next to the `NxFileViewerFork` executable |
+| macOS app in `/Applications` or `~/Applications` | `~/Documents/NXForge-Data/` |
+| macOS app elsewhere or standalone executable | `NXForge-Data/` next to the app or executable |
 
-The viewer checks three locations: next to the program, `NxFileViewerFork-Daten` in the user's Documents folder, and the platform's local user data folder.
+On its first regular launch, NXForge moves the active legacy data folder to `NXForge-Data` in the same location when the destination is free. If both folders exist, the startup dialog lets you choose which one to use and whether to remove the other.
+
+The viewer checks three locations: next to the program, `NXForge-Data` in the user's Documents folder, and the platform's local user data folder.
 
 | Platform | Local user data folder |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\NxFileViewerFork-Daten\` |
-| Linux | `$XDG_DATA_HOME/NxFileViewerFork-Daten/` (defaults to `~/.local/share/NxFileViewerFork-Daten/`) |
-| macOS | `~/Library/Application Support/NxFileViewer Fork/` |
+| Windows | `%LOCALAPPDATA%\NXForge-Data\` |
+| Linux | `$XDG_DATA_HOME/NXForge-Data/` (defaults to `~/.local/share/NXForge-Data/`) |
+| macOS | `~/Library/Application Support/NXForge-Data/` |
 
 If more than one exists, the viewer asks which folder to use on every launch. The choice applies to the current session. The selection dialog can also permanently delete the unselected folders after opening the chosen folder. **Settings → Program → Data folder** shows the active path and can move a dedicated data folder to a free location on the next launch.
 

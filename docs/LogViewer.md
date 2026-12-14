@@ -1,4 +1,4 @@
-# NxFileViewer Fork LogViewer
+# NXForge LogViewer
 
 A standalone Windows viewer for diagnostic logs. NxFileViewer, plugins and key
 files are not required. Extract the ZIP and run `NxFileViewerFork.LogViewer.exe`.
@@ -31,5 +31,5 @@ For a specific platform use `-AvaloniaLogViewer -AvaloniaRuntimeIdentifiers win-
 Packages use the name `NxFileViewerFork.LogViewer_v<VERSION>_<RID>-with-net.zip`
 or `NxFileViewerFork.LogViewer_v<VERSION>_<RID>-without-net.zip`.
 
-The project is `src/NxFileViewer.LogViewer/NxFileViewer.LogViewer.csproj`.
+The project is `src/NXForge.LogViewer/NXForge.LogViewer.csproj`.
 See [development and publishing](Development.md) for more build targets.

@@ -3,6 +3,7 @@
 [Bb]in/
 [Oo]bj/
 .vs/
+.vscode/
 __pycache__
 packages/
 Publish/

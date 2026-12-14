@@ -16,10 +16,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false)
 $stage = Split-Path -Parent $PublishDirectory
-$project = [xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src/NxFileViewer/NxFileViewer.csproj') -Raw)
+$project = [xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src/NXForge/NXForge.csproj') -Raw)
 $displayName = $project.SelectSingleNode('/Project/PropertyGroup/ViewerDisplayName').InnerText
 if ($AppName -eq 'NxFileViewerFork.LogViewer') { $displayName += ' LogViewer' }
-$iconSource = Join-Path $PSScriptRoot '../src/Resources/nxfv-xci.png'
+$iconSource = Join-Path $PSScriptRoot '../src/Resources/NXForge.png'
 
 if ($Format -eq 'AppImage') {
     $asset = Join-Path $stage "$AssetName.AppImage"
@@ -33,24 +33,26 @@ if ($Format -eq 'AppImage') {
     & chmod +x $appRun (Join-Path $appDir $ExecutableName)
     if ($LASTEXITCODE -ne 0) { throw 'Could not set AppImage executable permissions.' }
 
-    $id = $AppName.ToLowerInvariant()
+    $id = if ($AppName -eq 'NxFileViewerFork.LogViewer') { $AppName.ToLowerInvariant() } else { 'NXForge' }
+    $windowClass = if ($AppName -eq 'NxFileViewerFork.LogViewer') { $AppName } else { $id }
     $desktop = @"
 [Desktop Entry]
 Type=Application
 Name=$displayName
 Exec=$ExecutableName %F
 Icon=$id
+StartupWMClass=$windowClass
 Categories=Utility;
 Terminal=false
 "@
     [IO.File]::WriteAllText((Join-Path $appDir "$id.desktop"), $desktop.Replace("`r`n", "`n") + "`n", $utf8)
     $summary = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
-        'View and search NxFileViewer session logs'
+        'View and search NXForge session logs'
     } else {
         'Inspect and verify Nintendo Switch files'
     }
     $description = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
-        'Open diagnostic logs, filter messages and inspect details from NxFileViewer sessions.'
+        'Open diagnostic logs, filter messages and inspect details from NXForge sessions.'
     } else {
         'Inspect package contents, view title metadata and verify the integrity of Nintendo Switch files.'
     }
@@ -129,13 +131,26 @@ Terminal=false
     $bundleVersion = ($Version -split '-', 2)[0]
     $documentTypes = ''
     if ($AppName -notlike '*.LogViewer') {
-        $extensions = @('nsp', 'nsz', 'xci', 'xcz', 'nro', 'nup')
-        $identifiers = foreach ($ext in $extensions) { "            <string>io.github.nxfileviewer.document.$ext</string>" }
+        $extensions = @('nsp', 'nsz', 'xci', 'xcz', 'nro', 'nup', 'nca')
+        $documents = foreach ($ext in $extensions) {
+            $label = $ext.ToUpperInvariant()
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../src/Resources/FileTypes/$label.icns") -Destination $resources
+            @"
+        <dict>
+            <key>CFBundleTypeName</key><string>NXForge $label file</string>
+            <key>CFBundleTypeIconFile</key><string>$label.icns</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>io.github.nxfileviewer.document.$ext</string></array>
+        </dict>
+"@
+        }
         $declarations = foreach ($ext in $extensions) {
             @"
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.nxfileviewer.document.$ext</string>
             <key>UTTypeDescription</key><string>$($ext.ToUpperInvariant()) file</string>
+            <key>UTTypeIconFile</key><string>$($ext.ToUpperInvariant()).icns</string>
             <key>UTTypeConformsTo</key><array><string>public.data</string></array>
             <key>UTTypeTagSpecification</key><dict>
                 <key>public.filename-extension</key><array><string>$ext</string></array>
@@ -145,15 +160,9 @@ Terminal=false
         }
         $documentTypes = @"
     <key>CFBundleDocumentTypes</key>
-    <array><dict>
-        <key>CFBundleTypeName</key><string>Nintendo Switch files</string>
-        <key>CFBundleTypeRole</key><string>Viewer</string>
-        <key>LSHandlerRank</key><string>Alternate</string>
-        <key>LSItemContentTypes</key>
-        <array>
-$($identifiers -join "`n")
-        </array>
-    </dict></array>
+    <array>
+$($documents -join "`n")
+    </array>
     <key>UTImportedTypeDeclarations</key>
     <array>
 $($declarations -join "`n")

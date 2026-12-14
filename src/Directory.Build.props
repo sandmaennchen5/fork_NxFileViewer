@@ -7,8 +7,8 @@
          metadata. Keep CI SourceLink/provenance and explicit caller overrides. -->
     <EnableSourceControlManagerQueries Condition="'$(EnableSourceControlManagerQueries)' == '' and '$(CI)' != 'true' and '$(GITHUB_ACTIONS)' != 'true'">false</EnableSourceControlManagerQueries>
     <!-- Keep file names and line numbers without embedding the checkout location. -->
-    <PathMap Condition="'$(PathMap)' != ''">$(PathMap),$(MSBuildThisFileDirectory)..\=/_/NxFileViewer/</PathMap>
-    <PathMap Condition="'$(PathMap)' == ''">$(MSBuildThisFileDirectory)..\=/_/NxFileViewer/</PathMap>
+    <PathMap Condition="'$(PathMap)' != ''">$(PathMap),$(MSBuildThisFileDirectory)..\=/_/NXForge/</PathMap>
+    <PathMap Condition="'$(PathMap)' == ''">$(MSBuildThisFileDirectory)..\=/_/NXForge/</PathMap>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 </Project>

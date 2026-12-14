@@ -31,7 +31,7 @@ function publicUsageGraphicUrl(string $path, int $days): string {
     return $path . '?' . http_build_query(['lang' => webLanguage(), 'tage' => $days]);
 }
 function publicUsageBadgeUrl(string $badge, int $days, array $parameters = []): string {
-    $source = 'https://nxfile.sandmaennchen5.de' . publicUsageGraphicUrl('/statistik/badges/' . $badge . '.json', $days);
+    $source = 'https://nxforge.sandmaennchen5.de' . publicUsageGraphicUrl('/statistik/badges/' . $badge . '.json', $days);
     if ($parameters) $source .= '&' . http_build_query($parameters);
     return 'https://img.shields.io/endpoint?' . http_build_query(
         ['url' => $source, 'style' => 'flat-square', 'color' => '2563eb'], '', '&', PHP_QUERY_RFC3986

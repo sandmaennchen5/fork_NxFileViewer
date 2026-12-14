@@ -11,7 +11,7 @@ services:
       NXFV_BOOKMARKS: "${NXFV_BOOKMARKS:-/games|Games}"
       NXFV_SCREEN_SIZE: "${NXFV_SCREEN_SIZE:-1600x900x24}"
     volumes:
-      - viewer-data:/opt/nxfileviewer/NxFileViewerFork-Daten
+      - viewer-data:/opt/nxfileviewer/NXForge-Data
 #      - viewer-home:/home/app
       - "${NXFV_GAMES_DIR:?Set NXFV_GAMES_DIR in .env}:/games:ro"
 

@@ -5,9 +5,9 @@ updates:
     directories:
       - "/src/LibHac.NSZ"
       - "/src/LibHac.NSZ.Test"
-      - "/src/NxFileViewer"
-      - "/src/NxFileViewer.LogViewer"
-      - "/src/NxFileViewer.Test"
+      - "/src/NXForge"
+      - "/src/NXForge.LogViewer"
+      - "/src/NXForge.Test"
     schedule:
       interval: "weekly"
     # Keep the framework-aligned packages on .NET 10, including patch updates.

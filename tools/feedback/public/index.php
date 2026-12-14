@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'">
-<title>NxFileViewer Fork</title>
+<title>NXForge</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#080e12;color:#eaf5f7}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:clamp(18px,4vw,64px);background:radial-gradient(ellipse at 50% 30%,#103138 0,transparent 65%),#080e12}
@@ -20,7 +20,7 @@ nav[aria-label="Language"] a{min-width:auto;min-height:32px;padding:4px 12px;fon
 <body>
 <main>
 <?php webLanguageSelector(); ?>
-<img src="/assets/social-preview.png" alt="NxFileViewer Fork" width="1280" height="640">
+<img src="/assets/social-preview.png" alt="NXForge" width="1280" height="640">
 <nav aria-label="Repositories">
 <a href="https://github.com/sandmaennchen5/fork_NxFileViewer" rel="noopener noreferrer">GitHub</a>
 <a href="https://gitlab.com/sandmaennchen5/fork_NxFileViewer" rel="noopener noreferrer">GitLab</a>

@@ -9,7 +9,7 @@ local upstream Git history, plus the SHA-256 of the currently retained file.
 The commit contributor is **not** necessarily the original artwork creator.
 A commit reference establishes repository provenance, not a third-party license.
 
-The upstream [icon README at commit 26fc13c](https://github.com/Myster-Tee/NxFileViewer/blob/26fc13ca83fd4a857cb178f8390190385564ddb2/src/NxFileViewer/Styling/Icons/README.md)
+The upstream [icon README at commit 26fc13c](https://github.com/Myster-Tee/NxFileViewer/blob/26fc13ca83fd4a857cb178f8390190385564ddb2/src/NXForge/Styling/Icons/README.md)
 states that some icons were downloaded as SVG from
 [Iconfinder](https://www.iconfinder.com/) and tree icons were edited with
 [Method Draw](https://editor.method.ac/). It does not identify the corresponding

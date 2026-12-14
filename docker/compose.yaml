@@ -13,7 +13,7 @@ services:
       - "${NXFV_BIND_ADDRESS:-127.0.0.1}:${NXFV_PORT:-6080}:6080"
       - "${NXFV_BIND_ADDRESS:-127.0.0.1}:${NXFV_VNC_PORT:-5900}:5900"
     volumes:
-      - viewer-data:/opt/nxfileviewer/NxFileViewerFork-Daten
+      - viewer-data:/opt/nxfileviewer/NXForge-Data
       - viewer-home:/home/app
       - "${NXFV_GAMES_DIR:?Set NXFV_GAMES_DIR to your games folder}:/games:ro"
 

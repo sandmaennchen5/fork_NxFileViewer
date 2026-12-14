@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>NxFileViewer</AssemblyName>
+    <RootNamespace>NxFileViewer.Transition</RootNamespace>
+    <Version>4.1.2-beta4</Version>
+    <Product>NxFileViewer Fork</Product>
+    <Authors>sandmaennchen5</Authors>
+    <RepositoryUrl>https://github.com/sandmaennchen5/fork_NxFileViewer</RepositoryUrl>
+    <ApplicationIcon>../NXForge/Shared/Styling/Icons/Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerUpdateService.cs" Link="ViewerUpdateService.cs" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerPackageLayout.cs" Link="ViewerPackageLayout.cs" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerVersion.cs" Link="ViewerVersion.cs" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerUpdateMetadata.cs" Link="ViewerUpdateMetadata.cs" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerUpdateSource.cs" Link="ViewerUpdateSource.cs" />
+    <Compile Include="../NXForge/Shared/Services/Updates/ViewerRemoteReleaseSource.cs" Link="ViewerRemoteReleaseSource.cs" />
+    <EmbeddedResource Include="InstallUpdate.ps1" LogicalName="ViewerUpdate.InstallUpdate.ps1" />
+    <AssemblyMetadata Include="ViewerSelfContained" Value="$(SelfContained)" />
+  </ItemGroup>
+</Project>

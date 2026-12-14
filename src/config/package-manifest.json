@@ -3,7 +3,10 @@
   "ApplicationId": "NxFileViewerFork",
   "Executable": "NxFileViewerFork.exe",
   "UpdateSources": [
+    "github:sandmaennchen5/NXForge",
     "github:sandmaennchen5/fork_NxFileViewer",
+    "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
+    "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge",
     "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
     "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
   ],

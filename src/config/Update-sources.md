@@ -8,6 +8,7 @@ Edit `src/config/package-manifest.json`. Publishing fills in the version and exe
 
 ```json
 "UpdateSources": [
+  "github:sandmaennchen5/NXForge",
   "github:sandmaennchen5/fork_NxFileViewer",
   "gitlab:https://gitlab.example.org/team/subgroup/application",
   "forgejo:https://codeberg.org/team/application",
@@ -121,6 +122,7 @@ Existing saved personal title website/API settings are retained; changed default
 
 ```json
 "ExplorerSources": [
+  "github:sandmaennchen5/NXForge",
   "github:sandmaennchen5/fork_NxFileViewer",
   "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
   "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"

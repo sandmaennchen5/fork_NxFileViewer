@@ -7,14 +7,14 @@ function Assert([bool]$condition, [string]$message) {
     if (!$condition) { throw $message }
 }
 try {
-    New-Item -ItemType Directory -Path (Join-Path $root '.github'), (Join-Path $root 'src/NxFileViewer') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $root '.github'), (Join-Path $root 'src/NXForge') -Force | Out-Null
     $template = Join-Path $root '.github/release-download-guide.md'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../release-download-guide.md') -Destination $template
     $order = Join-Path $root '.github/release-notes.conf'
     $notices = Join-Path $root '.github/release-notices.md'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../release-notes.conf') -Destination $order
     [IO.File]::WriteAllText($notices, '<!-- No release notices in this fixture. -->')
-    [IO.File]::WriteAllText((Join-Path $root 'src/NxFileViewer/NxFileViewer.csproj'),
+    [IO.File]::WriteAllText((Join-Path $root 'src/NXForge/NXForge.csproj'),
         '<Project><PropertyGroup><ExplorerPackageVersion>1.0.2.0</ExplorerPackageVersion></PropertyGroup></Project>')
     [IO.File]::WriteAllText((Join-Path $root 'nxfileviewer-update.json'),
         '{"SchemaVersion":1,"ApplicationId":"NxFileViewerFork","Version":"4.2.1-beta3"}')
