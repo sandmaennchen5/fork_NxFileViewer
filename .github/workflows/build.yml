@@ -9,7 +9,7 @@ env:
   BUILD_RUNNERS: |
     Windows windows-latest
     Linux ubuntu-latest
-    macOS self-macos
+    macOS macos-15
   BUILD_TARGETS: |
     Windows arch win-x64
     Windows arch win-x86
