@@ -1,7 +1,7 @@
-NxFileViewer Fork — Credits
+NXForge — Credits
 
 Fork maintained by sandmaennchen5:
-https://github.com/sandmaennchen5/fork_NxFileViewer
+https://github.com/sandmaennchen5/NXForge
 Fork changes include the integrated workspace, batch checks, NAND/MTP support,
 renaming, localization and application updates. See CHANGELOG.md for details.
 

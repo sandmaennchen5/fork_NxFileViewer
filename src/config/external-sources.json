@@ -1,16 +1,13 @@
 {
   "SchemaVersion": 1,
   "FirmwareHashes": {
-    "Repository": "sandmaennchen5/fork_NxFileViewer",
+    "Repository": "sandmaennchen5/NXForge",
     "Ref": "master",
     "Path": "fw/hashes",
     "Sources": [
-      "github:sandmaennchen5/fork_NxFileViewer",
       "github:sandmaennchen5/NXForge",
       "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
-      "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge",
-      "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
-      "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
+      "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge"
     ]
   },
   "TitleDb": {
@@ -27,7 +24,7 @@
   "KronosPackageRepository": "Kronos2308/NSC_BUILDER",
   "NszRepository": "nicoboss/nsz",
   "NandRepository": "THZoria/NxNandManager",
-  "ExplorerRepository": "sandmaennchen5/fork_NxFileViewer",
+  "ExplorerRepository": "sandmaennchen5/NXForge",
   "PluginPlatforms": {
     "NxPress": {
       "win-x64": { "Asset": "nxpress.exe" },
@@ -63,7 +60,7 @@
       "win-arm64": { "Asset": "python-{version}-embed-amd64.zip" }
     }
   },
-  "ProjectRepository": "sandmaennchen5/fork_NxFileViewer",
+  "ProjectRepository": "sandmaennchen5/NXForge",
   "DiscordUrl": "https://discord.gg/tjvhd3jw3d",
   "BuyMeACoffeeUrl": "https://buymeacoffee.com/sandmaennchen5",
   "PayPalUrl": "https://paypal.me/sandmaennchen5",
@@ -72,11 +69,8 @@
   "NLibApiUrl": "https://api.nlib.cc/nx/{TitleId}?lang={Language}",
   "NxContentPageUrl": "https://nx-content.ghostland.at/?game={TitleId}",
   "ExplorerSources": [
-    "github:sandmaennchen5/fork_NxFileViewer",
     "github:sandmaennchen5/NXForge",
     "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
-    "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge",
-    "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
-    "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
+    "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge"
   ]
 }

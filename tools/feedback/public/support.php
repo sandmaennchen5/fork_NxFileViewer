@@ -88,7 +88,7 @@ if (!empty($_SESSION['poll_admin'])) {
 } else { http_response_code(401); }
 ?>
 <!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?=webT('NxFileViewer Support-Verwaltung')?></title>
+<title><?=webT('NXForge Support-Verwaltung')?></title>
 <style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{margin:30px;line-height:1.5}table{border-collapse:collapse;width:100%}td,th{padding:12px;text-align:left;border-bottom:1px solid #8886;vertical-align:top}code{overflow-wrap:anywhere}input,button,select{padding:10px;font:inherit}form.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end}label{display:block}.label{display:inline-block;border:1px solid #8888;border-radius:8px;padding:0 6px;margin:2px}.notice{padding:12px;border:1px solid #8888}.table-scroll{overflow-x:auto}</style>
 <h1><?=webT('Support-Zuordnung')?></h1>
 <?php adminNavigation('support'); ?>
@@ -121,7 +121,7 @@ Die Support-Zuordnung, das GitHub-Issue und dort veröffentlichte Log-Auszüge b
 <?php foreach ($rows as $row): $issue = $row['github']; ?>
 <tr><td><?= supportEscape($row['support_id']) ?></td>
 <td><?= supportEscape($row['current_name']) ?></td>
-<td><?php if ($row['issue_number'] !== null): ?><a href="https://github.com/sandmaennchen5/fork_NxFileViewer/issues/<?= (int)$row['issue_number'] ?>">#<?= (int)$row['issue_number'] ?></a><br><?= supportEscape($issue['title'] ?? '') ?><?php endif ?></td>
+<td><?php if ($row['issue_number'] !== null): ?><a href="https://github.com/sandmaennchen5/NXForge/issues/<?= (int)$row['issue_number'] ?>">#<?= (int)$row['issue_number'] ?></a><br><?= supportEscape($issue['title'] ?? '') ?><?php endif ?></td>
 <td><?php if ($row['issue_number'] !== null): ?><?= supportEscape($states[$issue['state'] ?? 'unknown'] ?? webT('Unbekannt')) ?>
 <?php if (($issue['state'] ?? '') === 'deleted'): ?><br><small><?=webT('GitHub hat die Löschung ausdrücklich bestätigt.')?></small><?php endif ?>
 <?php if (($issue['state'] ?? '') === 'unavailable'): ?><br><small><?=webT('Auf GitHub nicht auffindbar oder nicht mehr zugänglich; keine bestätigte Löschung.')?></small><?php endif ?>

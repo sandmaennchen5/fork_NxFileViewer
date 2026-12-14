@@ -41,7 +41,7 @@ public sealed class ExternalSourcesTest
         var config = ExternalSources.Current;
         Assert.Equal("nicoboss/nsz", config.NszRepository);
         Assert.Equal("THZoria/NxNandManager", config.NandRepository);
-        Assert.Equal("https://api.github.com/repos/sandmaennchen5/fork_NxFileViewer/contents/fw/hashes?ref=master", config.FirmwareHashes.ApiUrl());
+        Assert.Equal("https://api.github.com/repos/sandmaennchen5/NXForge/contents/fw/hashes?ref=master", config.FirmwareHashes.ApiUrl());
         Assert.Equal("https://raw.githubusercontent.com/blawar/titledb/master/US.en.json", config.TitleDb.RawUrl("US.en.json"));
         Assert.Equal("https://api.github.com/repos/blawar/titledb/contents/US.en.json?ref=master", config.TitleDb.ApiUrl("US.en.json"));
         Assert.Collection(config.TitleDbAlternatives,

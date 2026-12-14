@@ -33,11 +33,14 @@ try {
         foreach ($app in @('NxFileViewerFork', 'NxFileViewerFork.LogViewer')) {
             foreach ($variant in @('', '_self-contained')) {
                 $runtime = if ($variant) { 'with-net' } else { 'without-net' }
-                $name = "${app}_v4.1.1-beta9_$rid-$runtime.zip"
+                $packagePrefix = $app -replace '^NxFileViewerFork', 'NXForge'
+                $name = "${packagePrefix}_v4.1.1-beta9_$rid-$runtime.zip"
                 $zip = Join-Path $root $name
                 if (!(Test-Path -LiteralPath $zip)) { throw "Missing package $zip." }
                 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
-                try { if ($archive.Entries.Count -ne $(if($rid.StartsWith('linux-')){3}elseif($app -eq 'NxFileViewerFork' -and $rid.StartsWith('win-')){3}else{2})) { throw "Unexpected package contents: $zip" }; if($rid.StartsWith('linux-')) { if ($archive.Entries.FullName -like '*.sh') { throw 'Unexpected Linux helper script.' }; if (!$archive.GetEntry('nxfv-icon.png')) { throw 'Linux icon missing.' }; foreach($entry in $archive.Entries | Where-Object { $_.FullName.EndsWith('.sh') -or $_.FullName -in @('NxFileViewerFork','NxFileViewerFork.LogViewer') }) { if((($entry.ExternalAttributes -shr 16) -band 511) -ne 493) { throw 'Linux executable permissions missing.' } } } }
+                $expectedExecutable = $packagePrefix + $(if ($rid.StartsWith('win-')) { '.exe' })
+                if (!$archive.GetEntry($expectedExecutable)) { $archive.Dispose(); throw "Missing $expectedExecutable in $zip" }
+                try { if ($archive.Entries.Count -ne $(if($rid.StartsWith('linux-')){3}elseif($app -eq 'NxFileViewerFork' -and $rid.StartsWith('win-')){3}else{2})) { throw "Unexpected package contents: $zip" }; if($rid.StartsWith('linux-')) { if ($archive.Entries.FullName -like '*.sh') { throw 'Unexpected Linux helper script.' }; if (!$archive.GetEntry('nxfv-icon.png')) { throw 'Linux icon missing.' }; foreach($entry in $archive.Entries | Where-Object { $_.FullName.EndsWith('.sh') -or $_.FullName -in @('NXForge','NXForge.LogViewer') }) { if((($entry.ExternalAttributes -shr 16) -band 511) -ne 493) { throw 'Linux executable permissions missing.' } } } }
                 finally { $archive.Dispose() }
             }
         }
@@ -63,7 +66,7 @@ try {
     if ($compatibility.Packages.Count -ne 4 -or $compatibility.Arm64Packages.Count -ne 2 -or $compatibility.AvaloniaPackages.Count -ne 28) {
         throw 'Compatibility manifest must include Windows variants without duplicating the modern packages.'
     }
-    $canonical = Join-Path $root 'NxFileViewerFork_v4.1.1-beta9_win-x64-with-net.zip'
+    $canonical = Join-Path $root 'NXForge_v4.1.1-beta9_win-x64-with-net.zip'
     $forkAlias = Join-Path $root 'NxFileViewerFork_v4.1.1-beta9_self-contained_x64.zip'
     if ((Get-FileHash -LiteralPath $canonical).Hash -ne (Get-FileHash -LiteralPath $forkAlias).Hash) {
         throw 'The old Windows filename must point to the modern package.'

@@ -59,8 +59,8 @@ function adminDecryptTotp(array $config,string $encrypted): string {
     return $secret;
 }
 function adminTotpUri(string $username,string $secret): string {
-    return 'otpauth://totp/'.rawurlencode('NxFileViewer Admin:'.$username).'?'.http_build_query(
-        ['secret'=>$secret,'issuer'=>'NxFileViewer Admin','algorithm'=>'SHA1','digits'=>6,'period'=>30],'','&',PHP_QUERY_RFC3986);
+    return 'otpauth://totp/'.rawurlencode('NXForge Admin:'.$username).'?'.http_build_query(
+        ['secret'=>$secret,'issuer'=>'NXForge Admin','algorithm'=>'SHA1','digits'=>6,'period'=>30],'','&',PHP_QUERY_RFC3986);
 }
 function adminRecoveryDigest(array $config,string $id,string $code): ?string {
     $normalized=strtoupper(preg_replace('/[\s-]+/','',$code));

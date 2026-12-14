@@ -14,7 +14,7 @@ try {
     if ($certificate.NotBefore -gt (Get-Date)) { throw 'The certificate is not valid yet.' }
     if ($ValidateOnly) { Write-Output ("Validated public certificate: " + $certificate.Thumbprint); exit 0 }
     if (Test-Path -LiteralPath "Cert:\LocalMachine\TrustedPeople\$expectedThumbprint") {
-        Write-Host 'This certificate is already trusted. You can add the modern menu in NxFileViewer Fork.'
+        Write-Host 'This certificate is already trusted. You can add the modern menu in NXForge.'
         exit 0
     }
     $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -28,7 +28,7 @@ try {
         $child = Start-Process -FilePath $powershell -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded) -Verb RunAs -WindowStyle Normal -Wait -PassThru
         exit $child.ExitCode
     }
-    Write-Host 'NxFileViewer Fork - trust the Explorer package certificate'
+    Write-Host 'NXForge - trust the Explorer package certificate'
     Write-Host ("Publisher:   " + $certificate.Subject)
     Write-Host ("Thumbprint:  " + $certificate.Thumbprint)
     Write-Host ("Valid until: " + $certificate.NotAfter.ToString('yyyy-MM-dd'))
@@ -43,7 +43,7 @@ try {
     $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPeople', 'LocalMachine')
     try { $store.Open([Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite); $store.Add($certificate) }
     finally { $store.Dispose() }
-    Write-Host 'Certificate trusted. Now use Add / update modern menu in NxFileViewer Fork as your normal user.'
+    Write-Host 'Certificate trusted. Now use Add / update modern menu in NXForge as your normal user.'
     if ($Elevated) { [void](Read-Host 'Press Enter to close') }
 } catch {
     Write-Error $_ -ErrorAction Continue

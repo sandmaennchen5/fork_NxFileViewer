@@ -7,7 +7,7 @@ $codes=$_SESSION['recovery_codes']??[];unset($_SESSION['recovery_codes']);
 <p><?=$adminUser['totp_secret']!==null?webT('2FA ist aktiv.'):webT('2FA ist nicht aktiv.')?> <?=$adminUser['totp_required']?webT('Für dieses Konto ist 2FA Pflicht.'):webT('Die Einrichtung ist optional.')?></p>
 <?php if($adminUser['totp_secret']===null):?>
 <?php if(isset($_SESSION['optional_secret'])&&time()-(int)$_SESSION['optional_at']<=300):?>
-<p><?=webT('In der Authenticator-App ein zeitbasiertes Konto (6 Stellen, 30 Sekunden) anlegen: NxFileViewer Admin / ')?><?=adminEscape($adminUser['username'])?>.</p><p><?=webT('Schlüssel: ')?><code><?=adminEscape($_SESSION['optional_secret'])?></code></p>
+<p><?=webT('In der Authenticator-App ein zeitbasiertes Konto (6 Stellen, 30 Sekunden) anlegen: NXForge Admin / ')?><?=adminEscape($adminUser['username'])?>.</p><p><?=webT('Schlüssel: ')?><code><?=adminEscape($_SESSION['optional_secret'])?></code></p>
 <form method="post"><?=adminCsrf()?><label><?=webT('Authenticator-Code ')?><input name="code" autocomplete="one-time-code" required></label><button name="action" value="confirm-2fa"><?=webT('2FA aktivieren')?></button></form>
 <?php else:?><form method="post"><?=adminCsrf()?><?php adminConfirmation();?><button name="action" value="start-2fa"><?=webT('2FA einrichten')?></button></form><?php endif ?>
 <?php else:?>

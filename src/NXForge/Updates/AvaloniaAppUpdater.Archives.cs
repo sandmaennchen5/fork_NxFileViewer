@@ -56,7 +56,8 @@ internal static partial class AvaloniaAppUpdater
         foreach (var updates in UpdateDirectories(install, dataRoot))
         {
             if (CompletedStagesIn(updates).Length == 0) continue;
-            using var updateLock = OpenUpdateLock(updates);
+            using var updateLock = TryOpenMaintenanceLock(updates);
+            if (updateLock == null) continue;
             foreach (var stage in CompletedStagesIn(updates))
                 OldVersionCleanup.TryTrimBackups(() =>
                 {
@@ -139,7 +140,7 @@ internal static partial class AvaloniaAppUpdater
             }
             release = ReadArchivedMacRelease(macBundle, macArchive) ?? new(version, Directory.GetLastWriteTimeUtc(stage));
         }
-        var archive = VersionArchiveNames.AvailablePath(stage, "NxFileViewerFork", release.Version,
+        var archive = VersionArchiveNames.AvailablePath(stage, "NXForge", release.Version,
             release.ReleasedAt ?? Directory.GetLastWriteTimeUtc(stage));
         var completed = Directory.GetLastWriteTimeUtc(stage);
         if (File.Exists(macArchive) || saveBundle)

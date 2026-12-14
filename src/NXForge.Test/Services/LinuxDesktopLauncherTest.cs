@@ -84,6 +84,7 @@ public sealed class LinuxDesktopLauncherTest : IDisposable
         InstallationIntegrationMigration.PromoteLinuxDesktopEntries(_root.FullName, current, migrated);
 
         Assert.Contains("NoDisplay=true", File.ReadAllText(first));
+        Assert.Contains("Hidden=true", File.ReadAllText(first));
         Assert.Contains("NoDisplay=true", File.ReadAllText(second));
         var launcher = File.ReadAllText(Path.Combine(_root.FullName, "NXForge.desktop"));
         Assert.Contains("MimeType=application/x-nsp;application/x-xci;", launcher);
@@ -128,6 +129,25 @@ public sealed class LinuxDesktopLauncherTest : IDisposable
         var entry = File.ReadAllText(launcher);
         Assert.Contains("MimeType=application/x-nxfileviewer-nsp;", entry);
         Assert.Contains("\" %F", entry);
+    }
+
+    [Fact]
+    public void RemovesOnlyEquivalentLegacyDesktopShortcuts()
+    {
+        var current = Path.Combine(_root.FullName, "NXForge.AppImage");
+        var canonical = Path.Combine(_root.FullName, "NXForge.desktop");
+        var duplicate = Path.Combine(_root.FullName, "NxFileViewerFork.desktop");
+        var custom = Path.Combine(_root.FullName, "NxFileViewerFork.AppImage.desktop");
+        var entry = "[Desktop Entry]\nName=NXForge\nExec=" + LinuxDesktopLauncher.ExecutableCommand(current);
+        File.WriteAllText(canonical, entry + "\nIcon=new.png\n");
+        File.WriteAllText(duplicate, entry + "\nIcon=old.png\n");
+        File.WriteAllText(custom, entry + " --custom\nIcon=old.png\n");
+
+        InstallationIntegrationMigration.RemoveDuplicateLinuxShortcuts(_root.FullName, current);
+
+        Assert.True(File.Exists(canonical));
+        Assert.False(File.Exists(duplicate));
+        Assert.True(File.Exists(custom));
     }
 
     public void Dispose() => _root.Delete(recursive: true);

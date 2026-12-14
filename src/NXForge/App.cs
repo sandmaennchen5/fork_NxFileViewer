@@ -216,7 +216,12 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
         }
         if (OperatingSystem.IsWindows() && readyFile == null)
         {
-            try { ForkAssociationLauncher.RefreshInstalled(); }
+            try
+            {
+                ForkAssociationLauncher.RefreshInstalled();
+                if (Environment.ProcessPath is { } currentExe)
+                    InstallationIntegrationMigration.RefreshWindowsClassicMenu(currentExe);
+            }
             catch (Exception error) { window.ReportExplorerRequestError(error.Message); }
         }
         if (readyFile == null && (AvaloniaAppUpdater.GetRunningAppImage() ??
@@ -250,7 +255,8 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
                         { window.ReportExplorerRequestError(error.Message); }
                         return;
                     }
-                    var stageReady = Environment.GetEnvironmentVariable(AvaloniaAppUpdater.UpdateReadyFileVariable);
+                    var stageReady = Environment.GetEnvironmentVariable(AvaloniaAppUpdater.UpdateReadyFileVariable)
+                        ?? Environment.GetEnvironmentVariable(AvaloniaAppUpdater.LegacyUpdateReadyFileVariable);
                     var signal = stageReady != null && Path.IsPathFullyQualified(stageReady) &&
                         AvaloniaAppUpdater.IsReadyPath(stageReady, install, dataRoot) ? stageReady : full;
                     (string Previous, string Current)? migration = null;

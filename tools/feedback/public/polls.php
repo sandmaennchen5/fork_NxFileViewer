@@ -64,13 +64,13 @@ try{
 }catch(Throwable $e){if(isset($db)&&$db->inTransaction())$db->rollBack();$message=webT($e instanceof DomainException?$e->getMessage():'Der Umfragedienst ist derzeit nicht verfügbar.');if($api)jsonResponse(['error'=>$message],$e instanceof DomainException?400:503);http_response_code($e instanceof DomainException?400:503);}
 function pollCsrf(): string {return '<input type="hidden" name="csrf" value="'.escape($_SESSION['csrf']??'').'">';}
 ?>
-<!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=webT('NxFileViewer Umfragen')?></title>
+<!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=webT('NXForge Umfragen')?></title>
 <?php if($resultsOnly):?><meta http-equiv="refresh" content="30"><?php endif ?>
 <style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:900px;margin:40px auto;padding:0 20px;line-height:1.6}article,fieldset{border:1px solid #8886;border-radius:12px;padding:20px;margin:20px 0}h1{font-size:1.8rem}h2{font-size:1.2rem}label{display:block;margin:12px 0}input[type=text],textarea{box-sizing:border-box;width:100%;padding:10px;font:inherit}button,select{padding:9px;font:inherit;cursor:pointer}progress{width:100%}.retired{opacity:.7}small{opacity:.85}.answer{white-space:pre-wrap;overflow-wrap:anywhere}</style>
-<h1><?=webT('NxFileViewer Umfragen')?></h1><?php if($admin)adminNavigation('umfragen');else webLanguageSelector(); ?>
+<h1><?=webT('NXForge Umfragen')?></h1><?php if($admin)adminNavigation('umfragen');else webLanguageSelector(); ?>
 <?php if($message!==''):?><p role="alert"><?=escape($message)?></p><?php endif ?>
 <?php if($admin): require __DIR__.'/admin-polls.php';else: ?>
-<p><?=webT('Stimme für die Weiterentwicklung von NxFileViewer ab.')?></p>
+<p><?=webT('Stimme für die Weiterentwicklung von NXForge ab.')?></p>
 <?php foreach($polls as $poll):$total=array_sum(array_column($poll['options'],'votes')); ?>
 <article><h2><?=escape($poll['question'])?></h2><p><?=webT($poll['closed']?'Abgeschlossen':'Offen')?></p>
 <p><a href="/umfragen?poll=<?=$poll['id']?>&amp;results=1&amp;lang=<?=webLanguage()?>"><?=webT('Ergebnislink')?></a> · <a href="/umfragen?poll=<?=$poll['id']?>&amp;image=1&amp;lang=<?=webLanguage()?>"><?=webT('Aktuelles Ergebnisbild (SVG)')?></a></p>

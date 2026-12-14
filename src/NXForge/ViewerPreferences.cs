@@ -133,15 +133,24 @@ internal sealed record ViewerPreferences(string Language = "", string Theme = ""
     [JsonIgnore]
     internal bool RequiresFormatMigration { get; init; }
     private const string AppPreferencesKey = "AvaloniaPreferences";
-    internal const string FileName = "NxFileViewerFork.settings.json";
+    internal const string FileName = "NXForge.settings.json";
+    internal const string LegacyForkFileName = "NxFileViewerFork.settings.json";
     private static string FilePath => Path.Combine(ViewerDataDirectory.Root, FileName);
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
 
     internal static ViewerPreferences Load()
     {
         var root = ViewerDataDirectory.Root;
-        var sharedPath = File.Exists(FilePath) ? FilePath : Path.Combine(AppContext.BaseDirectory, FileName);
+        var legacyPathInData = Path.Combine(root, LegacyForkFileName);
+        var sharedPath = new[] { FilePath, legacyPathInData, Path.Combine(AppContext.BaseDirectory, FileName),
+            Path.Combine(AppContext.BaseDirectory, LegacyForkFileName) }.FirstOrDefault(File.Exists) ?? FilePath;
         using var sharedDocument = File.Exists(sharedPath) ? JsonDocument.Parse(File.ReadAllText(sharedPath)) : null;
+        if (sharedPath == legacyPathInData && sharedDocument?.RootElement.ValueKind == JsonValueKind.Object &&
+            new FileInfo(legacyPathInData).LinkTarget == null)
+        {
+            try { File.Move(legacyPathInData, FilePath, overwrite: false); }
+            catch (IOException) when (File.Exists(FilePath)) { return Load(); }
+        }
         if (sharedDocument?.RootElement is { ValueKind: JsonValueKind.Object } sharedRoot &&
             sharedRoot.TryGetProperty(AppPreferencesKey, out var appPreferences))
         {

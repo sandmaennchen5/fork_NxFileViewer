@@ -28,4 +28,4 @@ download_runtime() {
 }
 download_runtime runtime-x86_64 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 download_runtime runtime-aarch64 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
-echo "NXFV_APPIMAGE_RUNTIME_DIR=$runtime_dir" >> "$GITHUB_ENV"
+echo "NXFORGE_APPIMAGE_RUNTIME_DIR=$runtime_dir" >> "$GITHUB_ENV"

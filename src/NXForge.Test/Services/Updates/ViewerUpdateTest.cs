@@ -67,7 +67,7 @@ public sealed class ViewerUpdateTest : IDisposable
         Assert.Equal(expected ? assetName : null, result?.AssetName);
     }
 
-    private const string Url = "https://github.com/sandmaennchen5/fork_NxFileViewer/releases/download/v3.0.5/NxFileViewerFork_v3.0.5_x64.zip";
+    private const string Url = "https://github.com/sandmaennchen5/NXForge/releases/download/v3.0.5/NxFileViewerFork_v3.0.5_x64.zip";
     private static JsonElement Release(string tag = "v3.0.5", bool draft = false, bool prerelease = false, string url = Url) =>
         JsonSerializer.SerializeToElement(new { tag_name = tag, draft, prerelease, assets = new[]
         {

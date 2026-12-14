@@ -32,7 +32,7 @@ internal static partial class AvaloniaAppUpdater
         name.EndsWith(".app", StringComparison.OrdinalIgnoreCase) &&
         Path.GetFileName(name) == name && !name.Contains('\\') && !name.Contains(':');
 
-    private static bool IsMacExecutable(string name) => name is "NxFileViewerFork" or "NxFileViewerFork.Avalonia" or "NxFileViewer";
+    private static bool IsMacExecutable(string name) => name is "NXForge" or "NxFileViewerFork" or "NxFileViewerFork.Avalonia" or "NxFileViewer";
 
     internal static string? GetMacBundleExecutable(string install, UpdateJob job) =>
         job.MacBundle is { } bundle && IsMacBundleName(bundle) && IsMacExecutable(job.PreviousExecutable)

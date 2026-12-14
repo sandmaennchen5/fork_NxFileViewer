@@ -36,7 +36,7 @@ try {
     if ($original === false || strlen($original) !== (int)$row['original_size'])
         throw new RuntimeException('Invalid log data');
     header('Content-Type: text/plain; charset=utf-8');
-    header('Content-Disposition: attachment; filename="NxFileViewer-Issue-' . $number . '-session.log"');
+    header('Content-Disposition: attachment; filename="NXForge-Issue-' . $number . '-session.log"');
     header('Content-Length: ' . strlen($original));
     echo $original;
 } catch (Throwable $e) {

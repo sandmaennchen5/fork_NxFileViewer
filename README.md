@@ -2,18 +2,18 @@
 
 [![Viewer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fdownloads.json&style=flat-square)](.github/Download-badge.md)
 
-![Release](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?label=release&style=flat-square)
-![Prerelease](https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?include_prereleases&label=prerelease&style=flat-square)
+![Release](https://img.shields.io/github/v/release/sandmaennchen5/NXForge?label=release&style=flat-square)
+![Prerelease](https://img.shields.io/github/v/release/sandmaennchen5/NXForge?include_prereleases&label=prerelease&style=flat-square)
 ![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-success?style=flat-square)
 ![Architecture](https://img.shields.io/badge/Architecture-x86%20%7C%20x64%20%7C%20arm64-blue?style=flat-square)
 
-[![.NET](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Fmaster%2Fsrc%2Fglobal.json&query=%24.sdk.version&logo=dotnet&label=.&color=512BD4&style=flat-square)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
-![Avalonia](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Frefs%2Fheads%2Fmaster%2Fsrc%2FDirectory.Build.props&query=%2FProject%2FPropertyGroup%2FAvaloniaVersion&label=Avalonia&color=512BD4&style=flat-square)
+[![.NET](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2FNXForge%2Fmaster%2Fsrc%2Fglobal.json&query=%24.sdk.version&logo=dotnet&label=.&color=512BD4&style=flat-square)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+![Avalonia](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2FNXForge%2Frefs%2Fheads%2Fmaster%2Fsrc%2FDirectory.Build.props&query=%2FProject%2FPropertyGroup%2FAvaloniaVersion&label=Avalonia&color=512BD4&style=flat-square)
 ![Application](https://img.shields.io/badge/Application-Desktop-orange?style=flat-square)
 
 Browse, verify and manage Nintendo Switch packages on Windows, Linux and macOS with a desktop application based on [LibHac](https://github.com/Thealexbarney/LibHac).
 
-**[Download](https://github.com/sandmaennchen5/fork_NxFileViewer/releases)** · **[Documentation](docs/README.md)** · **[Screenshots](docs/Screenshots.md)** · **[Changelog](CHANGELOG.md)** · **[Discord](https://discord.gg/tjvhd3jw3d)**
+**[Download](https://github.com/sandmaennchen5/NXForge/releases)** · **[Documentation](docs/README.md)** · **[Screenshots](docs/Screenshots.md)** · **[Changelog](CHANGELOG.md)** · **[Discord](https://discord.gg/tjvhd3jw3d)**
 
 ## Upcoming download changes
 
@@ -27,12 +27,12 @@ Install a transition release with the updated updater before the older package v
 
 ## Get started
 
-Open **Assets** on the [release page](https://github.com/sandmaennchen5/fork_NxFileViewer/releases) and choose a Viewer package for your operating system and processor. If the stable release has no package for your platform, check the prereleases.
+Open **Assets** on the [release page](https://github.com/sandmaennchen5/NXForge/releases) and choose a Viewer package for your operating system and processor. If the stable release has no package for your platform, check the prereleases.
 
 | Operating system | Choose and launch |
 | --- | --- |
-| **Windows** | Choose `win-x64` for most Intel or AMD PCs, `win-arm64` for Windows on ARM, or `win-x86` for older 32-bit Windows if offered. Extract the ZIP to a writable folder and run `NxFileViewerFork.exe`. |
-| **Linux** | Choose `linux-x64` or `linux-arm64`. Download the AppImage or extract it from the AppImage ZIP, mark it executable and launch it. If you choose a standalone binary ZIP, extract it and start `NxFileViewerFork`. |
+| **Windows** | Choose `win-x64` for most Intel or AMD PCs, `win-arm64` for Windows on ARM, or `win-x86` for older 32-bit Windows if offered. Extract the ZIP to a writable folder and run the NXForge executable. |
+| **Linux** | Choose `linux-x64` or `linux-arm64`. Download the AppImage or extract it from the AppImage ZIP, mark it executable and launch it. If you choose a standalone binary ZIP, extract it and start the NXForge executable. |
 | **macOS** | Choose `osx-arm64` for Apple Silicon or `osx-x64` for Intel. Copy the `.app` from the DMG or extract it from the app ZIP, then open it in Finder. `~/Applications` is one possible destination. |
 
 Choose **`with-net`** for the bundled runtime.
@@ -70,7 +70,7 @@ Detailed workflows, configuration and limitations are in the **[documentation](d
 
 ## Plugin availability
 
-The table lists the architectures supported by NxFileViewer’s managed plugin installer. An emulated plugin requires the corresponding Windows x64 compatibility support. TitleDB and firmware hashes are data downloads available on all three platforms.
+The table lists the architectures supported by the NXForge plugin installer. An emulated plugin requires the corresponding Windows x64 compatibility support. TitleDB and firmware hashes are data downloads available on all three platforms.
 
 | Plugin | Windows | Linux | macOS |
 | --- | --- | --- | --- |

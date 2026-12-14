@@ -33,7 +33,9 @@ if ($template.Contains('{{ExplorerVersion}}') -or $notices.Contains('{{ExplorerV
     $template = $template.Replace('{{ExplorerVersion}}', $explorerVersion)
     $notices = $notices.Replace('{{ExplorerVersion}}', $explorerVersion)
 }
-$template = $template.Replace('{{ViewerVersion}}', $Version)
+$hasBrandedPackages = Get-ChildItem -LiteralPath $PackageDirectory -File -Filter "NXForge_v$Version*"
+$viewerPrefix = if (!$hasBrandedPackages -and (Get-ChildItem -LiteralPath $PackageDirectory -File -Filter "NxFileViewerFork_v$Version*.zip" | Where-Object Name -Match '_(win|linux|osx)-')) { 'NxFileViewerFork' } else { 'NXForge' }
+$template = $template.Replace('{{ViewerPrefix}}', $viewerPrefix).Replace('{{ViewerVersion}}', $Version)
 $notices = $notices.Replace('{{ViewerVersion}}', $Version)
 $notes = [IO.File]::ReadAllText($NotesPath)
 $markers = @{ notices='nxfileviewer-release-notices'; downloads='nxfileviewer-release-asset-guide' }

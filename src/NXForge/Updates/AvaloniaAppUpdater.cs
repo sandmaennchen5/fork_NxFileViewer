@@ -27,7 +27,16 @@ internal static partial class AvaloniaAppUpdater
     internal static ViewerVersion? ParseVersion(string value) => ViewerVersion.TryParse(Regex.Replace(value, @"-beta(?=\d+(?:\+|$))", "-beta."), out var parsed) ? parsed : null;
     private const string NxForgeTagPrefix = "nxforge-";
     internal static bool IsNxForgeTag(string tag) => tag.StartsWith(NxForgeTagPrefix, StringComparison.Ordinal);
-    internal static string VersionFromTag(string tag) => IsNxForgeTag(tag) ? tag[NxForgeTagPrefix.Length..] : tag;
+    private const string LegacyTagPrefix = "nxfileviewer-";
+    internal static string VersionFromTag(string tag) => IsNxForgeTag(tag) ? tag[NxForgeTagPrefix.Length..] :
+        tag.StartsWith(LegacyTagPrefix, StringComparison.Ordinal) ? tag[LegacyTagPrefix.Length..] : tag;
+
+    internal static bool IsNxForgeRelease(JsonElement release) =>
+        IsNxForgeTag(release.GetProperty("tag_name").GetString() ?? "") ||
+        release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array &&
+        assets.EnumerateArray().Any(asset => asset.TryGetProperty("name", out var name) &&
+            name.GetString() is { } file && (file.StartsWith("NXForge_v", StringComparison.Ordinal) ||
+                file.StartsWith("NXForge.Explorer_", StringComparison.Ordinal)));
 
     internal static bool MeetsInstalledVersion(string installed, string latest, bool installedIsNxForge, bool latestIsNxForge, bool allowSame = false)
     {
@@ -60,7 +69,7 @@ internal static partial class AvaloniaAppUpdater
     internal static AvaloniaRelease? SelectRelease(JsonElement release, string repository, string rid, bool selfContained, bool appImage = false, bool macBundle = false)
     {
         var tag = release.GetProperty("tag_name").GetString()!;
-        var isNxForge = IsNxForgeTag(tag);
+        var isNxForge = IsNxForgeRelease(release);
         var versionTag = VersionFromTag(tag);
         if (!ViewerVersion.TryParse(versionTag, out _)) return null;
         var releasedAt = VersionArchiveNames.ReleaseDate(release);
@@ -77,7 +86,7 @@ internal static partial class AvaloniaAppUpdater
             var nativeName = $"v{version}_{rid}-{variant}";
             var extensions = appImage ? new[] { ".AppImage.zip", ".AppImage" } : new[] { ".dmg", ".app.zip" };
             foreach (var extension in extensions)
-            foreach (var name in new[] { "NxFileViewerFork_" + nativeName + extension, nativeName + extension })
+            foreach (var name in new[] { "NXForge_" + nativeName + extension, "NxFileViewerFork_" + nativeName + extension, nativeName + extension })
             {
                 var asset = assets.FirstOrDefault(item => item.GetProperty("name").GetString() == name);
                 if (asset.ValueKind == JsonValueKind.Undefined) continue;
@@ -88,7 +97,7 @@ internal static partial class AvaloniaAppUpdater
             return null;
         }
         var platformName = $"v{versionTag.TrimStart('v', 'V')}_{rid}-{variant}.zip";
-        foreach (var currentName in new[] { "NxFileViewerFork_" + platformName, platformName })
+        foreach (var currentName in new[] { "NXForge_" + platformName, "NxFileViewerFork_" + platformName, platformName })
         {
             var currentAsset = assets.FirstOrDefault(a => a.GetProperty("name").GetString() == currentName);
             if (currentAsset.ValueKind == JsonValueKind.Undefined) continue;
@@ -231,9 +240,9 @@ internal static partial class AvaloniaAppUpdater
     private static async Task ExtractAppImageZipAsync(string path, string target, CancellationToken cancellation)
     {
         using var archive = ZipFile.OpenRead(path);
-        if (archive.Entries.Count != 1 || archive.Entries[0] is not { FullName: "NxFileViewerFork.AppImage" } entry ||
+        if (archive.Entries.Count != 1 || archive.Entries[0] is not { FullName: BrandedAppImage or "NxFileViewerFork.AppImage" } entry ||
             entry.Length <= 0 || entry.Length > MaximumBytes || ((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000)
-            throw new InvalidDataException("Expected a ZIP containing only NxFileViewerFork.AppImage.");
+            throw new InvalidDataException("Expected a ZIP containing only the NXForge AppImage.");
 
         await using var input = entry.Open();
         await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
@@ -286,7 +295,8 @@ internal static partial class AvaloniaAppUpdater
             if (package.SchemaVersion != 1 || package.Framework != "Avalonia" || package.Version != release.Version.TrimStart('v', 'V') ||
                 package.RuntimeIdentifier != rid || package.SelfContained != selfContained ||
                 package.Executable != defaultExe && package.Executable != "NxFileViewerFork" + (windows ? ".exe" : "") &&
-                package.Executable != "NxFileViewer" + (windows ? ".exe" : ""))
+                package.Executable != "NxFileViewer" + (windows ? ".exe" : "") &&
+                package.Executable != (windows ? BrandedWindowsExecutable : "NXForge"))
                 throw new InvalidDataException("Update package does not match this Avalonia installation.");
         }
         else
@@ -468,6 +478,7 @@ internal static partial class AvaloniaAppUpdater
             {
                 start.ArgumentList.Add("--avalonia-update-ready"); start.ArgumentList.Add(signal.LaunchPath);
                 start.Environment[UpdateReadyFileVariable] = ready;
+                start.Environment[LegacyUpdateReadyFileVariable] = ready;
                 using var app = Process.Start(start) ?? throw new IOException("Restart failed.");
                 try
                 {

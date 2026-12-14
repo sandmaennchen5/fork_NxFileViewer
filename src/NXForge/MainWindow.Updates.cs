@@ -372,7 +372,7 @@ public partial class MainWindow
                     var releases = component.IsApplication ? json.RootElement.EnumerateArray().ToArray() : new[] { json.RootElement };
                     var candidates = releases.Where(item => !item.GetProperty("draft").GetBoolean() &&
                             (_preferences.IncludePreReleases || !item.GetProperty("prerelease").GetBoolean()))
-                        .OrderByDescending(item => component.IsApplication && AvaloniaAppUpdater.IsNxForgeTag(item.GetProperty("tag_name").GetString() ?? ""))
+                        .OrderByDescending(item => component.IsApplication && AvaloniaAppUpdater.IsNxForgeRelease(item))
                         .ThenByDescending(item => AvaloniaAppUpdater.ParseVersion(AvaloniaAppUpdater.VersionFromTag(item.GetProperty("tag_name").GetString() ?? ""))).ToArray();
                     var release = candidates.FirstOrDefault(item => !component.IsApplication || (docker
                         ? AvaloniaAppUpdater.ParseVersion(AvaloniaAppUpdater.VersionFromTag(item.GetProperty("tag_name").GetString() ?? "")) != null
@@ -386,11 +386,11 @@ public partial class MainWindow
                     else
                     {
                         var latest = release.GetProperty("tag_name").GetString()!;
-                        var newer = component.IsApplication ? AvaloniaAppUpdater.IsNewer(installed, latest)
+                        var newer = component.IsApplication ? AvaloniaAppUpdater.MeetsInstalledVersion(installed, AvaloniaAppUpdater.VersionFromTag(latest), ViewerBrand.IsNxForgeRelease, AvaloniaAppUpdater.IsNxForgeRelease(release))
                             : ViewerVersion.TryParse(installed, out var before) && ViewerVersion.TryParse(latest, out var after)
                                 ? after.CompareTo(before) > 0 : !string.Equals(installed.TrimStart('v'), latest.TrimStart('v'), StringComparison.OrdinalIgnoreCase);
                         var status = installed == _text.Component_NotInstalled ? _text.Component_NotInstalled :
-                            newer ? string.Format(_text.Update_Available, component.IsApplication && AvaloniaAppUpdater.IsNxForgeTag(latest)
+                            newer ? string.Format(_text.Update_Available, component.IsApplication && AvaloniaAppUpdater.IsNxForgeRelease(release)
                                 ? "NXForge " + AvaloniaAppUpdater.VersionFromTag(latest) : latest) : _text.Update_Current;
                         row = new UpdateRow(installed, status)
                         {

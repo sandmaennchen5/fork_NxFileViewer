@@ -13,7 +13,7 @@ From the application repository root:
 python -B .github/scripts/export_wiki.py
 ```
 
-The default output is the sibling directory **fork_NxFileViewer.wiki**.
+The default output is the sibling directory **NXForge.wiki**.
 This is an export folder, not automatically a Git checkout. Exporting never
 commits, fetches or pushes anything.
 
@@ -27,7 +27,7 @@ A first export refuses to overwrite existing pages with matching names. Use
 GitHub wikis use a separate repository:
 
 ```text
-https://github.com/sandmaennchen5/fork_NxFileViewer.wiki.git
+https://github.com/sandmaennchen5/NXForge.wiki.git
 ```
 
 Enable Wiki and create/save its first page on GitHub if it has not been initialized.
@@ -35,16 +35,16 @@ Then clone it into an **empty** directory. If the default export folder already
 exists without .git, keep that preview and use a different empty checkout folder:
 
 ```powershell
-git clone https://github.com/sandmaennchen5/fork_NxFileViewer.wiki.git ../fork_NxFileViewer.wiki-publish
-python -B .github/scripts/export_wiki.py --output ../fork_NxFileViewer.wiki-publish --overwrite
-cd ../fork_NxFileViewer.wiki-publish
+git clone https://github.com/sandmaennchen5/NXForge.wiki.git ../NXForge.wiki-publish
+python -B .github/scripts/export_wiki.py --output ../NXForge.wiki-publish --overwrite
+cd ../NXForge.wiki-publish
 git status
 git add .
 git commit -m "Update documentation wiki"
 git push origin HEAD
 ```
 
-You can instead use fork_NxFileViewer.wiki as the clone destination when it is
+You can instead use NXForge.wiki as the clone destination when it is
 empty, then export there with the default command. Clone before exporting to
 retain any existing remote history. Do not force-push an independently initialized
 local repository over an existing wiki.
@@ -79,7 +79,7 @@ Markdown and ownership manifest so another clone can reproduce both languages.
 When exporting into a different first-time clone, pass the existing translation file:
 
 ```powershell
-python -B .github/scripts/export_wiki.py --output ../fork_NxFileViewer.wiki-publish --german-source ../fork_NxFileViewer.wiki/.nxfileviewer-wiki-de.json --overwrite
+python -B .github/scripts/export_wiki.py --output ../NXForge.wiki-publish --german-source ../NXForge.wiki/.nxfileviewer-wiki-de.json --overwrite
 ```
 
 Also copy the translation JSON into that checkout before committing it. Subsequent

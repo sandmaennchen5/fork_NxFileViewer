@@ -14,7 +14,7 @@ sein; das normale Image bleibt deshalb die Standardempfehlung. Zum Starten
 der Alpine-Variante in `.env` setzen:
 
 ```env
-NXFV_IMAGE_TAG=latest-alpine
+NXFORGE_IMAGE_TAG=latest-alpine
 ```
 
 ### Vorlage für NAS und Docker-Host
@@ -23,19 +23,19 @@ Die Vorlage benötigt nur Docker Compose. Erstelle auf dem Docker-Host einen
 eigenen Ordner, kopiere beide Vorlagendateien hinein und passe `.env` an:
 
 ```sh
-mkdir nxfileviewer && cd nxfileviewer
+mkdir nxforge && cd nxforge
 cp /pfad/zu/NxFileViewer/docker/docker-compose.example.yml compose.yaml
 cp /pfad/zu/NxFileViewer/docker/.env.example .env
-# .env bearbeiten: NXFV_GAMES_DIR, PUID und PGID anpassen
+# .env bearbeiten: NXFORGE_GAMES_DIR, PUID und PGID anpassen
 docker compose up -d --pull always
 ```
 
-Die Vorlage hält Einstellungen und die Support-ID im Docker-Volume `viewer-data`.
-`viewer-home` bewahrt bei Bedarf Schlüssel und weitere Benutzerdateien. Der
+Die Vorlage hält Einstellungen und die Support-ID im Docker-Volume `nxforge-data`.
+`nxforge-home` bewahrt bei Bedarf Schlüssel und weitere Benutzerdateien. Der
 Spieleordner wird unter `/games` schreibgeschützt
 eingebunden. Zum Umbenennen, Verschieben oder Löschen von Dateien entferne in `compose.yaml` das Suffix `:ro` und
 gib dem Containerbenutzer Schreibrechte auf dem Host. Für einen Prerelease
-setze `NXFV_IMAGE_TAG` in `.env` auf dessen Git-Tag.
+setze `NXFORGE_IMAGE_TAG` in `.env` auf dessen Git-Tag.
 
 Die Vorlage verwendet keine Docker-Neustartrichtlinie. Dadurch beendet
 **Container herunterfahren** den Container dauerhaft. Eine Richtlinie wie
@@ -50,13 +50,13 @@ lesen darf. Die Werte zeigt der Docker-Host mit `id -u benutzername` und
 
 ## Lesezeichen im Dateidialog
 
-`NXFV_BOOKMARKS` fügt gemappte Containerordner in der linken Leiste des
+`NXFORGE_BOOKMARKS` fügt gemappte Containerordner in der linken Leiste des
 Dateidialogs hinzu. Das Format ist `container-pfad|Name`, mehrere Einträge
 werden mit Semikolon getrennt. Für jeden zusätzlichen Ordner muss auch ein
 Volume-Mount in `compose.yaml` vorhanden sein.
 
 ```env
-NXFV_BOOKMARKS=/games|Games;/firmware|Firmware
+NXFORGE_BOOKMARKS=/games|Games;/firmware|Firmware
 ```
 
 ```yaml
@@ -69,11 +69,11 @@ Falls das GHCR-Paket privat ist, vor dem Start bei `ghcr.io` anmelden.
 
 ## Lokal bauen
 
-Im Repository-Ordner auf dem Docker-Host ausführen. Für `NXFV_GAMES_DIR` den
+Im Repository-Ordner auf dem Docker-Host ausführen. Für `NXFORGE_GAMES_DIR` den
 absoluten Pfad zum eigenen Spieleordner angeben.
 
 ```sh
-NXFV_GAMES_DIR=/pfad/zu/spielen docker compose -f docker/compose.yaml up --build -d
+NXFORGE_GAMES_DIR=/pfad/zu/spielen docker compose -f docker/compose.yaml up --build -d
 ```
 
 Im Browser `http://localhost:6080` öffnen. NXForge sieht den
@@ -88,7 +88,7 @@ Docker-Host erreichbar. Mit der folgenden Umgebungsvariable bindet Compose
 beide Ports an alle Netzwerkschnittstellen:
 
 ```sh
-NXFV_GAMES_DIR=/pfad/zu/spielen NXFV_BIND_ADDRESS=0.0.0.0 docker compose -f docker/compose.yaml up -d
+NXFORGE_GAMES_DIR=/pfad/zu/spielen NXFORGE_BIND_ADDRESS=0.0.0.0 docker compose -f docker/compose.yaml up -d
 ```
 
 noVNC erreichst du dann direkt über `http://nas-hostname:6080`. Einen
@@ -100,7 +100,7 @@ Beim Schließen des Viewer-Fensters bleibt noVNC geöffnet und zeigt eine Auswah
 Viewer, X11, VNC und noVNC innerhalb desselben Containers neu.
 **Container herunterfahren** beendet den Container.
 
-Beim Wechsel auf NXForge die Compose-Datei ebenfalls aktualisieren. Der Mountpfad lautet jetzt `/opt/nxfileviewer/NXForge-Data`. Den bisherigen Volume-Namen `viewer-data` und das Compose-Projekt beibehalten, damit NXForge dieselben Dateien öffnet.
+Die Volumes nxforge-data und nxforge-home starten bei der Umstellung leer. Docker behält die bisherigen Volumes, bis sie ausdrücklich entfernt werden.
 
 Einstellungen und Benutzerdateien bleiben in den benannten Docker-Volumes
 erhalten. Schlüssel lassen sich über die Viewer-Einstellungen laden. Dazu
@@ -114,5 +114,5 @@ ssh -L 6080:127.0.0.1:6080 benutzer@nas
 ```
 
 Für direkten Browserzugriff im Netz einen Reverse Proxy mit Anmeldung und TLS
-vorschalten, der auch WebSockets weiterleitet. Mit `NXFV_PORT` und
-`NXFV_VNC_PORT` lassen sich die Host-Ports ändern.
+vorschalten, der auch WebSockets weiterleitet. Mit `NXFORGE_PORT` und
+`NXFORGE_VNC_PORT` lassen sich die Host-Ports ändern.

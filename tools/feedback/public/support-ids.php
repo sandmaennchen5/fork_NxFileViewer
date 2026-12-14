@@ -69,7 +69,7 @@ try {
 }
 ?>
 <!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?=webT('Support-IDs – NxFileViewer Verwaltung')?></title>
+<title><?=webT('Support-IDs – NXForge Verwaltung')?></title>
 <style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{margin:30px;line-height:1.5}.cards{display:flex;flex-wrap:wrap;gap:16px;margin:20px 0}.card{padding:16px;border:1px solid #8886;border-radius:10px}.card strong{display:block;font-size:1.6rem}form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}input,select,button{padding:10px;font:inherit}table{border-collapse:collapse;width:100%}th,td{padding:12px;text-align:left;border-bottom:1px solid #8886;vertical-align:top}.table-scroll{overflow-x:auto}code{overflow-wrap:anywhere}</style>
 <h1><?=webT('Vergebene Support-IDs')?></h1>
 <?php adminNavigation('support'); ?>
@@ -97,7 +97,7 @@ try {
 <td><?= supportIdEscape($row['display_name']) ?></td><td><?= gmdate('Y-m-d H:i:s',(int)$row['created_at']) ?></td><td><?= gmdate('Y-m-d H:i:s',(int)$row['updated_at']) ?></td>
 <td><?= (int)$row['issue_count'] ?></td>
 <td><?=supportIdEscape(usageModeLabel($row['report_type'],$row['system_reports_enabled']===null?null:(int)$row['system_reports_enabled']))?><br><?php if ($row['last_seen'] === null): ?><?=webT('Noch keine Meldung')?><?php else: ?><?= (int)$row['last_seen'] >= $cutoff ? strtr(webT('Meldung in {days} Tagen'),['{days}'=>(string)$days]) : webT('Keine aktuelle Meldung') ?><br><?= gmdate('Y-m-d H:i:s',(int)$row['last_seen']) ?> UTC<?php endif ?></td>
-<td><?= supportIdEscape(implode(' · ',array_filter([$row['version'],$row['platform'],$row['process_architecture'],$row['ui_framework'],$row['os_description'],usageProgramDeliveryLabel($row['program_delivery']),$row['distribution'],$row['runtime_version']],fn($s)=>$s!==null && $s!==''))) ?><?php if (!empty($row['build_version'])): ?><br>Build <code><?=supportIdEscape($row['build_version'])?></code><?php endif ?></td>
+<td><?= supportIdEscape(implode(' · ',array_filter([$row['version'],$row['platform'],$row['process_architecture'],$row['ui_framework'],$row['os_description'],usageProgramDeliveryLabel($row['program_delivery']),$row['distribution'],$row['runtime_version']],fn($s)=>$s!==null && $s!==''))) ?><?php if (!empty($row['build_version'])): ?><br><?=supportIdEscape(usageBuildProduct($row['build_version']))?> · Build <code><?=supportIdEscape($row['build_version'])?></code><?php endif ?></td>
 <td data-sort-value="<?= (int)$row['is_test'] ?>">
 <?php if ($row['is_test']): ?><strong><?=supportIdEscape($row['test_label'] ?: webT('Meine Test-ID'))?></strong><?php endif ?>
 <details><summary><?=webT('Bearbeiten')?></summary>

@@ -308,7 +308,7 @@ public partial class MainWindow
     {
         try
         {
-            if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("NXFV_CONTAINER") == "docker" &&
+            if (OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("NXFORGE_CONTAINER") == "docker" &&
                 Emignatik.NxFileViewer.Services.FileLocationOpening.LinuxFileLocation.OpenDockerDirectory(folder)) return;
             if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder)))
                 StatusText.Text = string.Format(_text.OpenFileLocation_Failed_Log, folder, _text.BatchIntegrity_Error);

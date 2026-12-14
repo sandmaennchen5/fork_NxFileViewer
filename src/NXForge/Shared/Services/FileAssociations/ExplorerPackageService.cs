@@ -75,14 +75,14 @@ public sealed class ExplorerPackageService
         foreach (var asset in release.GetProperty("assets").EnumerateArray())
         {
             var name = asset.GetProperty("name").GetString() ?? "";
-            var match = Regex.Match(name, @"^NxFileViewerFork\.(?:Explorer|Exploder)_(\d+\.\d+\.\d+\.\d+)_win-" + architecture + @"\.zip$");
+            var match = Regex.Match(name, @"^(?:NXForge|NxFileViewerFork)\.(?:Explorer|Exploder)_(\d+\.\d+\.\d+\.\d+)_win-" + architecture + @"\.zip$");
             if (!match.Success)
                 match = Regex.Match(name, @"^NxFileViewerFork\.Explorer_(\d+\.\d+\.\d+\.\d+)_" + architecture + @"_setup\.zip$");
             if (!match.Success || !Version.TryParse(match.Groups[1].Value, out var version) || version.Major == 0 ||
                 new[] { version.Major, version.Minor, version.Build, version.Revision }.Any(v => v > 65535)) continue;
             var url = new Uri(asset.GetProperty("browser_download_url").GetString()!);
             ValidateUrl(url, name, sourceSpec);
-            candidates.Add(new(version, architecture, name, url, asset.TryGetProperty("digest", out var digest) ? digest.GetString() : null) { SourceSpec = sourceSpec, IsNxForge = AvaloniaAppUpdater.IsNxForgeTag(tag) });
+            candidates.Add(new(version, architecture, name, url, asset.TryGetProperty("digest", out var digest) ? digest.GetString() : null) { SourceSpec = sourceSpec, IsNxForge = AvaloniaAppUpdater.IsNxForgeRelease(release) });
         }
         return candidates.OrderByDescending(c => c.Version).FirstOrDefault();
     }

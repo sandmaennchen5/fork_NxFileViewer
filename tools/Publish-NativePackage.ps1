@@ -18,7 +18,7 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $stage = Split-Path -Parent $PublishDirectory
 $project = [xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src/NXForge/NXForge.csproj') -Raw)
 $displayName = $project.SelectSingleNode('/Project/PropertyGroup/ViewerDisplayName').InnerText
-if ($AppName -eq 'NxFileViewerFork.LogViewer') { $displayName += ' LogViewer' }
+if ($AppName -like '*.LogViewer') { $displayName += ' LogViewer' }
 $iconSource = Join-Path $PSScriptRoot '../src/Resources/NXForge.png'
 
 if ($Format -eq 'AppImage') {
@@ -33,8 +33,8 @@ if ($Format -eq 'AppImage') {
     & chmod +x $appRun (Join-Path $appDir $ExecutableName)
     if ($LASTEXITCODE -ne 0) { throw 'Could not set AppImage executable permissions.' }
 
-    $id = if ($AppName -eq 'NxFileViewerFork.LogViewer') { $AppName.ToLowerInvariant() } else { 'NXForge' }
-    $windowClass = if ($AppName -eq 'NxFileViewerFork.LogViewer') { $AppName } else { $id }
+    $id = if ($AppName -like '*.LogViewer') { $AppName.ToLowerInvariant() } else { 'NXForge' }
+    $windowClass = if ($AppName -like '*.LogViewer') { $AppName } else { $id }
     $desktop = @"
 [Desktop Entry]
 Type=Application
@@ -46,12 +46,12 @@ Categories=Utility;
 Terminal=false
 "@
     [IO.File]::WriteAllText((Join-Path $appDir "$id.desktop"), $desktop.Replace("`r`n", "`n") + "`n", $utf8)
-    $summary = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
+    $summary = if ($AppName -like '*.LogViewer') {
         'View and search NXForge session logs'
     } else {
         'Inspect and verify Nintendo Switch files'
     }
-    $description = if ($AppName -eq 'NxFileViewerFork.LogViewer') {
+    $description = if ($AppName -like '*.LogViewer') {
         'Open diagnostic logs, filter messages and inspect details from NXForge sessions.'
     } else {
         'Inspect package contents, view title metadata and verify the integrity of Nintendo Switch files.'
@@ -67,7 +67,7 @@ Terminal=false
   <project_license>GPL-3.0-only</project_license>
   <description><p>$description</p></description>
   <launchable type="desktop-id">$id.desktop</launchable>
-  <url type="homepage">https://github.com/sandmaennchen5/fork_NxFileViewer</url>
+  <url type="homepage">https://github.com/sandmaennchen5/NXForge</url>
 </component>
 "@
     $metadataPath = Join-Path $metadataDirectory "$id.appdata.xml"
@@ -91,8 +91,8 @@ Terminal=false
         $env:ARCH = if ($RuntimeIdentifier -eq 'linux-arm64') { 'aarch64' } else { 'x86_64' }
         $env:APPIMAGE_EXTRACT_AND_RUN = '1'
         $arguments = @('--no-appstream', $appDir, $asset)
-        if ($env:NXFV_APPIMAGE_RUNTIME_DIR) {
-            $runtime = Join-Path $env:NXFV_APPIMAGE_RUNTIME_DIR "runtime-$($env:ARCH)"
+        if ($env:NXFORGE_APPIMAGE_RUNTIME_DIR) {
+            $runtime = Join-Path $env:NXFORGE_APPIMAGE_RUNTIME_DIR "runtime-$($env:ARCH)"
             if (!(Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "AppImage runtime missing: $runtime" }
             $arguments = @('--runtime-file', $runtime) + $arguments
         }
@@ -175,7 +175,7 @@ $($declarations -join "`n")
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>$ExecutableName</string>
-    <key>CFBundleIdentifier</key><string>io.github.nxfileviewer.$($AppName.ToLowerInvariant()).avalonia</string>
+    <key>CFBundleIdentifier</key><string>io.github.nxfileviewer.$(($AppName -replace '^NXForge', 'NxFileViewerFork').ToLowerInvariant()).avalonia</string>
     <key>CFBundleName</key><string>$([Security.SecurityElement]::Escape($displayName))</string>
     <key>CFBundleDisplayName</key><string>$([Security.SecurityElement]::Escape($displayName))</string>
     <key>CFBundleIconFile</key><string>AppIcon.icns</string>

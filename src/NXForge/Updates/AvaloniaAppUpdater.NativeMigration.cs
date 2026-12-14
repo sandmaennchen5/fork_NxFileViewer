@@ -97,7 +97,7 @@ internal static partial class AvaloniaAppUpdater
             throw new IOException("The native package name is already occupied: " + target);
 
         var release = ReadReleaseStamp(Path.Combine(stage, "backup-release.json")) ?? new ArchivedRelease(null, File.GetLastWriteTimeUtc(previous));
-        var archive = VersionArchiveNames.AvailablePath(stage, "NxFileViewerFork", release.Version,
+        var archive = VersionArchiveNames.AvailablePath(stage, "NXForge", release.Version,
             release.ReleasedAt ?? File.GetLastWriteTimeUtc(previous));
         var receipt = Path.Combine(stage, ProgramArchiveReceipt);
         var temporary = Directory.CreateDirectory(Path.Combine(install, ".nxfv-" + Guid.NewGuid().ToString("N"))).FullName;

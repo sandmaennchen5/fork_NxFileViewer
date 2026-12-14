@@ -17,10 +17,10 @@
       <Using Namespace="System.Text" />
       <Using Namespace="System.Text.RegularExpressions" />
       <Code Type="Fragment" Language="cs"><![CDATA[
-        var sourceState = Environment.GetEnvironmentVariable("NXFV_SOURCE_STATE");
+        var sourceState = Environment.GetEnvironmentVariable("NXFORGE_SOURCE_STATE");
         var useInheritedGit = !string.IsNullOrEmpty(sourceState);
         var revision = useInheritedGit || string.IsNullOrEmpty(DetectedCommit)
-            ? Environment.GetEnvironmentVariable("NXFV_SOURCE_COMMIT") ?? Environment.GetEnvironmentVariable("GITHUB_SHA") ?? ""
+            ? Environment.GetEnvironmentVariable("NXFORGE_SOURCE_COMMIT") ?? Environment.GetEnvironmentVariable("GITHUB_SHA") ?? ""
             : DetectedCommit;
         var state = useInheritedGit || string.IsNullOrEmpty(DetectedCommit) ? sourceState : DetectedState;
         Commit = Regex.IsMatch(revision, @"\A(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\z") ? revision.ToLowerInvariant() : "";
@@ -63,16 +63,16 @@
       <_ViewerGitRoot>$(_ViewerRepository.Replace('\', '/'))</_ViewerGitRoot>
       <_ViewerNetworkCheckout>$(_ViewerGitRoot.StartsWith('//'))</_ViewerNetworkCheckout>
       <_ViewerGitRoot Condition="$(_ViewerGitRoot.StartsWith('//')) and '$(OS)' == 'Windows_NT'">%25%25(prefix)/$(_ViewerGitRoot)</_ViewerGitRoot>
-      <_ViewerInheritedSourceId>$([System.Text.RegularExpressions.Regex]::IsMatch('$(NXFV_SOURCE_ID)', '\A[0-9a-fA-F]{64}\z'))</_ViewerInheritedSourceId>
+      <_ViewerInheritedSourceId>$([System.Text.RegularExpressions.Regex]::IsMatch('$(NXFORGE_SOURCE_ID)', '\A[0-9a-fA-F]{64}\z'))</_ViewerInheritedSourceId>
     </PropertyGroup>
     <!-- SSH and Docker workers can use the validated identity supplied by the calling publish process. -->
     <PropertyGroup Condition="'$(_ViewerInheritedSourceId)' == 'true'">
-      <_ViewerSourceId>$(NXFV_SOURCE_ID.ToLowerInvariant())</_ViewerSourceId>
-      <_ViewerCommit>$([System.Text.RegularExpressions.Regex]::Match('$(NXFV_SOURCE_COMMIT)', '\A(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\z').Value.ToLowerInvariant())</_ViewerCommit>
+      <_ViewerSourceId>$(NXFORGE_SOURCE_ID.ToLowerInvariant())</_ViewerSourceId>
+      <_ViewerCommit>$([System.Text.RegularExpressions.Regex]::Match('$(NXFORGE_SOURCE_COMMIT)', '\A(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})\z').Value.ToLowerInvariant())</_ViewerCommit>
       <_ViewerSourceState>unknown</_ViewerSourceState>
-      <_ViewerSourceState Condition="'$(NXFV_SOURCE_STATE)' == 'clean' or '$(NXFV_SOURCE_STATE)' == 'dirty'">$(NXFV_SOURCE_STATE.ToLowerInvariant())</_ViewerSourceState>
+      <_ViewerSourceState Condition="'$(NXFORGE_SOURCE_STATE)' == 'clean' or '$(NXFORGE_SOURCE_STATE)' == 'dirty'">$(NXFORGE_SOURCE_STATE.ToLowerInvariant())</_ViewerSourceState>
     </PropertyGroup>
-    <Exec Condition="'$(ViewerSourceIdentityOnly)' != 'true' and '$(NXFV_SOURCE_ID)' == '' and '$(NXFV_SOURCE_STATE)' == '' and Exists('$(_ViewerRepository)/.git')" WorkingDirectory="$(MSBuildToolsPath)"
+    <Exec Condition="'$(ViewerSourceIdentityOnly)' != 'true' and '$(NXFORGE_SOURCE_ID)' == '' and '$(NXFORGE_SOURCE_STATE)' == '' and Exists('$(_ViewerRepository)/.git')" WorkingDirectory="$(MSBuildToolsPath)"
           Command="git --no-optional-locks -C &quot;$(_ViewerRepository)&quot; -c safe.directory=&quot;$(_ViewerGitRoot)&quot; rev-parse --verify HEAD"
           ConsoleToMSBuild="true" EchoOff="true" StandardOutputImportance="Low" StandardErrorImportance="Low"
           IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" ContinueOnError="WarnAndContinue" Timeout="8000">

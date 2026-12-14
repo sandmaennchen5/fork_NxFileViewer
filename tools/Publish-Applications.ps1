@@ -171,6 +171,9 @@ try {
             $withRuntime = $target.WithRuntime
             $dotnetVariant = if ($withRuntime) { 'with-net' } else { 'without-net' }
             $prefix = $applicationNames[$Framework+$app.Kind]
+            if ($env:GITHUB_REF_NAME -notmatch '^nxforge-v') {
+                $prefix = $prefix -replace '^NxFileViewerFork', 'NXForge'
+            }
             $name = "${prefix}_v${appVersion}_$rid-$dotnetVariant"
             $publish = Join-Path $stage $name
             # Isolate restore assets from IDE builds and other publish runs.
@@ -178,16 +181,22 @@ try {
             dotnet publish $project --artifacts-path (Join-Path $stage "artifacts") -c Release -r $rid --self-contained $withRuntime "-p:Version=$appVersion" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:EnableCompressionInSingleFile=$withRuntime" -o $publish
             $buildTimer.Stop()
             if ($LASTEXITCODE -ne 0) { throw "Publishing $name failed ($LASTEXITCODE)." }
+            $extension = if ($rid.StartsWith('win-')) { '.exe' } else { '' }
+            $builtName = $assemblyName + $extension
+            $executableName = $prefix + $extension
+            $builtExecutable = Join-Path $publish $builtName
+            if (!(Test-Path -LiteralPath $builtExecutable -PathType Leaf)) { throw "Published executable missing: $builtExecutable" }
+            if ($builtName -cne $executableName) {
+                Rename-Item -LiteralPath $builtExecutable -NewName $executableName
+            }
+            $executable = Join-Path $publish $executableName
             if ($app.Project -eq 'NxFileViewer' -or ($app.Project -eq 'NxFileViewer.Avalonia' -and $rid.StartsWith('win-'))) {
                 $identity = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'src/config/package-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
                 if ($identity.SchemaVersion -ne 1 -or $identity.ApplicationId -cne 'NxFileViewerFork') { throw 'Invalid package manifest identity.' }
                 $identity | Add-Member -NotePropertyName Version -NotePropertyValue $appVersion -Force
-                $identity | Add-Member -NotePropertyName Executable -NotePropertyValue ($assemblyName + '.exe') -Force
+                $identity | Add-Member -NotePropertyName Executable -NotePropertyValue ($executableName) -Force
                 [IO.File]::WriteAllText((Join-Path $publish 'nxfileviewer-package.json'), ($identity | ConvertTo-Json -Depth 16), [Text.UTF8Encoding]::new($false))
             }
-            $executableName = $assemblyName + $(if ($rid.StartsWith('win-')) { '.exe' } else { '' })
-            $executable = Join-Path $publish $executableName
-            if (!(Test-Path -LiteralPath $executable -PathType Leaf)) { throw "Published executable missing: $executable" }
             if ($Framework -eq 'Avalonia') {
                 Get-ChildItem -LiteralPath $publish -File -Filter '*.pdb' |
                     ForEach-Object { Remove-Item -LiteralPath $_.FullName }
@@ -257,14 +266,14 @@ try {
                     $nativeOutput = if ($nativeMode -in @('Folder','Both')) { Join-Path $output $formatName } else { Join-Path $stage "$formatName-native-output" }
                     New-Item -ItemType Directory -Path $nativeOutput -Force | Out-Null
                 }
-                $nativeAsset = & (Join-Path $PSScriptRoot 'Publish-NativePackage.ps1') -Format $nativeFormat -Tool $nativeTool -RuntimeIdentifier $rid -Version $appVersion -AppName $app.Name -AssetName $nativeName -PublishDirectory $publish -ExecutableName $executableName -OutputDirectory $nativeOutput -IncludeDmg:($IncludeDmg -and $nativeFormat -eq 'App') -AppBundle:$appBundle
+                $nativeAsset = & (Join-Path $PSScriptRoot 'Publish-NativePackage.ps1') -Format $nativeFormat -Tool $nativeTool -RuntimeIdentifier $rid -Version $appVersion -AppName $prefix -AssetName $nativeName -PublishDirectory $publish -ExecutableName $executableName -OutputDirectory $nativeOutput -IncludeDmg:($IncludeDmg -and $nativeFormat -eq 'App') -AppBundle:$appBundle
                 if ($null -eq $TargetOutputs -or $nativeMode -in @('Folder','Both')) {
                     Write-Host "$nativeFormat package: $nativeAsset"
                 }
                 if ($nativeFormat -eq 'AppImage' -and ($nativeZipSelected -or $IncludeAppImageZip)) {
                     Add-Type -AssemblyName System.IO.Compression.FileSystem
                     $fileName = "$name.AppImage.zip"
-                    $entryName = "$($app.Name).AppImage"
+                    $entryName = "$prefix.AppImage"
                     $stagedZip = Join-Path $stage $fileName
                     $archive = [IO.Compression.ZipFile]::Open($stagedZip,[IO.Compression.ZipArchiveMode]::Create)
                     try {
@@ -289,20 +298,21 @@ try {
                     Write-Host "ZIP: $nativeZip"
                 }
                 if ($copyTarget -and $CopyNativeFormat -eq $nativeFormat) {
-                    $copyName = $app.Name + [IO.Path]::GetExtension($nativeAsset)
+                    $copyName = $prefix + [IO.Path]::GetExtension($nativeAsset)
                     $copies.Add([pscustomobject]@{Source=$nativeAsset;Name=$copyName})
                 }
             }
             if ($copyTarget -and !$CopyNativeFormat) {
                 foreach ($copy in @($CopyExecutables | Where-Object Project -eq $app.Project)) {
-                    $copyName = if ([string]::IsNullOrEmpty($copy.Name)) { $executableName } else { $copy.Name }
+                    $copyName = $executableName
                     $copies.Add([pscustomobject]@{Source=$executable;Name=$copyName})
                 }
             }
         }
     }
     if ($CreateZipArchives -and !$SkipFirmwareHashes) {
-        $hashZip = Join-Path $output "NxFileViewerFork.FirmwareHashes_v${Version}.zip"
+        $hashPrefix = if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
+        $hashZip = Join-Path $output "$hashPrefix.FirmwareHashes_v${Version}.zip"
         $hashRoot = New-PublishFirmwareHashesZip $RepositoryRoot $stage $hashZip
         Write-Host "ZIP: $hashZip"
         Add-PublishSizeRow $sizes ([IO.Path]::GetFileName($hashZip)) $hashRoot $null $hashZip

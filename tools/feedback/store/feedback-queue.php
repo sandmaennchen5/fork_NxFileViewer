@@ -5,7 +5,7 @@ require_once __DIR__.'/support.php';
 require_once __DIR__.'/private-logs.php';
 require_once __DIR__.'/github.php';
 require_once __DIR__.'/admin-totp.php';
-const FEEDBACK_REPOSITORY = 'sandmaennchen5/fork_NxFileViewer';
+const FEEDBACK_REPOSITORY = 'sandmaennchen5/NXForge';
 function feedbackQuery(PDO $db,string $sql,array $parameters=[]): PDOStatement {
     $query=$db->prepare($sql);$query->execute($parameters);return $query;
 }
@@ -131,7 +131,7 @@ function feedbackPublic(array $report): array {
 
 function feedbackBody(string $mode,string $body,string $name,string $supportId): string {
     if($mode==='anonymous'){
-        $body.="\n\n_Gemeldet über NxFileViewer ohne GitHub-Konto._";
+        $body.="\n\n_Gemeldet über NXForge ohne GitHub-Konto._";
         if($name!=='')$body.="\n\nAnzeigename (frei gewählt):\n\n    ".$name;
     }
     if($supportId!=='')$body.="\n\nSupport-ID: ".$supportId;

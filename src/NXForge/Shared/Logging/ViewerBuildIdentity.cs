@@ -21,7 +21,11 @@ internal static class ViewerBuildIdentity
         $"source:{SourceId} · commit:{(Commit.Length == 0 ? "—" : Shorten(Commit, 12))}" +
         (State == "dirty" ? " · dirty" : Commit.Length > 0 && State == "unknown" ? " · state:unknown" : "");
 
-    internal static string ReportVersion => SourceId.Length == 0 ? InformationalVersion :
+    internal static string ReportVersion => string.Equals(ReadMetadata("ViewerReleaseSeries"), "nxforge", StringComparison.Ordinal)
+        ? (UnbrandedReportVersion.Contains('+') ? UnbrandedReportVersion + ".nxforge" : UnbrandedReportVersion + "+nxforge")
+        : UnbrandedReportVersion;
+
+    private static string UnbrandedReportVersion => SourceId.Length == 0 ? InformationalVersion :
         InformationalVersion.Split('+')[0] + "+" + (Commit.Length == 0 ? "" : "commit." + Commit + ".") +
         "source." + SourceId + (State == "dirty" ? ".dirty" : Commit.Length > 0 && State == "unknown" ? ".state.unknown" : "");
 

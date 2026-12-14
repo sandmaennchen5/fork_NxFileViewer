@@ -14,7 +14,7 @@ By default only stable releases are offered. Enable **Include pre-releases in ap
 
 | Running installation | Download it looks for |
 | --- | --- |
-| Portable viewer on Windows, Linux or macOS | A ZIP such as `NxFileViewerFork_v4.1.2_win-x64-with-net.zip`. The architecture must match. |
+| Portable viewer on Windows, Linux or macOS | A ZIP such as `NXForge_v1.1.0_win-x64-with-net.zip`. The architecture must match. |
 | Linux AppImage | A matching `.AppImage.zip` containing `NxFileViewerFork.AppImage`. The current release workflow publishes the ZIP. Direct `.AppImage` assets from older releases remain readable by the updater. Updates replace the AppImage at its existing path. |
 | Installed macOS app bundle | A matching `.dmg` if available, otherwise a matching `.app.zip` from that release. |
 
@@ -43,7 +43,7 @@ GitHub Actions artifacts and source archives are separate from the files attache
 | Avalonia `4.1.2-beta2` and later | Recognizes the current platform-specific portable ZIP names. The published beta2 had Linux and macOS packages, so Windows users need a release with a Windows asset. |
 | Avalonia `4.1.2-beta3` and later | Also supports updating a running Linux AppImage or installed macOS app bundle when the newer release has the corresponding native package. |
 
-The last stable WPF release was [4.1.1](https://github.com/sandmaennchen5/fork_NxFileViewer/releases/tag/4.1.1). [4.1.2-beta1](https://github.com/sandmaennchen5/fork_NxFileViewer/releases/tag/4.1.2-beta1) was the last preview with both WPF and Avalonia packages. See [beta2 files](https://github.com/sandmaennchen5/fork_NxFileViewer/releases/expanded_assets/4.1.2-beta2) and the [beta3 release notes](https://github.com/sandmaennchen5/fork_NxFileViewer/releases/tag/4.1.2-beta3) for the package changes.
+The last stable WPF release was [4.1.1](https://github.com/sandmaennchen5/NXForge/releases/tag/4.1.1). [4.1.2-beta1](https://github.com/sandmaennchen5/NXForge/releases/tag/4.1.2-beta1) was the last preview with both WPF and Avalonia packages. See [beta2 files](https://github.com/sandmaennchen5/NXForge/releases/expanded_assets/4.1.2-beta2) and the [beta3 release notes](https://github.com/sandmaennchen5/NXForge/releases/tag/4.1.2-beta3) for the package changes.
 
 ## When x86 releases are discontinued
 
@@ -72,7 +72,7 @@ without the normal user-initiated installation and confirmation.
 
 ## Automatic releases from version tags
 
-Use a tag such as `nxforge-v1.0.0` for a stable NXForge release. A tag such as `nxforge-v1.0.1-beta1` selects the pre-release channel. The tagged commit supplies both the workflow and its package selections.
+Regular NXForge release tags are bare versions such as 1.1.0 or 1.1.0-beta1. Keep the nxforge-v prefix for the compatibility release that teaches the installed 1.0.0 updater to recognize bare tags. The tagged commit supplies the workflow and package selections.
 
 Edit `RELEASE_TARGETS` and `PRERELEASE_TARGETS` in `.github/workflows/release.yml`, or open **Publish.ps1 → GitHub-Workflows…**. The lists control the architectures, package formats, and .NET variants independently. For example, `macOS arch osx-arm64` enables Apple Silicon, `macOS dmg with-net` selects a DMG, and `macOS app with-net` selects a separate App ZIP. Each compatibility entry can be disabled separately with `##`: `compatibility win40` builds the stable-release Windows helper for 4.0.0-beta.1 through 4.0.x, `compatibility wpf41` adds the legacy ZIP names for Windows WPF 4.1.0-beta1 through 4.1.2-beta1, and `compatibility avalonia-beta1` adds the old Avalonia ZIP layout for 4.1.2-beta1. The Windows helper still needs matching Windows entries in the manifest even when the WPF ZIP aliases are disabled. The standard update manifest is still generated for portable ZIPs. The tag sets the viewer version. Explorer keeps its separately configured version. The notes come from the matching section of the tagged `CHANGELOG.md`.
 
@@ -158,7 +158,7 @@ These features require this new updater. Already distributed older versions do n
 
 Viewer, managed-plugin, TitleDB and firmware-hash update checks share GitHub metadata requests. Automatic startup checks reuse successful responses for six hours. NSZ no longer checks installed plugin versions before conversion; plugin updates are requested manually under Updates. Missing plugins can still be installed on demand. Metadata is stored under `Plugins/CacheUpdates` in the active data folder and survives restarts. Manual checks request fresh metadata; simultaneous requests for the same endpoint reuse a completed in-flight response.
 
-The Avalonia viewer stores application update downloads and backups under `Updates` in its active data folder. Each installation has its own subfolder there. Completed backups use ZIP files on Windows, Linux and macOS. Their names use the version and release date when known (for example `NxFileViewerFork-v1.2.2-2026-11-23.zip`). If release metadata is unavailable, the file date is used. On macOS the archived app bundle no longer appears as a separate app in Launchpad.
+The Avalonia viewer stores application update downloads and backups under `Updates` in its active data folder. Each installation has its own subfolder there. Completed backups use ZIP files on Windows, Linux and macOS. Their names use the version and release date when known (for example `NXForge-v1.2.2-2026-11-23.zip`). If release metadata is unavailable, the file date is used. On macOS the archived app bundle no longer appears as a separate app in Launchpad.
 
 Managed plugins use a fixed `active` folder for each component, such as `Plugins/NSZ/active`. Their ZIP backups live in the component's `Backups` folder. `Plugins/plugin-versions.json` records the active installation, previous archives and their metadata using relative paths. Startup requires migration when it detects a recognized older plugin layout. After the catalog records the active installation, obsolete per-plugin pointers are removed. External plugin paths are preserved.
 
@@ -176,7 +176,7 @@ Release ZIPs contain their files directly at the archive root. Additional files 
 {"SchemaVersion":1,"ApplicationId":"NxFileViewerFork","Executable":"NxFileViewerFork.exe"}
 ```
 
-Keep the application ID stable. `./Publish.ps1 -ExecutableName NxFileViewerFork.exe` publishes a renamed executable and records its name automatically. File associations use a stable launcher with a sibling target reference. Settings use `NxFileViewerFork.settings.json`.
+Keep the application ID stable. `./Publish.ps1 -ExecutableName NxFileViewerFork.exe` publishes a renamed executable and records its name automatically. File associations use a stable launcher with a sibling target reference. Settings use `NXForge.settings.json`.
 
 A hidden PowerShell helper waits for process exit, verifies all staged file hashes, backs up overwritten files and installs the complete package. On failure it restores the previous files and removes newly added files. A renamed previous main executable is removed only as part of this transaction. Backups and a journal remain under `Updates/<GUID>` for package rollback and diagnosis. No elevation is used.
 
@@ -249,3 +249,25 @@ NSZ already selects nsz-cli-windows-arm64.exe on Windows ARM64. The other extern
 plugins do not currently provide equivalent native Windows ARM64 packages;
 x64 emulation and native-device behavior still require separate testing.
 Cross-publishing verifies packaging and architecture, not execution on ARM hardware.
+
+## Forgejo transition source
+
+Keep the published [NXForge 1.0.0 transition release](https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer/releases/tag/nxforge-v1.0.0) on the original Forgejo repository. NxFileViewer Fork 4.2.1 reads this repository under its original URL. The release tag, compatible ZIP names and matching JSON manifests must stay available together. A Git tag alone cannot supply an update.
+
+NXForge 1.0.0 already lists the new NXForge repository among its sources. Publish the next compatibility release on a source that 1.0.0 can reach. The old Forgejo repository can stay at the 1.0.0 release.
+
+### Update discovery by installed version
+
+The application updater reads published releases, filters out drafts and applies the configured prerelease policy. The release tag determines the version or release series. A Git tag without a release supplies no assets to these updaters.
+
+| Installed version | Lookup and compatibility path |
+| --- | --- |
+| 3.0.4 and earlier | The 3.0.4 source has no application updater. Install NXForge manually. |
+| 4.0.0-beta.1 through 4.0.x Windows | Uses the original GitHub repository. Stable checks call the latest-release endpoint; prerelease checks list releases. It compares normal versions and looks for NxFileViewer_v… ZIPs with a single NxFileViewer.exe. The legacy updater can reject a redirect whose API payload advertises the renamed repository in its download URL. A manual install is the reliable route under that redirect. |
+| Early 4.1.0 Windows previews | Same numeric release series, with NxFileViewerFork_v… Windows ZIPs. GitHub-only builds still depend on the old download URL validation. |
+| Manifest-aware WPF, including 4.1.1-beta3 | With prereleases off, GitHub checks the latest stable release first. With prereleases on it lists and compares releases. Configured GitLab and Forgejo sources list releases and use the update manifest and the matching architecture and .NET variant. The stock 4.1.1-beta3 package manifest configures both old mirrors. Keep their 4.2.1 release and compatibility assets so these clients can step up to 4.2.1. A custom installation with only the old GitHub URL may need a manual install. |
+| Early Avalonia, 4.1.2-beta1 through 4.2.1-beta1 | Lists GitHub releases and chooses the newest compatible numeric tag and asset. Beta 1 expects the legacy Avalonia ZIP naming. Use the compatible 4.2.1 release before moving to NXForge. |
+| 4.2.1-beta2 through 4.2.1 stable, and the published NXForge 1.0.0 | Lists GitHub releases. Prioritizes the nxforge-v series and checks the package format, runtime and architecture. The published NXForge 1.0.0 needs a further nxforge-v compatibility release before it can read bare version tags. |
+| NXForge builds with bare-tag support | Lists GitHub releases and recognizes NXForge packages on releases tagged with a bare version, such as 1.1.0. Legacy executable and archive names are accepted when updating or rolling back older installations. |
+
+The old GitLab and Forgejo repositories can stay at NXForge 1.0.0. Keep their 4.2.1 releases as well for the older numeric-version clients. Deleting a release cannot change an installed updater's version parser, source list or URL checks. It only removes an available step from that source.

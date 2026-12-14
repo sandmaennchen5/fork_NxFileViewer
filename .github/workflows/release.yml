@@ -92,10 +92,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RELEASE_TAG -cnotmatch '^(?:(?<nxforge>nxforge-)v|v?)(?<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-beta[0-9]*)?)$') {
-              throw 'Expected a tag such as v4.2.0, v4.2.0-beta1 or nxforge-v1.0.0.'
+              throw 'Expected an NXForge version tag such as 1.0.1 or 1.1.0-beta1.'
           }
           $version = $Matches['version']
-          $series = if ($Matches['nxforge']) { 'nxforge' } else { 'legacy' }
+          $series = 'nxforge'
           $project = [xml](Get-Content -LiteralPath 'src/NXForge/NXForge.csproj' -Raw)
           if ($project.SelectSingleNode('/Project/PropertyGroup/ViewerReleaseSeries').InnerText -cne $series) {
               throw 'The release tag does not match ViewerReleaseSeries in the Viewer project.'
@@ -253,7 +253,7 @@ jobs:
                   if ($release.tag_name -ceq $env:RELEASE_TAG) { $release }
               }
           }
-          $existingPackageNames = @($existing.assets | Where-Object { $_.name -notlike 'NxFileViewerFork.LogViewer_*' -and [IO.Path]::GetExtension($_.name) -in @('.zip','.AppImage','.dmg') } | ForEach-Object name)
+          $existingPackageNames = @($existing.assets | Where-Object { $_.name -notmatch '^(?:NXForge|NxFileViewerFork)\.LogViewer_' -and [IO.Path]::GetExtension($_.name) -in @('.zip','.AppImage','.dmg') } | ForEach-Object name)
           if ($existing) {
               if ($existing.immutable) { throw 'This release is immutable and cannot accept additional packages.' }
               if ($existingPackageNames.Count) {
@@ -264,6 +264,7 @@ jobs:
           }
 
           $version = [regex]::Escape($env:RELEASE_VERSION)
+          $prefix = if ($env:RELEASE_TAG -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
           $explorerArchitectures = @()
           $groups = ($env:RELEASE_MATRIX | ConvertFrom-Json).include
           $hasUpdateZips = $false
@@ -272,7 +273,7 @@ jobs:
               $nativeExpected = @(foreach ($package in $group.nativePackages) {
                   foreach ($rid in $package.runtimes) {
                       foreach ($variant in $package.variants) {
-                          $name = "NxFileViewerFork_v$($env:RELEASE_VERSION)_$rid-$variant"
+                          $name = "${prefix}_v$($env:RELEASE_VERSION)_$rid-$variant"
                           switch ($package.format) {
                               AppImage { "$name.AppImage.zip" }
                               App { "$name.app.zip" }
@@ -289,7 +290,7 @@ jobs:
               if (!$group.zipVariants.Count) { continue }
               $expected = @(foreach ($rid in $group.runtimes) {
                   foreach ($variant in $group.zipVariants) {
-                      "NxFileViewerFork_v$($env:RELEASE_VERSION)_$rid-$variant.zip"
+                      "${prefix}_v$($env:RELEASE_VERSION)_$rid-$variant.zip"
                   }
               })
               $available = @($expected | Where-Object { Test-Path -LiteralPath (Join-Path Publish-Release $_) -PathType Leaf })
@@ -315,18 +316,19 @@ jobs:
           if (!$platformCount) { throw 'No platform completed successfully.' }
 
           if ($explorerArchitectures.Count) {
-              $explorer = @(Get-ChildItem -LiteralPath Publish-Release -Filter 'NxFileViewerFork.Explo?er_*.zip' -File)
+              $explorer = @(Get-ChildItem -LiteralPath Publish-Release -Filter "$prefix.Explo?er_*.zip" -File)
               $missing = @($explorerArchitectures | Where-Object { !($explorer.Name -like "*_win-$_.zip") })
               if ($missing.Count) {
                   ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras Explorer -ExtraWindowsArchitectures $missing
               }
           }
           if ($hasUpdateZips) {
-              $extra = @('UpdateManifest') + @($groups[0].compatibilityExtras)
+              $extra = @('UpdateManifest')
+              if ($env:RELEASE_TAG -cmatch '^nxforge-v') { $extra += @($groups[0].compatibilityExtras) }
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras $extra
               $descriptor = Get-Content -LiteralPath Publish-Release/nxfileviewer-update.json -Raw | ConvertFrom-Json
               $index = Get-Content -LiteralPath Publish-Release/nxfileviewer-packages.json -Raw | ConvertFrom-Json
-              $avalonia = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object Name -Match "^NxFileViewerFork_v${version}_(?:win|linux|osx)-.*-net\.zip$")
+              $avalonia = @(Get-ChildItem -LiteralPath Publish-Release -File | Where-Object Name -Match "^${prefix}_v${version}_(?:win|linux|osx)-.*-net\.zip$")
               if (@($descriptor.AvaloniaPackages).Count -ne $avalonia.Count) { throw 'Missing Avalonia manifest entries.' }
               foreach ($zip in $avalonia) {
                   $item = @($descriptor.AvaloniaPackages | Where-Object AssetName -eq $zip.Name)
@@ -339,6 +341,9 @@ jobs:
           }
           if (!$hasUpdateZips) {
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras UpdateManifest
+          }
+          if ($env:RELEASE_TAG -ceq 'nxforge-v1.0.1') {
+              ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION
           }
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           ./.github/scripts/Add-ReleaseAssetGuide.ps1 -Version $env:RELEASE_VERSION -PackageDirectory Publish-Release -NotesPath $notes

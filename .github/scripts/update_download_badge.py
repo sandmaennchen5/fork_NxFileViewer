@@ -10,7 +10,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 VIEWER_ASSET = re.compile(
-    r"^(NxFileViewerFork|NxFileViewer)_v(\d+)\.(\d+)\.(\d+)"
+    r"^(NXForge|NxFileViewerFork|NxFileViewer)_v(\d+)\.(\d+)\.(\d+)"
     r"(?:-[0-9a-z]+(?:[.-][0-9a-z]+)*)?_"
     r"(?:(?:self-contained_)?(?:x64|x86|arm64)\.zip"
     r"|win-(?:x64|x86|arm64)-(?:with|without)-net\.zip"
@@ -112,7 +112,7 @@ def generate(output):
     parsed = urlsplit(forgejo_url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError("Expected an HTTPS Forgejo base URL")
-    headers = {"User-Agent": "NxFileViewer-download-badge", "Accept": "application/json"}
+    headers = {"User-Agent": "NXForge-download-badge", "Accept": "application/json"}
     github_headers = dict(headers)
     if os.environ.get("GITHUB_TOKEN"):
         github_headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]

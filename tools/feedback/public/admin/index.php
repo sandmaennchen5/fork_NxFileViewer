@@ -116,14 +116,14 @@ if($error===''&&$adminUser){
 function adminCsrf(): string{return '<input type="hidden" name="csrf" value="'.adminEscape($_SESSION['csrf']??'').'">';}
 function adminConfirmation(): void {echo webT('<label>Eigenes Passwort <input type="password" name="confirm_password" autocomplete="current-password" required></label><label>2FA-Code (wenn letzte Bestätigung länger als 5 Minuten zurückliegt) <input name="confirm_code" autocomplete="one-time-code"></label>');}
 ?>
-<!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=webT('NxFileViewer Verwaltung')?></title>
-<style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:950px;margin:40px auto;padding:0 20px;line-height:1.6}input,button,select{padding:8px;font:inherit}label{display:block;margin:12px 0}article,fieldset{border:1px solid #8886;border-radius:12px;padding:20px;margin:20px 0}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left}code{overflow-wrap:anywhere}a{color:light-dark(#0645ad,#8ab4ff)}</style><h1><?=webT('NxFileViewer Verwaltung')?></h1>
+<!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=webT('NXForge Verwaltung')?></title>
+<style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:950px;margin:40px auto;padding:0 20px;line-height:1.6}input,button,select{padding:8px;font:inherit}label{display:block;margin:12px 0}article,fieldset{border:1px solid #8886;border-radius:12px;padding:20px;margin:20px 0}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left}code{overflow-wrap:anywhere}a{color:light-dark(#0645ad,#8ab4ff)}</style><h1><?=webT('NXForge Verwaltung')?></h1>
 <?php if(!$adminUser)webLanguageSelector(); ?>
 <?php if(!empty($sessionExpired)):?><p><?=webT('Deine Admin-Sitzung ist abgelaufen. Bitte erneut anmelden.')?></p><?php endif ?>
 <?php if($error!==''):?><p role="alert"><?=adminEscape(webT($error))?></p><?php endif ?>
 <?php if($pending): ?>
 <h2><?= $pending['totp_secret']===null?webT('2FA muss eingerichtet werden'):webT('Zweiter Faktor') ?></h2>
-<?php if($pending['totp_secret']===null):?><p><?=webT('In deiner Authenticator-App ein zeitbasiertes Konto mit 6 Stellen und 30 Sekunden anlegen. Schlüssel:')?></p><code><?=adminEscape($_SESSION['enroll_secret'])?></code><p><?=webT('Konto: ')?><?=adminEscape($pending['username'])?> · NxFileViewer Admin</p><?php endif ?>
+<?php if($pending['totp_secret']===null):?><p><?=webT('In deiner Authenticator-App ein zeitbasiertes Konto mit 6 Stellen und 30 Sekunden anlegen. Schlüssel:')?></p><code><?=adminEscape($_SESSION['enroll_secret'])?></code><p><?=webT('Konto: ')?><?=adminEscape($pending['username'])?> · NXForge Admin</p><?php endif ?>
 <form method="post"><?=adminCsrf()?><label><?=webT('Authenticator-Code')?><?= $pending['totp_secret']!==null?webT(' oder Wiederherstellungscode'):'' ?> <input name="code" autocomplete="one-time-code" required></label><button name="action" value="second-factor"><?=webT('Bestätigen')?></button></form>
 <?php elseif(!$adminUser):?>
 <form method="post"><?=adminCsrf()?><label><?=webT('Benutzername ')?><input name="username" autocomplete="username" required></label><label><?=webT('Passwort ')?><input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login"><?=webT('Anmelden')?></button></form>

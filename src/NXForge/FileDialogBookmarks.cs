@@ -31,7 +31,7 @@ internal static class FileDialogBookmarks
     internal static void ConfigureDockerQuickLinks()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var bookmarks = Parse(Environment.GetEnvironmentVariable("NXFV_BOOKMARKS"));
+        var bookmarks = Parse(Environment.GetEnvironmentVariable("NXFORGE_BOOKMARKS"));
         if (bookmarks.Count == 0) return;
 
         // Avalonia's managed file chooser intentionally exposes its quick-link source

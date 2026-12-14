@@ -9,7 +9,6 @@ Edit `src/config/package-manifest.json`. Publishing fills in the version and exe
 ```json
 "UpdateSources": [
   "github:sandmaennchen5/NXForge",
-  "github:sandmaennchen5/fork_NxFileViewer",
   "gitlab:https://gitlab.example.org/team/subgroup/application",
   "forgejo:https://codeberg.org/team/application",
   "manifest:https://updates.example.org/application/index.json"
@@ -73,11 +72,11 @@ Keep source strings in `UpdateSources` and configure them by name in `UpdateSour
 
 ```json
 "UpdateSourceOptions": {
-  "github:sandmaennchen5/fork_NxFileViewer": {
+  "github:sandmaennchen5/NXForge": {
     "Enabled": true,
     "TimeoutSeconds": 15
   },
-  "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer": {
+  "gitlab:https://gitlab.com/sandmaennchen5/NXForge": {
     "Enabled": false,
     "TimeoutSeconds": 30
   }
@@ -123,9 +122,8 @@ Existing saved personal title website/API settings are retained; changed default
 ```json
 "ExplorerSources": [
   "github:sandmaennchen5/NXForge",
-  "github:sandmaennchen5/fork_NxFileViewer",
-  "gitlab:https://gitlab.com/sandmaennchen5/fork_NxFileViewer",
-  "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer"
+  "gitlab:https://gitlab.com/sandmaennchen5/NXForge",
+  "forgejo:https://git.sandmaennchen5.de/sandmaennchen5/NXForge"
 ]
 ```
 

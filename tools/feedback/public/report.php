@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-const REPOSITORY = 'sandmaennchen5/fork_NxFileViewer';
+const REPOSITORY = 'sandmaennchen5/NXForge';
+function feedbackCallbackUrl(array $config): string {
+    $url = $config['callback_url'] ?? null;
+    return $url === null || $url === 'https://nxfile.sandmaennchen5.de/report.php'
+        ? 'https://nxforge.sandmaennchen5.de/report.php' : $url;
+}
 
 function reply(array $data, int $status = 200): never
 {
@@ -42,7 +47,7 @@ function authorizationReply(PDO $db,array $config,array $report,string $ticket,b
     $state=randomToken();$verifier=randomToken();$hashedState=hash('sha256',$state);
     execute($db,databaseSql($db,"INSERT INTO reports (ticket,state,verifier,status,expires) VALUES (?,?,?,'pending',?) ON CONFLICT(ticket) DO UPDATE SET state=excluded.state,verifier=excluded.verifier,status='pending',expires=excluded.expires",
         "INSERT INTO reports (ticket,state,verifier,status,expires) VALUES (?,?,?,'pending',?) ON DUPLICATE KEY UPDATE state=VALUES(state),verifier=VALUES(verifier),status='pending',expires=VALUES(expires)"),[$report['ticket'],$hashedState,$verifier,time()+650]);
-    $authorization='https://github.com/login/oauth/authorize?'.http_build_query(['client_id'=>$config['client_id'],'redirect_uri'=>$config['callback_url'],'state'=>$state,'code_challenge'=>base64Url(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'],encoding_type:PHP_QUERY_RFC3986);
+    $authorization='https://github.com/login/oauth/authorize?'.http_build_query(['client_id'=>$config['client_id'],'redirect_uri'=>feedbackCallbackUrl($config),'state'=>$state,'code_challenge'=>base64Url(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'],encoding_type:PHP_QUERY_RFC3986);
     reply(feedbackPublic($report)+['authorization'=>$authorization,'ticket'=>$ticket,'privateLogStored'=>$privateStored,'systemDetailsStored'=>feedbackSystemDetails($db,$report['ticket'])!==null],202);
 }
 function handleCallback(PDO $db,array $config): never {
@@ -57,17 +62,17 @@ function handleCallback(PDO $db,array $config): never {
         try{
             $code=$_GET['code']??'';
             if(!is_string($code)||$code===''||strlen($code)>256)throw new RuntimeException('Authorization canceled');
-            $user=github('https://github.com/login/oauth/access_token',['client_id'=>$config['client_id'],'client_secret'=>$config['client_secret'],'code'=>$code,'code_verifier'=>$session['verifier'],'redirect_uri'=>$config['callback_url'],'repository_id'=>$config['repository_id']]);
+            $user=github('https://github.com/login/oauth/access_token',['client_id'=>$config['client_id'],'client_secret'=>$config['client_secret'],'code'=>$code,'code_verifier'=>$session['verifier'],'redirect_uri'=>feedbackCallbackUrl($config),'repository_id'=>$config['repository_id']]);
             if(!is_string($user['access_token']??null)||$user['access_token']==='')throw new RuntimeException('Authorization failed');
             $profile=github('https://api.github.com/user',[],$user['access_token'],'GET');
             $login=$profile['login']??null;
             if(!is_string($login)||!preg_match('/\A[a-zA-Z0-9-]{1,39}\z/',$login))throw new RuntimeException('GitHub account unavailable');
             $expires=time()+min(600,max(0,(int)($user['expires_in']??3600)-30));
             execute($db,"UPDATE github_signins SET credential=?,expires=?,login=?,status='authorized',verifier='' WHERE ticket=?",[feedbackCredential($config,$user['access_token']),$expires,$login,$session['ticket']]);
-            browserReply('GitHub sign-in successful. Return to NxFileViewer and click Report with GitHub account to send your report. Nothing has been sent yet.');
+            browserReply('GitHub sign-in successful. Return to NXForge and click Report with GitHub account to send your report. Nothing has been sent yet.');
         }catch(Throwable $error){
             execute($db,"UPDATE github_signins SET status='failed',verifier='',credential=NULL WHERE ticket=?",[$session['ticket']]);
-            browserReply('GitHub sign-in could not be completed. Return to NxFileViewer and try again. Nothing has been sent.',400);
+            browserReply('GitHub sign-in could not be completed. Return to NXForge and try again. Nothing has been sent.',400);
         }
     }
     $claim=execute($db,"UPDATE reports SET status='processing' WHERE state=? AND status='pending' AND expires>?",[$hash,time()]);
@@ -77,18 +82,18 @@ function handleCallback(PDO $db,array $config): never {
     if(!$report||!in_array($report['status'],['awaiting_auth','needs_auth'],true))browserReply('This report is already being processed.',409);
     try{
         $code=$_GET['code']??'';if(!is_string($code)||$code===''||strlen($code)>256)throw new RuntimeException('Authorization canceled');
-        $user=github('https://github.com/login/oauth/access_token',['client_id'=>$config['client_id'],'client_secret'=>$config['client_secret'],'code'=>$code,'code_verifier'=>$oauth['verifier'],'redirect_uri'=>$config['callback_url'],'repository_id'=>$config['repository_id']]);
+        $user=github('https://github.com/login/oauth/access_token',['client_id'=>$config['client_id'],'client_secret'=>$config['client_secret'],'code'=>$code,'code_verifier'=>$oauth['verifier'],'redirect_uri'=>feedbackCallbackUrl($config),'repository_id'=>$config['repository_id']]);
         if(!is_string($user['access_token']??null)||$user['access_token']==='')throw new RuntimeException('Authorization failed');
         $encrypted=feedbackCredential($config,$user['access_token']);
         $expires=time()+min(28800,max(60,(int)($user['expires_in']??3600)));
         execute($db,"UPDATE feedback_queue SET credential=?,credential_expires=?,status='queued',next_attempt=?,last_error='',updated_at=? WHERE ticket=? AND status IN ('awaiting_auth','needs_auth')",[$encrypted,$expires,time(),time(),$report['ticket']]);
         execute($db,"UPDATE reports SET status='authorized',verifier='' WHERE ticket=?",[$report['ticket']]);
         $report=feedbackDeliver($db,$config,$report['ticket']);
-        browserReply($report['status']==='created'?'GitHub issue #'.$report['number'].' created. Your report is also saved for the maintainer.':'Your report is saved for the maintainer. GitHub delivery is pending or requires review. You can return to NxFileViewer.');
+        browserReply($report['status']==='created'?'GitHub issue #'.$report['number'].' created. Your report is also saved for the maintainer.':'Your report is saved for the maintainer. GitHub delivery is pending or requires review. You can return to NXForge.');
     }catch(Throwable $error){
         execute($db,"UPDATE reports SET status='failed',verifier='' WHERE ticket=?",[$report['ticket']]);
         execute($db,"UPDATE feedback_queue SET status='needs_auth',last_error='authorization_unavailable',updated_at=? WHERE ticket=? AND status IN ('awaiting_auth','needs_auth')",[time(),$report['ticket']]);
-        browserReply('Your report is saved for the maintainer. GitHub authorization could not be completed. Retry authorization from NxFileViewer.',200);
+        browserReply('Your report is saved for the maintainer. GitHub authorization could not be completed. Retry authorization from NXForge.',200);
     }
 }
 
@@ -153,7 +158,7 @@ try {
         if((int)execute($db,'SELECT count FROM rate_limit WHERE bucket=?',[$bucket])->fetchColumn()>20)reply(['error'=>'rate_limit'],429);
         $ticket=randomToken();$state=randomToken();$verifier=randomToken();
         execute($db,"INSERT INTO github_signins (ticket,state,verifier,status,expires) VALUES (?,?,?,'pending',?)",[hash('sha256',$ticket),hash('sha256',$state),$verifier,time()+650]);
-        $authorization='https://github.com/login/oauth/authorize?'.http_build_query(['client_id'=>$config['client_id'],'redirect_uri'=>$config['callback_url'],'state'=>$state,'code_challenge'=>base64Url(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'],encoding_type:PHP_QUERY_RFC3986);
+        $authorization='https://github.com/login/oauth/authorize?'.http_build_query(['client_id'=>$config['client_id'],'redirect_uri'=>feedbackCallbackUrl($config),'state'=>$state,'code_challenge'=>base64Url(hash('sha256',$verifier,true)),'code_challenge_method'=>'S256'],encoding_type:PHP_QUERY_RFC3986);
         reply(['authorization'=>$authorization,'ticket'=>$ticket],202);
     }
     if ($mode === 'status') {
@@ -275,6 +280,6 @@ try {
     reply(feedbackPublic($report)+['ticket'=>$ticket,'privateLogStored'=>$privateLog!==null,'systemDetailsStored'=>feedbackSystemDetails($db,$hashedTicket)!==null],$report['status']==='created'?201:202);
 } catch (Throwable $error) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();
-    error_log('NxFileViewer feedback request failed (' . get_class($error) . ')');
+    error_log('NXForge feedback request failed (' . get_class($error) . ')');
     reply(['error' => 'service_unavailable'], 502);
 }

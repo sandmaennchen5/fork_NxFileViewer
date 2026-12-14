@@ -10,7 +10,7 @@ try {
     Import-Module Microsoft.PowerShell.Security -ErrorAction Stop
     Import-Module PKI -ErrorAction Stop
     $subject = '__SUBJECT__'
-    $friendlyName = 'NxFileViewer Fork Explorer signing (local)'
+    $friendlyName = 'NXForge Explorer signing (local)'
     $certificate = Get-ChildItem Cert:\CurrentUser\My | Where-Object {
         $_.Subject -eq $subject -and $_.FriendlyName -eq $friendlyName -and $_.HasPrivateKey -and
         $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date).AddDays(30)

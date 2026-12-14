@@ -11,7 +11,7 @@ internal static class ViewerDataMigration
     private const string ReceiptName = ".migration-source.json";
     private const string CompletedReceiptName = ".migration-cleanup.json";
     private static readonly string[] FileNames =
-        [ViewerPreferences.FileName, "NxFileViewer.settings.json", "NxFileViewerFork.Avalonia.settings.json", "prod.keys", "title.keys"];
+        [ViewerPreferences.FileName, ViewerPreferences.LegacyForkFileName, "NxFileViewer.settings.json", "NxFileViewerFork.Avalonia.settings.json", "prod.keys", "title.keys"];
     private static readonly string[] DirectoryNames = ["History", "Logs", "Plugins", "Cache", "UsageStatistics"];
 
     internal static bool HasData(string source) =>

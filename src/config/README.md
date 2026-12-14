@@ -22,12 +22,12 @@ invalid choices and out-of-range numbers.
 - `RenamingOptions`: renaming preferences.
 - `true` means a checkbox is **checked**; `false` means **unchecked**.
 - Selectors use enum names such as `System`, `Auto`, `Rust` and `Information`.
-- Keys correspond to properties in `NxFileViewerFork.settings.json`.
+- Keys correspond to properties in `NXForge.settings.json`.
 
 ## Precedence
 
 1. Embedded defaults are loaded first.
-2. Local `NxFileViewerFork.settings.json` values override those defaults, including
+2. Local `NXForge.settings.json` values override those defaults, including
    explicitly saved `false` values.
 3. Missing properties retain their defaults.
 4. **Reset** restores embedded defaults; **Apply** saves the change.

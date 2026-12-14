@@ -56,14 +56,14 @@ function Get-PublishGitIdentity([string]$Git, [string[]]$GitOptions, [string]$Re
 }
 
 function Initialize-PublishSourceIdentity([string]$RepositoryRoot) {
-    if ($env:NXFV_SOURCE_ID -match '^[0-9a-f]{64}$') { return }
+    if ($env:NXFORGE_SOURCE_ID -match '^[0-9a-f]{64}$') { return }
     $project = Join-Path $RepositoryRoot 'src/NXForge/NXForge.csproj'
     if (!(Test-Path -LiteralPath $project -PathType Leaf)) { return }
     $git = Get-PublishGitExecutable
     if ($git) {
         $identity = Get-PublishGitIdentity $git (Get-PublishGitOptions $RepositoryRoot) $RepositoryRoot
-        $env:NXFV_SOURCE_COMMIT = $identity.Commit
-        $env:NXFV_SOURCE_STATE = $identity.State
+        $env:NXFORGE_SOURCE_COMMIT = $identity.Commit
+        $env:NXFORGE_SOURCE_STATE = $identity.State
     }
     if (!(Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue)) {
         Write-Warning 'The local .NET SDK is unavailable. Each build host will calculate its own source ID.'
@@ -75,7 +75,7 @@ function Initialize-PublishSourceIdentity([string]$RepositoryRoot) {
         $sourceId = @(dotnet msbuild $project -nologo -t:AddViewerBuildIdentity -p:ViewerSourceIdentityOnly=true -getProperty:_ViewerSourceId)
     } finally { Pop-Location }
     if ($LASTEXITCODE -eq 0 -and $sourceId[-1] -match '^[0-9a-f]{64}$') {
-        $env:NXFV_SOURCE_ID = $sourceId[-1]
+        $env:NXFORGE_SOURCE_ID = $sourceId[-1]
     } else {
         Write-Warning 'Could not calculate a shared source ID. Each build host will calculate its own.'
     }

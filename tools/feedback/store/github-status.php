@@ -24,7 +24,7 @@ function supportGithubResponse(string $url, string $token, int $timeout): array 
     if ($token !== '') $headers[] = 'Authorization: Bearer ' . $token;
     curl_setopt_array($handle, [
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_USERAGENT => 'NxFileViewer-Support-Admin', CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERAGENT => 'NXForge-Support-Admin', CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => min(4, $timeout), CURLOPT_TIMEOUT => $timeout,
     ]);
     $response = curl_exec($handle);
@@ -52,7 +52,7 @@ function supportGithubIssueResponse(int $status, array $data): array {
 }
 function supportGithubIssue(int $number, string $token, int $timeout): array {
     [$status, $result] = supportGithubResponse(
-        'https://api.github.com/repos/sandmaennchen5/fork_NxFileViewer/issues/' . $number, $token, $timeout);
+        'https://api.github.com/repos/sandmaennchen5/NXForge/issues/' . $number, $token, $timeout);
     return supportGithubIssueResponse($status, $result);
 }
 function supportGithubCache(array $config, ?callable $fetch = null, ?string $directory = null, array $tracked = [], ?callable $fetchIssue = null): array {
@@ -81,7 +81,7 @@ function supportGithubCache(array $config, ?callable $fetch = null, ?string $dir
             for ($page = 1; ; $page++) {
                 $remaining = 20 - (time() - $started);
                 if ($remaining < 1) throw new RuntimeException('GitHub refresh timed out');
-                $url = 'https://api.github.com/repos/sandmaennchen5/fork_NxFileViewer/issues?state=all&sort=created&direction=asc&per_page=100&page=' . $page;
+                $url = 'https://api.github.com/repos/sandmaennchen5/NXForge/issues?state=all&sort=created&direction=asc&per_page=100&page=' . $page;
                 $batch = $fetch !== null ? $fetch($url) : supportGithubGet($url, $token, min(8, $remaining));
                 foreach ($batch as $issue) {
                     if (!isset($issue['pull_request']) && (int)($issue['number'] ?? 0) > 0)

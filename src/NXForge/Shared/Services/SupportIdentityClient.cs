@@ -57,12 +57,12 @@ public static class SupportIdentityClient
     internal static string DockerParticipant(Func<string> identity) => HashIdentity("Linux.Docker.User", identity());
 
     private static bool IsDockerContainer() =>
-        string.Equals(Environment.GetEnvironmentVariable("NXFV_CONTAINER"), "docker", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Environment.GetEnvironmentVariable("NXFORGE_CONTAINER"), "docker", StringComparison.OrdinalIgnoreCase) ||
         File.Exists("/.dockerenv");
 
     private static string PersistentDockerIdentity()
     {
-        var dataDirectory = Environment.GetEnvironmentVariable("NXFV_DATA_DIRECTORY");
+        var dataDirectory = Environment.GetEnvironmentVariable("NXFORGE_DATA_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(dataDirectory) && Path.IsPathFullyQualified(dataDirectory))
             return PersistentUserIdentity(Path.Combine(dataDirectory, "SupportIdentity"));
         return PersistentUserIdentity();

@@ -25,9 +25,9 @@ try {
     & $helper @arguments
     $text = [IO.File]::ReadAllText($notes)
     Assert ($text.StartsWith('### Fixed')) 'Changelog content was not preserved.'
-    Assert ($text.Contains('NxFileViewerFork_v4.2.1-beta3_')) 'Viewer version was not inserted.'
-    Assert ($text.Contains('NxFileViewerFork.Explorer_1.0.2.0_win-{Arch}.zip')) 'Explorer version was not inserted.'
-    Assert ($text.Contains('NxFileViewerFork.FirmwareHashes_v4.2.1-beta3.zip')) 'Firmware reference version was not inserted.'
+    Assert ($text.Contains('NXForge_v4.2.1-beta3_')) 'Viewer version was not inserted.'
+    Assert ($text.Contains('NXForge.Explorer_1.0.2.0_win-{Arch}.zip')) 'Explorer version was not inserted.'
+    Assert ($text.Contains('NXForge.FirmwareHashes_v4.2.1-beta3.zip')) 'Firmware reference version was not inserted.'
     Assert (!$text.Contains('{{')) 'An unresolved version placeholder remains.'
     Assert (!$text.Contains('nxfileviewer-release-notices')) 'Empty notices were included.'
 

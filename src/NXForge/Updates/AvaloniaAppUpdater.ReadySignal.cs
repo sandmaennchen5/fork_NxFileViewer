@@ -7,7 +7,8 @@ namespace NxFileViewer.Avalonia.Updates;
 
 internal static partial class AvaloniaAppUpdater
 {
-    internal const string UpdateReadyFileVariable = "NXFV_UPDATE_READY_FILE";
+    internal const string UpdateReadyFileVariable = "NXFORGE_UPDATE_READY_FILE";
+    internal const string LegacyUpdateReadyFileVariable = "NXFV_UPDATE_READY_FILE";
 
     internal static (string Previous, string Current)? IntegrationMigrationPaths(string ready, string install, string current)
     {

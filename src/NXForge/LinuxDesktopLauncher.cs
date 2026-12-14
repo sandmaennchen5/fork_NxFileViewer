@@ -12,14 +12,7 @@ internal static class LinuxDesktopLauncher
         if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
             throw new FileNotFoundException("The application executable could not be located.", executable);
         var icon = Path.Combine(Path.GetDirectoryName(executable)!, "nxfv-icon.png");
-        if (appImage || !File.Exists(icon))
-        {
-            var iconDirectory = Directory.CreateDirectory(Path.Combine(dataHome, "icons")).FullName;
-            icon = Path.Combine(iconDirectory, LauncherName + ".png");
-            using var resource = typeof(LinuxDesktopLauncher).Assembly.GetManifestResourceStream("Viewer.LinuxLauncherIcon")
-                ?? throw new InvalidOperationException("The application icon is missing.");
-            WriteAtomically(icon, resource.CopyTo);
-        }
+        if (appImage || !File.Exists(icon)) icon = InstallIcon(dataHome);
 
         var launcher = Path.Combine(Directory.CreateDirectory(directory).FullName, DesktopFile);
         if (mimeTypes == null && File.Exists(launcher))
@@ -39,9 +32,23 @@ internal static class LinuxDesktopLauncher
         return launcher;
     }
 
+    internal static string InstallIcon(string dataHome)
+    {
+        var iconDirectory = Directory.CreateDirectory(Path.Combine(dataHome, "icons")).FullName;
+        var icon = Path.Combine(iconDirectory, LauncherName + ".png");
+        using var resource = typeof(LinuxDesktopLauncher).Assembly.GetManifestResourceStream("Viewer.LinuxLauncherIcon")
+            ?? throw new InvalidOperationException("The application icon is missing.");
+        using var buffer = new MemoryStream();
+        resource.CopyTo(buffer);
+        var bytes = buffer.ToArray();
+        if (!File.Exists(icon) || !bytes.AsSpan().SequenceEqual(File.ReadAllBytes(icon)))
+            WriteAtomically(icon, output => output.Write(bytes));
+        return icon;
+    }
+
     internal const string LauncherName = "NXForge";
     internal const string DesktopFile = LauncherName + ".desktop";
-    internal static readonly string[] LegacyDesktopFiles = ["NxFileViewerFork.desktop", "NxFileViewerFork.AppImage.desktop", "nxfileviewerfork.desktop"];
+    internal static readonly string[] LegacyDesktopFiles = ["NxFileViewerFork.desktop", "NxFileViewerFork.AppImage.desktop", "nxfileviewerfork.desktop", "NxFileViewer.desktop", "NxFileViewer Fork.desktop"];
 
     internal static string ExecutableCommand(string executable) => QuoteExecutable(executable) + " %F";
 
@@ -52,7 +59,7 @@ internal static class LinuxDesktopLauncher
         return $"\"{EscapeValue(command)}\"";
     }
 
-    private static string EscapeValue(string value) =>
+    internal static string EscapeValue(string value) =>
         value.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t");
 
     private static void WriteAtomically(string path, Action<FileStream> write)

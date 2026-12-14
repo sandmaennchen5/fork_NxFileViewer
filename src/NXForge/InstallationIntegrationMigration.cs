@@ -51,6 +51,7 @@ internal static class InstallationIntegrationMigration
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         var applications = Path.Combine(home, "applications");
+        var icon = LinuxDesktopLauncher.InstallIcon(home);
         foreach (var directory in UserShortcutFolders().Append(applications).Where(Path.IsPathFullyQualified).Distinct())
         {
             if (!Directory.Exists(directory)) continue;
@@ -64,11 +65,15 @@ internal static class InstallationIntegrationMigration
                     if (new FileInfo(path).LinkTarget != null) return;
                     var text = File.ReadAllText(path);
                     var migrated = RewriteDesktopEntry(text, previous, current);
+                    if (TargetsLinuxApplication(migrated, current))
+                        migrated = SetDesktopEntryValue(migrated, "Icon", LinuxDesktopLauncher.EscapeValue(icon));
                     if (migrated == text) return;
                     WriteLinuxIntegrationFile(path, migrated, path, overwrite: true);
                 }, report);
         }
         MigrateLinuxDesktopIds(applications, current, report);
+        foreach (var directory in UserShortcutFolders())
+            Attempt(() => RemoveDuplicateLinuxShortcuts(directory, current), report);
         if (!SamePath(previous, current))
             MigrateSymbolicLinks(UserShortcutFolders(), previous, current, report);
     }
@@ -80,9 +85,9 @@ internal static class InstallationIntegrationMigration
             var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
             if (!Path.IsPathFullyQualified(data)) return;
             var applications = Path.Combine(data, "applications");
-            if (!File.Exists(Path.Combine(applications, LinuxDesktopLauncher.DesktopFile)) &&
+            if (File.Exists(Path.Combine(applications, LinuxDesktopLauncher.DesktopFile)) ||
                 LinuxDesktopLauncher.LegacyDesktopFiles.Any(id => File.Exists(Path.Combine(applications, id))))
-                MigrateLinuxDesktopIds(applications, current, report);
+                MigrateLinux(current, current, report);
         }, report);
     }
 
@@ -102,19 +107,48 @@ internal static class InstallationIntegrationMigration
                         var migrated = RewriteLinuxDesktopIds(original, migratedIds);
                         if (original != migrated) WriteLinuxIntegrationFile(path, migrated, path, overwrite: true);
                     }, report);
-            Attempt(() =>
-            {
-                var entries = DesktopEntryMimeTypes(File.ReadAllText(Path.Combine(applications, LinuxDesktopLauncher.DesktopFile)));
-                foreach (var extension in ForkFileAssociations.Extensions)
-                {
-                    var mime = "application/x-nxfileviewer-" + extension[1..];
-                    if (entries.Contains(mime, StringComparer.Ordinal))
-                        MainWindow.InstallLinuxFileTypeIcon(Path.GetDirectoryName(applications)!, extension, mime);
-                }
-            }, report);
             Attempt(() => RunLinuxTool("update-desktop-database", applications), report);
             Attempt(() => MigrateGnomeFavorites(migratedIds), report);
         }
+        Attempt(() =>
+        {
+            var entry = Path.Combine(applications, LinuxDesktopLauncher.DesktopFile);
+            if (!File.Exists(entry) || new FileInfo(entry).LinkTarget != null) return;
+            var text = File.ReadAllText(entry);
+            if (!TargetsLinuxApplication(text, current)) return;
+            var dataHome = Path.GetDirectoryName(applications)!;
+            var dataDirectories = MainWindow.LinuxAssociationDataDirectories(dataHome);
+            var mimeTypes = DesktopEntryMimeTypes(text);
+            var iconsChanged = false;
+            foreach (var extension in ForkFileAssociations.Extensions)
+            {
+                var mime = MainWindow.FindRegisteredLinuxMimeType(extension, dataDirectories);
+                if (mimeTypes.Contains(mime, StringComparer.Ordinal))
+                    iconsChanged |= MainWindow.InstallLinuxFileTypeIcon(dataHome, extension, mime);
+            }
+            if (iconsChanged) MainWindow.RefreshLinuxFileTypeIcons(dataHome);
+        }, report);
+    }
+
+    internal static void RemoveDuplicateLinuxShortcuts(string directory, string current)
+    {
+        var canonical = Path.Combine(directory, LinuxDesktopLauncher.DesktopFile);
+        if (!File.Exists(canonical) || new FileInfo(canonical).LinkTarget != null) return;
+        var text = File.ReadAllText(canonical);
+        if (!TargetsLinuxApplication(text, current)) return;
+        foreach (var id in LinuxDesktopLauncher.LegacyDesktopFiles)
+        {
+            var path = Path.Combine(directory, id);
+            if (!File.Exists(path) || new FileInfo(path).LinkTarget != null) continue;
+            var legacy = File.ReadAllText(path);
+            if (TargetsLinuxApplication(legacy, current) && EquivalentShortcut(legacy).SequenceEqual(EquivalentShortcut(text)))
+                File.Delete(path);
+        }
+
+        static IEnumerable<string> EquivalentShortcut(string value) =>
+            value.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length != 0 &&
+                !line.StartsWith("Icon=", StringComparison.Ordinal) && !line.StartsWith("StartupWMClass=", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal);
     }
 
     internal static void PromoteLinuxDesktopEntries(string directory, string current, HashSet<string> migratedIds)
@@ -138,13 +172,15 @@ internal static class InstallationIntegrationMigration
         var mime = legacy.SelectMany(entry => DesktopEntryMimeTypes(entry.Text))
             .Concat(DesktopEntryMimeTypes(source)).Distinct(StringComparer.Ordinal).ToArray();
         var updated = SetDesktopEntryValue(source, "StartupWMClass", LinuxDesktopLauncher.LauncherName);
+        if (original == null && DesktopEntryValue(source, "Hidden") == "true")
+            updated = SetDesktopEntryValue(SetDesktopEntryValue(updated, "Hidden", "false"), "NoDisplay", "false");
         if (mime.Length > 0) updated = SetDesktopEntryValue(updated, "MimeType", string.Join(';', mime) + ";");
         if (updated != original)
             WriteLinuxIntegrationFile(canonical, updated, original == null ? legacy[0].Path : canonical, overwrite: original != null);
 
         foreach (var entry in legacy)
         {
-            var hidden = SetDesktopEntryValue(entry.Text, "NoDisplay", "true");
+            var hidden = SetDesktopEntryValue(SetDesktopEntryValue(entry.Text, "NoDisplay", "true"), "Hidden", "true");
             if (hidden != entry.Text) WriteLinuxIntegrationFile(entry.Path, hidden, entry.Path, overwrite: true);
             migratedIds.Add(Path.GetFileName(entry.Path));
         }
@@ -353,6 +389,22 @@ internal static class InstallationIntegrationMigration
         return true;
     }
 
+    [SupportedOSPlatform("windows")]
+    internal static void RefreshWindowsClassicMenu(string current)
+    {
+        using var user = ExplorerRegistration.UserRegistry();
+        using var config = user.OpenSubKey(ExplorerRegistration.ConfigurationKey);
+        if (!SamePath(config?.GetValue("Executable") as string, current)) return;
+        foreach (var type in new[] { "*", "Directory" })
+        {
+            using var key = user.OpenSubKey(@"Software\Classes\" + type + @"\shell\NxFileViewerFork");
+            if (!SamePath(key?.GetValue("ExplorerCommandHandler") as string, ExplorerIntegration.ClassId) ||
+                string.Equals(key?.GetValue("MUIVerb") as string, ViewerBrand.DisplayName, StringComparison.Ordinal)) continue;
+            ExplorerIntegration.RegisterClassic(current);
+            return;
+        }
+    }
+
     private static bool IsOpenCommandFor(string? command, string executable) =>
         SamePath(command, "\"" + executable + "\" \"%1\"") || SamePath(command, "\"" + executable + "\" \"%L\"");
 
@@ -413,15 +465,15 @@ internal static class InstallationIntegrationMigration
                     let dockChanged = false;
                     for (const key of ['persistent-apps', 'persistent-others']) {
                         const entries = $.CFPreferencesCopyAppValue($(key), domain);
-                        if (entries.isNil()) continue;
+                        if (!entries || !ObjC.unwrap(entries)) continue;
                         const updated = entries.mutableCopy;
                         let changed = false;
                         for (let i = 0; i < entries.count; i++) {
                             const entry = entries.objectAtIndex(i).mutableCopy;
                             const tile = entry.objectForKey('tile-data');
-                            if (tile.isNil()) continue;
+                            if (!tile || !ObjC.unwrap(tile)) continue;
                             const data = tile.objectForKey('file-data');
-                            if (data.isNil()) continue;
+                            if (!data || !ObjC.unwrap(data)) continue;
                             const url = ObjC.unwrap(data.objectForKey('_CFURLString'));
                             if (typeof url !== 'string') continue;
                             const path = url.startsWith('file:') ? ObjC.unwrap($.NSURL.URLWithString(url).path) : url;

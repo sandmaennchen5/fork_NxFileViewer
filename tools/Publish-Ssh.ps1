@@ -123,10 +123,10 @@ try {
         $gitOptions = Get-PublishGitOptions $RepositoryRoot
         $listing = & $git @gitOptions -C $RepositoryRoot ls-files --cached --others --exclude-standard -z
         if ($LASTEXITCODE -ne 0) { throw 'Could not list source files for SSH publishing.' }
-        $sourceId = $env:NXFV_SOURCE_ID
+        $sourceId = $env:NXFORGE_SOURCE_ID
         if ($sourceId -match '^[0-9a-f]{64}$') {
-            $sourceCommit = if ($env:NXFV_SOURCE_COMMIT -match '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { $env:NXFV_SOURCE_COMMIT } else { '' }
-            $sourceState = if ($env:NXFV_SOURCE_STATE -in @('clean','dirty')) { $env:NXFV_SOURCE_STATE } else { 'unknown' }
+            $sourceCommit = if ($env:NXFORGE_SOURCE_COMMIT -match '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { $env:NXFORGE_SOURCE_COMMIT } else { '' }
+            $sourceState = if ($env:NXFORGE_SOURCE_STATE -in @('clean','dirty')) { $env:NXFORGE_SOURCE_STATE } else { 'unknown' }
         } else {
             $sourceId = ''
             $identity = Get-PublishGitIdentity $git $gitOptions $RepositoryRoot
@@ -229,7 +229,7 @@ tar -czf artifacts.tar.gz -C source/out .
     }
     Write-Host "Checking SSH build host $Destination ($Platform)"
     $checkTools = 'for tool in {0}; do command -v "$tool" >/dev/null 2>&1 || {{ printf "Build worker is missing %s in PATH\n" "$tool" >&2; exit 127; }}; done' -f ($requiredTools -join ' ')
-    $allocate = 'umask 077; base={0}; mkdir -p "$base" && cd "$base" && mkdir ''{1}'' && printf ''NXFV_WORKDIR=%s/%s\n'' "$(pwd -P)" ''{1}''' -f $remoteBase,$jobName
+    $allocate = 'umask 077; base={0}; mkdir -p "$base" && cd "$base" && mkdir ''{1}'' && printf ''NXFORGE_WORKDIR=%s/%s\n'' "$(pwd -P)" ''{1}''' -f $remoteBase,$jobName
     $prepare = if ($InstallMissingTools) { "$workerPath; $allocate" } else { "$workerPath; $checkTools; $allocate" }
     $response = & $sshCommand @connectionOptions $Destination $prepare
     if ($LASTEXITCODE -eq 127) { throw "Required tools are missing on the SSH build host $Destination. See the worker output above." }
@@ -237,8 +237,8 @@ tar -czf artifacts.tar.gz -C source/out .
         $hint = if ($ProtectedPassword) { " Set the verified SHA256 fingerprint in the Publish profile or connect once with plink $Destination." } else { '' }
         throw "Could not create the SSH build directory on $Destination.$hint"
     }
-    $remotePaths = @($response | Where-Object { $_ -match '^NXFV_WORKDIR=/[^\x00-\x1f]*$' } |
-        ForEach-Object { $_.Substring('NXFV_WORKDIR='.Length) } |
+    $remotePaths = @($response | Where-Object { $_ -match '^NXFORGE_WORKDIR=/[^\x00-\x1f]*$' } |
+        ForEach-Object { $_.Substring('NXFORGE_WORKDIR='.Length) } |
         Where-Object { $_.EndsWith("/$jobName", [StringComparison]::Ordinal) })
     if ($remotePaths.Count -ne 1) { throw "Could not determine the SSH build directory on $Destination." }
     $remote = $remotePaths[0]
@@ -247,39 +247,39 @@ tar -czf artifacts.tar.gz -C source/out .
     $transferOptions = if ($ProtectedPassword) { $connectionOptions + '-sftp' } else { $connectionOptions }
     if ($DockerTag) {
         $dockerfile = if ($DockerVariant -eq 'Alpine') { 'docker/Dockerfile.alpine' } else { 'docker/Dockerfile' }
-        $image = "nxfileviewer-test:$DockerTag"
+        $image = "nxforge-test:$DockerTag"
         $imageTags = '--tag ' + (Quote-RemotePath $image)
         if ($DockerLocalGhcrTag) {
-            $localGhcrImage = 'ghcr.io/sandmaennchen5/fork_nxfileviewer:local'
+            $localGhcrImage = 'ghcr.io/sandmaennchen5/nxforge:local'
             $imageTags += ' --tag ' + (Quote-RemotePath $localGhcrImage)
         }
         Write-Host "Sending Docker build context to $Destination"
         Send-DockerBuildArchive $scpCommand $connectionOptions ([bool]$ProtectedPassword) $Destination $remote (Join-Path $local 'source.tar.gz')
 
         $archiveHash = (Get-FileHash -LiteralPath (Join-Path $local 'source.tar.gz') -Algorithm SHA256).Hash.ToLowerInvariant()
-        $dockerBuild = 'cd {0} && printf ''%s  source.tar.gz\n'' {1} | sha256sum -c - >&2 && mkdir source && tar -xzf source.tar.gz -C source && cd source && docker build --label io.github.nxfileviewer.publish-job={7} --file {2} {3} --build-arg NXFV_SOURCE_COMMIT={4} --build-arg NXFV_SOURCE_STATE={5} --build-arg NXFV_SOURCE_ID={6} . >&2' -f
+        $dockerBuild = 'cd {0} && printf ''%s  source.tar.gz\n'' {1} | sha256sum -c - >&2 && mkdir source && tar -xzf source.tar.gz -C source && cd source && docker build --label io.github.nxforge.publish-job={7} --file {2} {3} --build-arg NXFORGE_SOURCE_COMMIT={4} --build-arg NXFORGE_SOURCE_STATE={5} --build-arg NXFORGE_SOURCE_ID={6} . >&2' -f
             (Quote-RemotePath $remote),$archiveHash,$dockerfile,$imageTags,$sourceCommit,$sourceState,$sourceId,$jobName
         $quotedImage = Quote-RemotePath $image
         # Keep double quotes out of the templates passed through Windows PowerShell to SSH.
-        $verifyImage = 'docker image inspect --format ''NXFV_DOCKER_LABELS={{json .Config.Labels}}'' ' + $quotedImage +
-            ' && docker image inspect --format ''NXFV_DOCKER_IMAGE={{.Id}}'' ' + $quotedImage
+        $verifyImage = 'docker image inspect --format ''NXFORGE_DOCKER_LABELS={{json .Config.Labels}}'' ' + $quotedImage +
+            ' && docker image inspect --format ''NXFORGE_DOCKER_IMAGE={{.Id}}'' ' + $quotedImage
         if ($DockerLocalGhcrTag) {
-            $verifyImage += ' && docker image inspect --format ''NXFV_DOCKER_ALIAS={{.Id}}'' ' + (Quote-RemotePath $localGhcrImage)
+            $verifyImage += ' && docker image inspect --format ''NXFORGE_DOCKER_ALIAS={{.Id}}'' ' + (Quote-RemotePath $localGhcrImage)
         }
         $result = & $sshCommand @connectionOptions $Destination "$workerPath; $dockerBuild && $verifyImage"
         if ($LASTEXITCODE -ne 0) { throw "Docker test image failed on $Destination ($LASTEXITCODE)." }
-        $labelLines = @($result | Where-Object { $_ -clike 'NXFV_DOCKER_LABELS=*' })
+        $labelLines = @($result | Where-Object { $_ -clike 'NXFORGE_DOCKER_LABELS=*' })
         if ($labelLines.Count -ne 1) { throw "Docker did not report the built image labels on $Destination." }
-        $labels = $labelLines[0].Substring('NXFV_DOCKER_LABELS='.Length) | ConvertFrom-Json
-        if ($labels.'io.github.nxfileviewer.publish-job' -cne $jobName) {
+        $labels = $labelLines[0].Substring('NXFORGE_DOCKER_LABELS='.Length) | ConvertFrom-Json
+        if ($labels.'io.github.nxforge.publish-job' -cne $jobName) {
             throw "Docker image $image does not belong to this publish run on $Destination."
         }
-        $imageIds = @($result | Where-Object { $_ -cmatch '^NXFV_DOCKER_IMAGE=sha256:[0-9a-f]{64}$' })
+        $imageIds = @($result | Where-Object { $_ -cmatch '^NXFORGE_DOCKER_IMAGE=sha256:[0-9a-f]{64}$' })
         if ($imageIds.Count -ne 1) { throw "Docker did not confirm the built image and its tags on $Destination." }
-        $imageId = $imageIds[0].Substring('NXFV_DOCKER_IMAGE='.Length)
+        $imageId = $imageIds[0].Substring('NXFORGE_DOCKER_IMAGE='.Length)
         if ($DockerLocalGhcrTag) {
-            $aliasIds = @($result | Where-Object { $_ -clike 'NXFV_DOCKER_ALIAS=*' })
-            if ($aliasIds.Count -ne 1 -or $aliasIds[0] -cne "NXFV_DOCKER_ALIAS=$imageId") {
+            $aliasIds = @($result | Where-Object { $_ -clike 'NXFORGE_DOCKER_ALIAS=*' })
+            if ($aliasIds.Count -ne 1 -or $aliasIds[0] -cne "NXFORGE_DOCKER_ALIAS=$imageId") {
                 throw "Docker tags $image and $localGhcrImage refer to different images on $Destination."
             }
         }
@@ -307,7 +307,7 @@ tar -czf artifacts.tar.gz -C source/out .
     & $scpCommand @transferOptions source.tar.gz build.json build.sh build.ps1 "${Destination}:$remote/"
     if ($LASTEXITCODE -ne 0) { throw "Could not upload the build inputs to $Destination." }
 
-    $command = "NXFV_SOURCE_ID='$sourceId' NXFV_SOURCE_COMMIT='$sourceCommit' NXFV_SOURCE_STATE='$sourceState' /bin/sh $(Quote-RemotePath "$remote/build.sh") -TestDotNet $TestDotNet -TestArchitecture $TestArchitecture"
+    $command = "NXFORGE_SOURCE_ID='$sourceId' NXFORGE_SOURCE_COMMIT='$sourceCommit' NXFORGE_SOURCE_STATE='$sourceState' /bin/sh $(Quote-RemotePath "$remote/build.sh") -TestDotNet $TestDotNet -TestArchitecture $TestArchitecture"
     if ($Version) {
         if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$') { throw 'Invalid SSH build version.' }
         $command += " -Version '$Version'"

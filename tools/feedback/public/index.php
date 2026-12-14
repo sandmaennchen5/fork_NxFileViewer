@@ -22,9 +22,9 @@ nav[aria-label="Language"] a{min-width:auto;min-height:32px;padding:4px 12px;fon
 <?php webLanguageSelector(); ?>
 <img src="/assets/social-preview.png" alt="NXForge" width="1280" height="640">
 <nav aria-label="Repositories">
-<a href="https://github.com/sandmaennchen5/fork_NxFileViewer" rel="noopener noreferrer">GitHub</a>
-<a href="https://gitlab.com/sandmaennchen5/fork_NxFileViewer" rel="noopener noreferrer">GitLab</a>
-<a href="https://git.sandmaennchen5.de/sandmaennchen5/fork_NxFileViewer" rel="noopener noreferrer">Forgejo</a>
+<a href="https://github.com/sandmaennchen5/NXForge" rel="noopener noreferrer">GitHub</a>
+<a href="https://gitlab.com/sandmaennchen5/NXForge" rel="noopener noreferrer">GitLab</a>
+<a href="https://git.sandmaennchen5.de/sandmaennchen5/NXForge" rel="noopener noreferrer">Forgejo</a>
 </nav>
 <nav aria-label="Forums">
 <a href="https://gbatemp.net/threads/windows-nxfileviewer-fork-batch-verification-nsz-xcz-support-library-renaming-and-more.685587/" rel="noopener noreferrer">GBAtemp</a>

@@ -6,25 +6,25 @@ and an available `{Arch}` such as `x64`, `arm64` or `x86`.
 Packages ending `{Variant}` in `with-net` include .NET. Packages ending in `without-net` require a matching .NET runtime.
 Check the release assets for the variants published with this release.
 
-- Windows: `NxFileViewerFork_v{{ViewerVersion}}_win-{Arch}-{Variant}.zip`. Unzip and launch it.
-- Linux: `NxFileViewerFork_v{{ViewerVersion}}_linux-{Arch}-{Variant}.AppImage.zip`. Unzip, mark the AppImage executable and launch it.
-- macOS: `NxFileViewerFork_v{{ViewerVersion}}_osx-{Arch}-{Variant}.dmg` or `NxFileViewerFork_v{{ViewerVersion}}_osx-{Arch}-{Variant}.app.zip`. Copy the app from the DMG or extract the ZIP, then open the `.app`.
+- Windows: `{{ViewerPrefix}}_v{{ViewerVersion}}_win-{Arch}-{Variant}.zip`. Unzip and launch it.
+- Linux: `{{ViewerPrefix}}_v{{ViewerVersion}}_linux-{Arch}-{Variant}.AppImage.zip`. Unzip, mark the AppImage executable and launch it.
+- macOS: `{{ViewerPrefix}}_v{{ViewerVersion}}_osx-{Arch}-{Variant}.dmg` or `{{ViewerPrefix}}_v{{ViewerVersion}}_osx-{Arch}-{Variant}.app.zip`. Copy the app from the DMG or extract the ZIP, then open the `.app`.
 
 ##### Optional: modern Windows 11 Explorer context menu
 
 The modern context menu can also be installed through the program settings. Use these setup ZIPs for offline installation and choose the Windows architecture (x64 or ARM64). They do not contain the viewer itself.
 
-- `NxFileViewerFork.Explorer_{{ExplorerVersion}}_win-{Arch}.zip` — {Arch}: x64, arm64.
+- `{{ViewerPrefix}}.Explorer_{{ExplorerVersion}}_win-{Arch}.zip` — {Arch}: x64, arm64.
 
 ##### Optional: offline firmware hash references
 
 Extract beside the viewer for offline firmware verification. These ZIPs contain hash references, not firmware files or the viewer.
 
-- `NxFileViewerFork.FirmwareHashes_v{{ViewerVersion}}.zip`
+- `{{ViewerPrefix}}.FirmwareHashes_v{{ViewerVersion}}.zip`
 
 ##### Docker
 
-Docker images are published separately to GHCR. See the [Docker setup guide](https://github.com/sandmaennchen5/fork_NxFileViewer/tree/master/docker) for image tags and container setup.
+Docker images are published separately to GHCR. See the [Docker setup guide](https://github.com/sandmaennchen5/NXForge/tree/master/docker) for image tags and container setup.
 
 ##### Update metadata and compatibility packages
 

@@ -96,7 +96,7 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         AvaloniaAppUpdater.ArchiveCompletedProgramBackups(install, install);
 
         Assert.False(Directory.Exists(backup));
-        Assert.True(File.Exists(Path.Combine(stage, "NxFileViewerFork-v1.2.2-2026-11-23.zip")));
+        Assert.True(File.Exists(Path.Combine(stage, "NXForge-v1.2.2-2026-11-23.zip")));
         var job = AvaloniaAppUpdater.PrepareRollback(installed, dataRoot: install);
         Assert.Equal("old", File.ReadAllText(Path.Combine(Path.GetDirectoryName(job)!, "payload", executable)));
     }
@@ -210,6 +210,20 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         Assert.True(AvaloniaAppUpdater.MeetsInstalledVersion("1.0.0", "1.0.1", true, true));
         Assert.False(AvaloniaAppUpdater.MeetsInstalledVersion("1.0.1", package.Version, true, package.IsNxForge));
     }
+    [Theory]
+    [InlineData("win-x64", false, false, "NXForge_v1.1.0_win-x64-with-net.zip")]
+    [InlineData("linux-x64", true, false, "NXForge_v1.1.0_linux-x64-with-net.AppImage.zip")]
+    [InlineData("osx-arm64", false, true, "NXForge_v1.1.0_osx-arm64-with-net.app.zip")]
+    public void SelectsNxForgePackagesFromBareVersionTags(string rid, bool appImage, bool macBundle, string name)
+    {
+        using var release = JsonDocument.Parse(JsonSerializer.Serialize(new { tag_name = "1.1.0", assets = new[] { new { name } } }));
+        var package = Assert.IsType<AvaloniaRelease>(
+            AvaloniaAppUpdater.SelectRelease(release.RootElement, "owner/repo", rid, true, appImage, macBundle));
+        Assert.True(package.IsNxForge);
+        Assert.Equal(name, package.AssetName);
+        Assert.Contains("/1.1.0/", package.DownloadUrl);
+    }
+
     [Fact]
     public void X64SwitchFindsSameVersionWithMatchingRuntimeAndRejectsDowngrades()
     {

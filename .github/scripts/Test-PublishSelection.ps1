@@ -86,7 +86,7 @@ try {
     if ($matrixCalls.Count -ne 3 -or @($matrixCalls | Where-Object { $_.Rid -eq 'linux-x64' -and $_.Contained }).Count -ne 1) {
         throw 'The output matrix built extra variants or skipped Linux with .NET.'
     }
-    $prefix='NxFileViewerFork_v4.1.1-beta9'
+    $prefix='NXForge_v4.1.1-beta9'
     $matrixOutput=$named.OutputDirectory
     $expected=@(
         "${prefix}_win-x64-with-net.zip"

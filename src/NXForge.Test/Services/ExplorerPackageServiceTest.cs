@@ -21,7 +21,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "NxExplorerPackageTest-" + Guid.NewGuid().ToString("N"));
     private static readonly Version PackageVersion = new(4, 0, 1, 5);
-    private const string Repository = "https://github.com/sandmaennchen5/fork_NxFileViewer/releases/download/v4.0.1/";
+    private const string Repository = "https://github.com/sandmaennchen5/NXForge/releases/download/v4.0.1/";
     public ExplorerPackageServiceTest() => Directory.CreateDirectory(_root);
     private static string Asset(string arch = "x64", Version? version = null) => $"NxFileViewerFork.Explorer_{version ?? PackageVersion}_{arch}_setup.zip";
     private static JsonElement Release(string arch = "x64", bool preview = false, bool draft = false, string? url = null, Version? version = null, string? digest = null) =>
@@ -85,9 +85,9 @@ public sealed class ExplorerPackageServiceTest : IDisposable
         Assert.Equal(name, ExplorerPackageService.SelectRelease(release, "x64", false)?.AssetName);
     }
     [Theory]
-    [InlineData("http://github.com/sandmaennchen5/fork_NxFileViewer/releases/download/v4.0.1/")]
+    [InlineData("http://github.com/sandmaennchen5/NXForge/releases/download/v4.0.1/")]
     [InlineData("https://github.com/other/repo/releases/download/v4.0.1/")]
-    [InlineData("https://github.com.evil.example/sandmaennchen5/fork_NxFileViewer/releases/download/v4.0.1/")]
+    [InlineData("https://github.com.evil.example/sandmaennchen5/NXForge/releases/download/v4.0.1/")]
     public void RejectsDownloadsOutsideOfficialRepository(string prefix) =>
         Assert.Throws<InvalidDataException>(() => ExplorerPackageService.SelectRelease(Release(url: prefix + Asset()), "x64", true));
     [Fact]
@@ -173,7 +173,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
         using var certificate = Certificate();
         var handler = new Handler(Setup(Package(certificate), certificate)); using var client = new HttpClient(handler);
         var deployment = new Deployment { Version = new Version(4, 0, 1, 4), Trusted = alreadyTrusted };
-        Assert.Equal(ExplorerInstallStage.Installed, await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
+        Assert.Equal(ExplorerInstallStage.Installed, await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
         Assert.Equal(alreadyTrusted ? new[] { "version", "install" } : new[] { "version", "trust", "install" }, deployment.Calls);
         Assert.Equal(1, handler.Downloads);
         Assert.Empty(Directory.GetFileSystemEntries(_root));
@@ -184,7 +184,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
     {
         var handler = new Handler(Array.Empty<byte>()); using var client = new HttpClient(handler);
         var deployment = new Deployment { Version = new Version(4, 0, 1, revision) };
-        Assert.Equal(ExplorerInstallStage.Current, await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
+        Assert.Equal(ExplorerInstallStage.Current, await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
         Assert.Equal(new[] { "version", "refresh" }, deployment.Calls); Assert.Equal(0, handler.Downloads);
     }
     [Fact]
@@ -192,7 +192,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
     {
         using var certificate = Certificate(); var handler = new Handler(Setup(Package(certificate), certificate));
         using var client = new HttpClient(handler); var deployment = new Deployment { CancelTrust = true };
-        await Assert.ThrowsAsync<OperationCanceledException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
         Assert.Equal(new[] { "version", "trust" }, deployment.Calls); Assert.Empty(Directory.GetFileSystemEntries(_root));
     }
     [Theory]
@@ -202,7 +202,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
         using var certificate = Certificate(); using var other = Certificate("CN=Mismatch");
         var handler = new Handler(Setup(Package(certificate), other), digest); using var client = new HttpClient(handler);
         var deployment = new Deployment();
-        await Assert.ThrowsAsync<InvalidDataException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
         Assert.Equal(new[] { "version" }, deployment.Calls); Assert.Empty(Directory.GetFileSystemEntries(_root));
     }
     [Fact]
@@ -210,7 +210,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
     {
         var handler = new Handler(Array.Empty<byte>()); using var client = new HttpClient(handler);
         var release = ExplorerPackageService.SelectRelease(Release(), "x64", false)! with { Digest = null };
-        await Assert.ThrowsAsync<InvalidDataException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).PrepareAsync(release, _root, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).PrepareAsync(release, _root, CancellationToken.None));
         Assert.Equal(0, handler.Downloads); Assert.Empty(Directory.GetFileSystemEntries(_root));
     }
     [Fact]
@@ -221,7 +221,7 @@ public sealed class ExplorerPackageServiceTest : IDisposable
         var package = Package(certificate, name: ExplorerPackageService.PackageName, version: version);
         using var client = new HttpClient(new Handler(Setup(package, certificate, version: version), nxForgeVersion: version));
         var deployment = new Deployment { Version = new Version(1, 0, 5, 0), Trusted = true };
-        var service = new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" });
+        var service = new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" });
 
         Assert.Equal(ExplorerInstallStage.Installed, await service.InstallAsync("x64", false, _root, deployment, null, CancellationToken.None));
         Assert.Equal(new[] { "version", "install" }, deployment.Calls);
@@ -240,14 +240,14 @@ public sealed class ExplorerPackageServiceTest : IDisposable
     public async Task ChoosesHighestMsixVersionRatherThanReleaseListingOrder()
     {
         using var client = new HttpClient(new ListingHandler());
-        var release = await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).CheckAsync("x64", false, CancellationToken.None);
+        var release = await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).CheckAsync("x64", false, CancellationToken.None);
         Assert.Equal(new Version(4, 0, 1, 9), release!.Version);
     }
     [Fact]
     public async Task NxForgeExplorerVersionOneTakesPriorityOverHigherLegacyVersions()
     {
         using var client = new HttpClient(new ListingHandler(includeNxForge: true));
-        var release = await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/fork_NxFileViewer" }).CheckAsync("x64", false, CancellationToken.None);
+        var release = await new ExplorerPackageService(client, new[] { "github:sandmaennchen5/NXForge" }).CheckAsync("x64", false, CancellationToken.None);
         Assert.True(release!.IsNxForge);
         Assert.Equal(new Version(1, 0, 0, 0), release.Version);
     }

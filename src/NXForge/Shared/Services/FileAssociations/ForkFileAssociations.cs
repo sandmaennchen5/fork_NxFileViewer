@@ -179,10 +179,10 @@ public static class ForkFileAssociations
         return buffer.ToArray();
     }
 
-    internal static void InstallTypeIcon(string extension, string format, string destination)
+    internal static bool InstallTypeIcon(string extension, string format, string destination)
     {
         var bytes = ReadTypeIcon(extension, format);
-        if (File.Exists(destination) && File.ReadAllBytes(destination).AsSpan().SequenceEqual(bytes)) return;
+        if (File.Exists(destination) && File.ReadAllBytes(destination).AsSpan().SequenceEqual(bytes)) return false;
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -191,6 +191,7 @@ public static class ForkFileAssociations
             File.Move(temporary, destination, overwrite: true);
         }
         finally { File.Delete(temporary); }
+        return true;
     }
 
     [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", CharSet = CharSet.Unicode)]

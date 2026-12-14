@@ -35,7 +35,7 @@ public sealed record PreparedViewerUpdate(string Directory, string Executable)
 
 public sealed class ViewerUpdateService
 {
-    public const string Repository = "sandmaennchen5/fork_NxFileViewer";
+    public const string Repository = "sandmaennchen5/NXForge";
     private static readonly HttpClient Client = CreateClient();
     private readonly HttpClient _client;
     private readonly GitHubUpdateRequests _requests;

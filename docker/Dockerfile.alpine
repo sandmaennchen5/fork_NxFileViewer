@@ -2,9 +2,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /source
 COPY . .
 WORKDIR /source/src
-ARG NXFV_SOURCE_COMMIT
-ARG NXFV_SOURCE_STATE
-ARG NXFV_SOURCE_ID
+ARG NXFORGE_SOURCE_COMMIT
+ARG NXFORGE_SOURCE_STATE
+ARG NXFORGE_SOURCE_ID
 RUN dotnet publish NXForge/NXForge.csproj -c Release -o /publish \
     --use-current-runtime --self-contained false -p:UseAppHost=false -p:DebugType=None -p:DebugSymbols=false
 
@@ -14,7 +14,7 @@ RUN apk add --no-cache \
     mesa-gl novnc openbox util-linux x11vnc xdpyinfo xmessage xvfb \
     && (grep -q '^app:' /etc/group || addgroup -S app) \
     && (grep -q '^app:' /etc/passwd || adduser -S -G app app)
-WORKDIR /opt/nxfileviewer
+WORKDIR /opt/nxforge
 COPY --from=build /publish/ ./
 COPY docker/start-novnc.sh /usr/local/bin/start-novnc
 COPY docker/index.html /usr/share/novnc/index.html
@@ -28,7 +28,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/start-novnc \
     && mkdir -p /tmp/.X11-unix NXForge-Data /home/app/.switch /games \
     && chmod 1777 /tmp/.X11-unix \
     && chown -R app:app NXForge-Data /home/app
-ENV HOME=/home/app DISPLAY=:99 NXFV_CONTAINER=docker NXFV_DATA_DIRECTORY=/opt/nxfileviewer/NXForge-Data DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+ENV HOME=/home/app DISPLAY=:99 NXFORGE_CONTAINER=docker NXFORGE_DATA_DIRECTORY=/opt/nxforge/NXForge-Data DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 USER root
 EXPOSE 5900 6080
 ENTRYPOINT ["/usr/local/bin/start-novnc"]

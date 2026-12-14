@@ -2,15 +2,15 @@
   {
     "label": "Viewer downloads",
     "url": "https://img.shields.io/endpoint?url=https%3A%2F%2Fnxforge.sandmaennchen5.de%2Fdownloads.json&style=flat-square",
-    "link": "https://github.com/sandmaennchen5/fork_NxFileViewer/blob/master/.github/Download-badge.md"
+    "link": "https://github.com/sandmaennchen5/NXForge/blob/master/.github/Download-badge.md"
   },
   {
     "label": "Release",
-    "url": "https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?label=release&style=flat-square"
+    "url": "https://img.shields.io/github/v/release/sandmaennchen5/NXForge?label=release&style=flat-square"
   },
   {
     "label": "Prerelease",
-    "url": "https://img.shields.io/github/v/release/sandmaennchen5/fork_NxFileViewer?include_prereleases&label=prerelease&style=flat-square"
+    "url": "https://img.shields.io/github/v/release/sandmaennchen5/NXForge?include_prereleases&label=prerelease&style=flat-square"
   },
   {
     "label": "OS",
@@ -27,12 +27,12 @@
   },
   {
     "label": ".NET SDK",
-    "url": "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Fmaster%2Fsrc%2Fglobal.json&query=%24.sdk.version&logo=dotnet&label=.NET%20SDK&color=512BD4&style=flat-square",
+    "url": "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2FNXForge%2Fmaster%2Fsrc%2Fglobal.json&query=%24.sdk.version&logo=dotnet&label=.NET%20SDK&color=512BD4&style=flat-square",
     "link": "https://dotnet.microsoft.com/en-us/download/dotnet/10.0"
   },
   {
     "label": "Avalonia",
-    "url": "https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2Ffork_NxFileViewer%2Frefs%2Fheads%2Fmaster%2Fsrc%2FDirectory.Build.props&query=%2FProject%2FPropertyGroup%2FAvaloniaVersion&label=Avalonia&color=512BD4&style=flat-square"
+    "url": "https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsandmaennchen5%2FNXForge%2Frefs%2Fheads%2Fmaster%2Fsrc%2FDirectory.Build.props&query=%2FProject%2FPropertyGroup%2FAvaloniaVersion&label=Avalonia&color=512BD4&style=flat-square"
   },
   {
     "label": "Application",

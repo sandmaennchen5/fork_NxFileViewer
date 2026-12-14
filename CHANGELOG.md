@@ -8,6 +8,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
+### Changed
+
+- Support bare version tags and NXForge package names in the application updater. This transition release offers NXForge download names alongside the legacy ZIP names required by NXForge 1.0.0 and NxFileViewer Fork 4.2.1.
+- Store preferences in NXForge.settings.json and carry forward existing settings.
+- Use the NXForge container name, Docker environment variables, data path and volume names. The renamed volumes start empty.
+- Update repository and feedback-service links to NXForge.
+
+### Fixed
+
+- Refresh Linux launcher and file-type icons, migrate desktop IDs and remove equivalent duplicate legacy shortcuts.
+- Repair macOS Dock migration and defer backup maintenance while the updater is using its lock.
+- Refresh the Windows Explorer menu label and load file-type icons from the executable.
+
 ## [1.0.0]
 
 - Rename the application to NXForge and move existing data to `NXForge-Data` on the first regular launch when the destination is free.
@@ -19,9 +34,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
-- Check and rebuild uncompressed NSPs as StandardNSP in single-file and batch mode. Rebuild compatible dumps as separate files with SHA-256 results. Batch results can show a StandardNSP status column. [Issue #55](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/55)
+- Check and rebuild uncompressed NSPs as StandardNSP in single-file and batch mode. Rebuild compatible dumps as separate files with SHA-256 results. Batch results can show a StandardNSP status column. [Issue #55](https://github.com/sandmaennchen5/NXForge/issues/55)
 - Validate CNMT content hashes and sizes, tickets, certificates and PFS0 layout during StandardNSP checks. Rebuild compatible personalized dumps with Common Tickets and DBI updates with a matching signed ticket from a reference NSP.
-- Inspect NCA signatures and integrity for each base game, update and DLC in multi-content packages. Keep the overall package result in the File section, and show each content's result in the batch overview and table. [Issue #88](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/88)
+- Inspect NCA signatures and integrity for each base game, update and DLC in multi-content packages. Keep the overall package result in the File section, and show each content's result in the batch overview and table. [Issue #88](https://github.com/sandmaennchen5/NXForge/issues/88)
 - Install and update NXPress, use it for supported package operations, and pack, unpack or convert NUP and NXFormat files from the NUP menu. Configure a primary and optional backup engine for compression and package operations.
 - Import missing entries from a local title key file. Preserve existing entries and back up existing key files before replacing them during downloads.
 - Import Sphaira USB MTP files on 64-bit Linux and macOS, manage file associations on both platforms, and verify firmware against Nintendo Switch 23.6.0 hash references.
@@ -42,7 +57,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
-- Choose a language with a title or publisher in the single-file and batch overviews. Use a readable icon from the same content when the selected language has no readable icon, including when every text field is empty. [Issue #89](https://github.com/sandmaennchen5/fork_NxFileViewer/issues/89)
+- Choose a language with a title or publisher in the single-file and batch overviews. Use a readable icon from the same content when the selected language has no readable icon, including when every text field is empty. [Issue #89](https://github.com/sandmaennchen5/NXForge/issues/89)
 - Check NSO headers and segment bounds in NUP ExeFS, and use the viewer data folder for solid NCZ decoding from a read-only AppImage.
 - Improve Linux NAND drive discovery, report permission requirements, and improve Linux distribution identification in logs, including SteamOS.
 - Report invalid lines skipped during title key import and reject downloads whose destinations overlap another key file or its backup.

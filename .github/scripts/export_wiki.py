@@ -131,7 +131,7 @@ def export(root, output, repository, ref="master", overwrite=False, german_sourc
             f"- [{german_titles[page]}]({wiki}DE-{quote(page, safe='-_')})"
             for page in order if page in german_titles) + "\n"
     generated["_Footer.md"] = (
-        f"Generated from the [NxFileViewer documentation](https://github.com/{repository}/tree/{quote(ref, safe='')}/docs). "
+        f"Generated from the [NXForge documentation](https://github.com/{repository}/tree/{quote(ref, safe='')}/docs). "
         "English sources are maintained in the application repository; German translations are maintained only in the wiki repository.\n"
     )
     marker = output / MARKER
@@ -168,7 +168,7 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=root.with_name(root.name + ".wiki"))
-    parser.add_argument("--repository", default="sandmaennchen5/fork_NxFileViewer")
+    parser.add_argument("--repository", default="sandmaennchen5/NXForge")
     parser.add_argument("--ref", default="master")
     parser.add_argument("--overwrite", action="store_true", help="Replace colliding generated page names, preserving other wiki pages")
     parser.add_argument("--german-source", type=Path, help="Optional German wiki JSON; defaults to the output folder")

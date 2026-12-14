@@ -180,7 +180,7 @@ public partial class MainWindow
         return results;
     }
 
-    private static string[] LinuxAssociationDataDirectories(string dataHome)
+    internal static string[] LinuxAssociationDataDirectories(string dataHome)
     {
         var systemData = Environment.GetEnvironmentVariable("XDG_DATA_DIRS");
         return new[] { dataHome }.Concat(
@@ -272,7 +272,7 @@ public partial class MainWindow
                     new XElement(mimeNamespace + "glob", new XAttribute("pattern", "*" + extension))));
             var mime = existing == "" ? own : existing;
             mimeTypes.Add(mime);
-            if (mime == own) InstallLinuxFileTypeIcon(dataHome, extension, mime);
+            InstallLinuxFileTypeIcon(dataHome, extension, mime);
         }
         if (definitions.HasElements)
         {
@@ -284,6 +284,7 @@ public partial class MainWindow
             }
             await ReadAssociationCommandAsync("update-mime-database", [mimeRoot], token);
         }
+        RefreshLinuxFileTypeIcons(dataHome);
         var applications = Path.Combine(dataHome, "applications");
         var entry = LinuxDesktopLauncher.Create(executable, dataHome, applications, image != null, mimeTypes);
         try { await ReadAssociationCommandAsync("update-desktop-database", [applications], token); }
@@ -291,11 +292,20 @@ public partial class MainWindow
         await ReadAssociationCommandAsync("xdg-mime", new[] { "default", Path.GetFileName(entry) }.Concat(mimeTypes), token);
     }
 
-    internal static void InstallLinuxFileTypeIcon(string dataHome, string extension, string mime) =>
+    internal static bool InstallLinuxFileTypeIcon(string dataHome, string extension, string mime) =>
         ForkFileAssociations.InstallTypeIcon(extension, "png",
             Path.Combine(dataHome, "icons", "hicolor", "256x256", "mimetypes", mime.Replace('/', '-') + ".png"));
 
-    private static string FindRegisteredLinuxMimeType(string extension, IEnumerable<string> dataDirectories)
+    internal static void RefreshLinuxFileTypeIcons(string dataHome)
+    {
+        var theme = Path.Combine(dataHome, "icons", "hicolor");
+        if (!Directory.Exists(theme)) return;
+        if (File.Exists(Path.Combine(theme, "icon-theme.cache")))
+            File.Delete(Path.Combine(theme, "icon-theme.cache"));
+        Directory.SetLastWriteTimeUtc(theme, DateTime.UtcNow);
+    }
+
+    internal static string FindRegisteredLinuxMimeType(string extension, IEnumerable<string> dataDirectories)
     {
         var highestWeight = -1;
         var mime = "";

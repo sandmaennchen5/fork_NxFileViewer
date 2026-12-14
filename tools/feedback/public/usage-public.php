@@ -167,9 +167,9 @@ try {
 }
 ?>
 <!doctype html><html lang="<?=webLanguage()?>"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="300"><title><?=webT('NxFileViewer Nutzungsstatistik')?></title>
+<meta http-equiv="refresh" content="300"><title><?=webT('NXForge Nutzungsstatistik')?></title>
 <style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:960px;margin:40px auto;padding:0 20px;line-height:1.6}img{display:block;width:100%;height:auto;border-radius:12px}.statistics-badge{display:inline-block;width:auto;max-width:100%;border-radius:0}section{margin:32px 0}h1{font-size:1.8rem}h2{font-size:1.2rem}code{overflow-wrap:anywhere}</style>
-<h1><?=webT('NxFileViewer Nutzungsstatistik')?></h1><?php webLanguageSelector(); ?>
+<h1><?=webT('NXForge Nutzungsstatistik')?></h1><?php webLanguageSelector(); ?>
 <form action="/statistik" method="get">
 <input type="hidden" name="lang" value="<?=webLanguage()?>">
 <?php foreach (['badge_tage' => ['Badges (Tage)', $badgeDays], 'verlauf_tage' => ['Verlauf (Tage)', $trendDays], 'balken_tage' => ['Balken (Tage)', $barDays]] as $field => [$label, $period]): ?>

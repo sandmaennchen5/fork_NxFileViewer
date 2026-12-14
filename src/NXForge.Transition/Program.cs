@@ -38,10 +38,10 @@ internal sealed class TransitionApp : Application
 
     private static Window CreateWindow()
     {
-        var text = new TextBlock { Text = "NxFileViewer wird auf NxFileViewer Fork umgestellt … / Upgrading to NxFileViewer Fork …", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20) };
+        var text = new TextBlock { Text = "NxFileViewer wird auf NXForge umgestellt … / Upgrading to NXForge …", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20) };
         var retry = new Button { Content = "Erneut versuchen / Retry", Margin = new Thickness(20), IsEnabled = false };
         var panel = new StackPanel(); panel.Children.Add(text); panel.Children.Add(retry);
-        var window = new Window { Title = "NxFileViewer Fork – Upgrade", Width = 560, Height = 240, Content = panel, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+        var window = new Window { Title = "NXForge – Upgrade", Width = 560, Height = 240, Content = panel, WindowStartupLocation = WindowStartupLocation.CenterScreen };
         var busy = true;
         window.Closing += (_, e) => { if (busy) e.Cancel = true; };
         async Task Run()
@@ -62,7 +62,7 @@ internal sealed class TransitionApp : Application
                 var release = await TransitionRelease.ResolveAsync(client, architecture, bundled, CancellationToken.None, TransitionRelease.IncludePrereleases(root), Assembly.GetExecutingAssembly().GetName().Version);
                 var prepared = await new ViewerUpdateService(client).PrepareAsync(release, root, CancellationToken.None);
                 if (prepared.EntryPoint.Equals("NxFileViewer.exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Transition must install the renamed application.");
-                text.Text = "Übernehme Daten und installiere NxFileViewer Fork … / Migrating data and installing NxFileViewer Fork …";
+                text.Text = "Übernehme Daten und installiere NXForge … / Migrating data and installing NXForge …";
                 await Task.Run(() => LegacyDataMigration.Move(root));
                 var script = Path.Combine(prepared.Directory, "install.ps1");
                 using (var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("ViewerUpdate.InstallUpdate.ps1")!)

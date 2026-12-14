@@ -1,6 +1,6 @@
 # Feedback, Umfragen und Nutzungsstatistik
 
-Einrichtung und Betrieb des NxFileViewer-Webdienstes auf ALL-INKL.
+Einrichtung und Betrieb des NXForge-Webdienstes auf ALL-INKL.
 Diese Datei ist die gemeinsame Anleitung für Installation, Konfiguration und Verwaltung.
 Änderungen am Webdienst stehen separat im [Web-Changelog](CHANGELOG.md).
 
@@ -23,11 +23,11 @@ Diese Datei ist die gemeinsame Anleitung für Installation, Konfiguration und Ve
 
 ### 1. Subdomain und Verzeichnisse
 
-Die HTTPS-Subdomain **nxfile.sandmaennchen5.de** zeigt ausschließlich auf
-`/nxfile.sandmaennchen5.de/public/`.
+Die HTTPS-Subdomain **nxforge.sandmaennchen5.de** zeigt ausschließlich auf
+`/nxforge.sandmaennchen5.de/public/`.
 
 ```text
-/nxfile.sandmaennchen5.de/
+/nxforge.sandmaennchen5.de/
 ├── public/    ← öffentliches Ziel der Subdomain
 │   ├── .htaccess
 │   ├── admin/
@@ -50,12 +50,12 @@ Für private Logs sollte `post_max_size` mindestens 8 MiB betragen.
 
 ### 2. GitHub App
 
-Erstelle auf GitHub eine GitHub App mit folgenden Einstellungen:
+Verwende die GitHub App **NXForge Feedback** mit folgenden Einstellungen:
 
 - Repository-Berechtigung **Issues: Read and write**.
-- Installation nur auf `sandmaennchen5/fork_NxFileViewer`.
+- Installation nur auf `sandmaennchen5/NXForge`.
 - Benutzerautorisierung über den Webablauf aktivieren; Webhooks deaktivieren.
-- Callback-URL: `https://nxfile.sandmaennchen5.de/report.php`.
+- Callback-URL: `https://nxforge.sandmaennchen5.de/report.php`.
 - Client Secret und privaten App-Schlüssel erzeugen.
 - Privaten Schlüssel als `store/github-app.pem` ablegen.
 
@@ -112,22 +112,13 @@ Bestehende SQLite-Installationen können `database_driver => 'sqlite'` und den
 
 ### 4. Funktion prüfen
 
-Öffne [die Verwaltung](https://nxfile.sandmaennchen5.de/admin/) und melde dich an.
+Öffne [die Verwaltung](https://nxforge.sandmaennchen5.de/admin/) und melde dich an.
 Prüfe je eine Fehlermeldung mit und ohne GitHub, eine Umfrage sowie
-[die öffentliche Statistik](https://nxfile.sandmaennchen5.de/statistik).
+[die öffentliche Statistik](https://nxforge.sandmaennchen5.de/statistik).
 
 ## Programmeinstellungen
 
-Die Datei `NxFileViewerFork.settings.json` liegt neben der Programmdatei.
-Endpunkte bei geschlossenem Programm auf oberster Ebene einstellen:
-
-```json
-"reportEndpoint": "https://nxfile.sandmaennchen5.de/report.php",
-"pollEndpoint": "https://nxfile.sandmaennchen5.de/umfragen"
-```
-
-Die Statistik verwendet `usage.php` im selben Verzeichnis wie `report.php`.
-Ein leerer `reportEndpoint` öffnet stattdessen das vorausgefüllte GitHub-Formular.
+NXForge verwendet feste Endpunkte unter https://nxforge.sandmaennchen5.de für Feedback, Umfragen und Statistik.
 
 Ohne GitHub kann ein freiwilliger Anzeigename angegeben werden; das Programm
 speichert ihn als `reportDisplayName`. Erlaubt sind 1–40 Buchstaben, Ziffern,
@@ -145,13 +136,13 @@ Alle Bereiche verwenden dieselbe Anmeldung:
 
 | Adresse | Funktion |
 | --- | --- |
-| [/admin/](https://nxfile.sandmaennchen5.de/admin/) | Einstieg und Anmeldung |
-| [/admin/umfragen](https://nxfile.sandmaennchen5.de/admin/umfragen) | Umfragen erstellen, schließen oder löschen |
-| [/admin/support](https://nxfile.sandmaennchen5.de/admin/support) | Support suchen, GitHub-Status filtern, private Logs herunterladen/löschen |
-| [/admin/support/ids](https://nxfile.sandmaennchen5.de/admin/support/ids) | Vergebene Support-IDs und private Statistikzuordnung |
-| [/admin/statistik](https://nxfile.sandmaennchen5.de/admin/statistik) | Interne Nutzungsübersicht |
-| [/umfragen](https://nxfile.sandmaennchen5.de/umfragen) | Öffentliche Umfragen |
-| [/statistik](https://nxfile.sandmaennchen5.de/statistik) | Öffentliche aggregierte Statistik |
+| [/admin/](https://nxforge.sandmaennchen5.de/admin/) | Einstieg und Anmeldung |
+| [/admin/umfragen](https://nxforge.sandmaennchen5.de/admin/umfragen) | Umfragen erstellen, schließen oder löschen |
+| [/admin/support](https://nxforge.sandmaennchen5.de/admin/support) | Support suchen, GitHub-Status filtern, private Logs herunterladen/löschen |
+| [/admin/support/ids](https://nxforge.sandmaennchen5.de/admin/support/ids) | Vergebene Support-IDs und private Statistikzuordnung |
+| [/admin/statistik](https://nxforge.sandmaennchen5.de/admin/statistik) | Interne Nutzungsübersicht |
+| [/umfragen](https://nxforge.sandmaennchen5.de/umfragen) | Öffentliche Umfragen |
+| [/statistik](https://nxforge.sandmaennchen5.de/statistik) | Öffentliche aggregierte Statistik |
 
 ### Umfragen
 
@@ -201,8 +192,8 @@ Antwortoptionen, Stimmen, Freitext-Antworten, Nichtteilnahmen und Übersetzungen
 
 Ergebnislinks und SVG, beispielsweise für Umfrage 1:
 
-- `https://nxfile.sandmaennchen5.de/umfragen?poll=1&results=1`
-- `https://nxfile.sandmaennchen5.de/umfragen?poll=1&image=1`
+- `https://nxforge.sandmaennchen5.de/umfragen?poll=1&results=1`
+- `https://nxforge.sandmaennchen5.de/umfragen?poll=1&image=1`
 
 Die öffentliche Ergebnisseite aktualisiert sich alle 30 Sekunden. Gelöschte Umfragen
 liefern HTTP 404; externe Bild-Caches können ältere Ergebnisse zeigen.
@@ -232,10 +223,10 @@ Webübersicht sowie Ergebnislinks und SVG-Ergebnisbilder können ebenfalls über
 Deutsch oder Englisch anzeigen. Beispiel:
 
 ```text
-https://nxfile.sandmaennchen5.de/umfragen?lang=en
-https://nxfile.sandmaennchen5.de/umfragen?poll=1&results=1&lang=en
-https://nxfile.sandmaennchen5.de/umfragen?poll=1&image=1&lang=en
-https://nxfile.sandmaennchen5.de/admin/?lang=en
+https://nxforge.sandmaennchen5.de/umfragen?lang=en
+https://nxforge.sandmaennchen5.de/umfragen?poll=1&results=1&lang=en
+https://nxforge.sandmaennchen5.de/umfragen?poll=1&image=1&lang=en
+https://nxforge.sandmaennchen5.de/admin/?lang=en
 ```
 
 Feste Web-Oberflächentexte liegen in `store/web-translations.php`, die Sprachauswahl
@@ -321,7 +312,7 @@ zunächst das möglicherweise bereits vorhandene Issue prüfen / zuordnen.
    ```
 
 3. In **KAS → Tools → Cronjobs → Cronjob anlegen**:
-   - Protokoll/Pfad: `https://nxfile.sandmaennchen5.de/process-feedback.php`
+   - Protokoll/Pfad: `https://nxforge.sandmaennchen5.de/process-feedback.php`
    - Intervall: z. B. alle fünf Minuten.
    - Zusätzliche Einstellungen → **HTTP Benutzer**: `queue`.
    - **HTTP Passwort**: genau das private `queue_cron_secret`.
@@ -339,7 +330,7 @@ GitHub, README oder Statistikgrafiken. Das Admin-Passwort dient nicht als Cron-P
 Alternativ mit privatem SSH-/CLI-Zugang:
 
 ```sh
-php /absoluter/pfad/nxfile.sandmaennchen5.de/store/process-feedback.php
+php /absoluter/pfad/nxforge.sandmaennchen5.de/store/process-feedback.php
 ```
 
 Ohne eingerichteten Cronjob versucht der Dienst die erste Übertragung sofort;
@@ -423,7 +414,7 @@ Geänderte Konten, Passwörter, Rechte und 2FA-Resets machen bestehende Sitzunge
 
 Unter **/admin/account** kann jeder Benutzer optional 2FA einrichten. In einer
 Authenticator-App den angezeigten Schlüssel als zeitbasiertes Konto eingeben
-(6 Stellen, 30 Sekunden; z. B. Konto „NxFileViewer Admin / Benutzername“). Es wird
+(6 Stellen, 30 Sekunden; z. B. Konto „NXForge Admin / Benutzername“). Es wird
 kein externer QR-Dienst verwendet. Erst ein passender Code aktiviert 2FA.
 Bei gesetzter **2FA-Pflicht** muss der Benutzer unmittelbar nach der Passwortanmeldung
 2FA einrichten, bevor er Verwaltungsdaten sehen kann. Die Einrichtung / zweite
@@ -513,7 +504,7 @@ abgewiesen. Die absolute Sitzungsdauer darf nicht kürzer als die Inaktivitätsd
 Die Tabellen werden beim Start mit einer leeren Datenbank angelegt.
 
 Die public/.htaccess leitet HTTP mit Status **308** auf
-https://nxfile.sandmaennchen5.de um und sendet bei HTTPS **HSTS für ein Jahr**.
+https://nxforge.sandmaennchen5.de um und sendet bei HTTPS **HSTS für ein Jahr**.
 Bei einer anderen Domain das feste Umleitungsziel in .htaccess anpassen.
 HSTS gilt für diesen Host, ohne includeSubDomains und ohne Preload-Anmeldung.
 Benötigt werden ein gültiges TLS-Zertifikat, Apache mod_rewrite sowie mod_headers
@@ -571,7 +562,7 @@ optionalen neuen Grenzwerte. Die Standardwerte funktionieren ohne Config-Änderu
 
 ## Support-ID und Datenschutz
 
-NxFileViewer liest unter Windows `MachineGuid` aus der 64-Bit-Registry und bildet
+NXForge liest unter Windows `MachineGuid` aus der 64-Bit-Registry und bildet
 lokal SHA-256 aus einem festen App-Präfix und dem normalisierten Wert.
 Die ursprüngliche Windows-Kennung wird weder übertragen noch gespeichert oder geloggt.
 
@@ -645,7 +636,7 @@ Systembeschreibungen.
 
 ## Grafiken und Badges
 
-Alle folgenden Pfade beginnen mit `https://nxfile.sandmaennchen5.de`.
+Alle folgenden Pfade beginnen mit `https://nxforge.sandmaennchen5.de`.
 Die Kategorien sind `versionen`, `betriebssysteme`, `architekturen`,
 `oberflaechen` und `dotnet`.
 
@@ -668,9 +659,9 @@ Die öffentliche Übersicht bietet passende Links einschließlich kodierter Einz
 Beispiel zum Einbetten in eine GitHub-README:
 
 ```markdown
-[![Installs](https://nxfile.sandmaennchen5.de/statistik/badges/installs.svg)](https://nxfile.sandmaennchen5.de/statistik)
-![Architekturen](https://nxfile.sandmaennchen5.de/statistik/badges/architekturen.svg?kombiniert=1)
-![Versionen](https://nxfile.sandmaennchen5.de/statistik/versionen.svg)
+[![Installs](https://nxforge.sandmaennchen5.de/statistik/badges/installs.svg)](https://nxforge.sandmaennchen5.de/statistik)
+![Architekturen](https://nxforge.sandmaennchen5.de/statistik/badges/architekturen.svg?kombiniert=1)
+![Versionen](https://nxforge.sandmaennchen5.de/statistik/versionen.svg)
 ```
 
 Die Übersicht aktualisiert sich alle fünf Minuten. Grafiken werden beim Abruf

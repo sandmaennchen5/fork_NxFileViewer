@@ -35,7 +35,7 @@
     '.NET-Variante' = '.NET variant'
     'Automatisch' = 'Automatic'
     'Docker-Host (optional, sonst Linux-Worker)' = 'Docker host (optional, defaults to Linux worker)'
-    'Tag fuer nxfileviewer-test' = 'Tag for nxfileviewer-test'
+    'Tag fuer nxforge-test' = 'Tag for nxforge-test'
     'GHCR-Tag :local nur im Docker-Host setzen' = 'Add GHCR :local tag on the Docker host only'
     'Basisimage' = 'Base image'
     'Docker-Testimage' = 'Docker test image'

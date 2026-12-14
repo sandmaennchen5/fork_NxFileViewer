@@ -44,7 +44,7 @@ jobs:
           GITHUB_REPO: ${{ github.repository }}
           FORGEJO_URL: "https://git.sandmaennchen5.de/"
           FORGEJO_OWNER: "sandmaennchen5"
-          FORGEJO_REPO: "fork_NxFileViewer"
+          FORGEJO_REPO: "NXForge"
         run: python -B .github/scripts/update_download_badge.py "${RUNNER_TEMP}/downloads.json"
 
       - name: Install lftp

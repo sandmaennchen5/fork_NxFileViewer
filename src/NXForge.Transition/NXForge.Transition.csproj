@@ -6,9 +6,9 @@
     <AssemblyName>NxFileViewer</AssemblyName>
     <RootNamespace>NxFileViewer.Transition</RootNamespace>
     <Version>4.1.2-beta4</Version>
-    <Product>NxFileViewer Fork</Product>
+    <Product>NXForge</Product>
     <Authors>sandmaennchen5</Authors>
-    <RepositoryUrl>https://github.com/sandmaennchen5/fork_NxFileViewer</RepositoryUrl>
+    <RepositoryUrl>https://github.com/sandmaennchen5/NXForge</RepositoryUrl>
     <ApplicationIcon>../NXForge/Shared/Styling/Icons/Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

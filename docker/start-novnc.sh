@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Existing Compose files can still mount the volume at the old path.
-legacy_data=/opt/nxfileviewer/NxFileViewerFork-Daten
-if [[ "${NXFV_DATA_DIRECTORY:-}" == /opt/nxfileviewer/NXForge-Data && -d "$legacy_data" ]] &&
-    awk -v path="$legacy_data" '$5 == path { found = 1 } END { exit !found }' /proc/self/mountinfo &&
-    ! awk -v path="$NXFV_DATA_DIRECTORY" '$5 == path { found = 1 } END { exit !found }' /proc/self/mountinfo; then
-    export NXFV_DATA_DIRECTORY="$legacy_data"
+# Keep existing volumes accessible when an older Compose file uses an old mount target.
+default_data=/opt/nxforge/NXForge-Data
+is_mount() {
+    awk -v path="$1" '$5 == path { found = 1 } END { exit !found }' /proc/self/mountinfo
+}
+if [[ "$NXFORGE_DATA_DIRECTORY" == "$default_data" ]] && ! is_mount "$default_data"; then
+    for legacy_data in /opt/nxfileviewer/NXForge-Data /opt/nxfileviewer/NxFileViewerFork-Daten; do
+        if is_mount "$legacy_data"; then
+            export NXFORGE_DATA_DIRECTORY="$legacy_data"
+            break
+        fi
+    done
 fi
+export NXFORGE_BOOKMARKS="${NXFORGE_BOOKMARKS:-${NXFV_BOOKMARKS:-/games|Games}}"
+export NXFORGE_SCREEN_SIZE="${NXFORGE_SCREEN_SIZE:-${NXFV_SCREEN_SIZE:-1600x900x24}}"
 
 if [[ "$(id -u)" == 0 ]]; then
     PUID="${PUID:-1654}"
@@ -16,7 +24,7 @@ if [[ "$(id -u)" == 0 ]]; then
         echo "PUID and PGID must be numeric." >&2
         exit 1
     fi
-    chown -R "$PUID:$PGID" "$NXFV_DATA_DIRECTORY" /home/app
+    chown -R "$PUID:$PGID" "$NXFORGE_DATA_DIRECTORY" /home/app
     exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups "$0" "$@"
 fi
 
@@ -25,7 +33,7 @@ configure_file_chooser_bookmarks() {
     bookmark_file="$HOME/.config/gtk-3.0/bookmarks"
     mkdir -p "$(dirname "$bookmark_file")"
     touch "$bookmark_file"
-    IFS=';' read -ra bookmarks <<< "${NXFV_BOOKMARKS:-/games|Games}"
+    IFS=';' read -ra bookmarks <<< "${NXFORGE_BOOKMARKS:-/games|Games}"
     for entry in "${bookmarks[@]}"; do
         path="${entry%%|*}"
         label="${entry#*|}"
@@ -62,7 +70,7 @@ if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     children+=("$!")
 fi
 
-Xvfb "$DISPLAY" -screen 0 "${NXFV_SCREEN_SIZE:-1600x900x24}" -nolisten tcp &
+Xvfb "$DISPLAY" -screen 0 "${NXFORGE_SCREEN_SIZE:-1600x900x24}" -nolisten tcp &
 xvfb_pid=$!
 children+=("$xvfb_pid")
 for ((attempt = 0; attempt < 100; attempt++)); do
@@ -84,7 +92,7 @@ children+=("$!")
 websockify --web /usr/share/novnc 6080 127.0.0.1:5900 &
 children+=("$!")
 while true; do
-    dotnet /opt/nxfileviewer/NxFileViewerFork.dll "$@" &
+    dotnet /opt/nxforge/NxFileViewerFork.dll "$@" &
     viewer=$!
     set +e
     wait "$viewer"

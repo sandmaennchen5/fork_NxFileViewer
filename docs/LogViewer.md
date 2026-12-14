@@ -1,6 +1,6 @@
 # NXForge LogViewer
 
-A standalone Windows viewer for diagnostic logs. NxFileViewer, plugins and key
+A standalone Windows viewer for diagnostic logs. NXForge, plugins and key
 files are not required. Extract the ZIP and run `NxFileViewerFork.LogViewer.exe`.
 Self-contained packages include .NET; standard packages require .NET 10 Desktop Runtime.
 

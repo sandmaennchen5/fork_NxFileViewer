@@ -186,7 +186,7 @@ if ($plan.SchemaVersion -eq 2) {
         }
         if ($NoRestart) { exit 1 }
         Add-Type -AssemblyName System.Windows.Forms
-        [System.Windows.Forms.MessageBox]::Show($message,'NxFileViewer Fork Update') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show($message,'NXForge Update') | Out-Null
         exit 1
     } finally { if ($updateLock) { $updateLock.Dispose() } }
     exit 0
@@ -244,6 +244,6 @@ try {
     }
     if ($NoRestart) { exit 1 }
     Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.MessageBox]::Show($message, 'NxFileViewer Fork Update') | Out-Null
+    [System.Windows.Forms.MessageBox]::Show($message, 'NXForge Update') | Out-Null
     exit 1
 }

@@ -835,7 +835,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
         if ($locale.Language -eq 'en' -and $english.ContainsKey($Text)) { return $english[$Text] }
         return $Text
     }.GetNewClosure()
-    $form.Text='NxFileViewer - Publish'
+    $form.Text='NXForge - Publish'
     $form.StartPosition='CenterScreen';$form.AutoScroll=$true
     function Add-Label($Text,$X,$Y,$Width=310) {
         $control=New-Object System.Windows.Forms.Label
@@ -1090,7 +1090,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
     $dockerPanel.SetBounds(0,0,1004,163)
     $dockerStart = $form.Controls.Count
     Add-Label 'Docker-Host (optional, sonst Linux-Worker)' 146 2 375
-    Add-Label 'Tag fuer nxfileviewer-test' 532 2 280
+    Add-Label 'Tag fuer nxforge-test' 532 2 280
     Add-Label 'Basisimage' 826 2 162
     $dockerEnabled = Add-Check 'Docker-Testimage' 16 24 ([bool]$Config.DockerTest.Enabled)
     $dockerEnabled.Width = 125
@@ -1241,7 +1241,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
     $profileBox=New-Object System.Windows.Forms.ComboBox
     $profileBox.SetBounds(16,30,620,26);$profileBox.DropDownStyle='DropDown'
     foreach($name in $profileStore.Profiles.PSObject.Properties.Name){[void]$profileBox.Items.Add($name)}
-    $profileBox.Text=$Profile;$form.Controls.Add($profileBox);$form.Text="NxFileViewer - Publish - $Profile"
+    $profileBox.Text=$Profile;$form.Controls.Add($profileBox);$form.Text="NXForge - Publish - $Profile"
     $loadProfile={
         try{
             $value=$guiApi.ReadConfiguration($ConfigPath,$profileBox.Text)
@@ -1271,7 +1271,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
             $output.Text = $value.OutputDirectory
             & $loadTestCopies $value
             & $refreshTestHints
-            $form.Text="NxFileViewer - Publish - $($profileBox.Text)"
+            $form.Text="NXForge - Publish - $($profileBox.Text)"
             $status.Text = (& $translate "Profil '{0}' geladen. Bauen startet die Auswahl.") -f $profileBox.Text
         }catch{$status.Text=$_.Exception.GetBaseException().Message}
     }.GetNewClosure()

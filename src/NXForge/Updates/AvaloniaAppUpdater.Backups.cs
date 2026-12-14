@@ -59,19 +59,28 @@ internal static partial class AvaloniaAppUpdater
             .ToArray();
     }
 
+    private static FileStream? TryOpenMaintenanceLock(string updates)
+    {
+        try { return OpenUpdateLock(updates); }
+        catch (IOException) { return null; } // The active updater owns the lock.
+    }
+
     internal static void RelocateCompletedStages(string install, string dataRoot)
     {
         var legacy = UpdateDirectory(install, null);
         var current = UpdateDirectory(install, dataRoot);
         if (SameUpdatePath(legacy, current) || CompletedStagesIn(legacy).Length == 0) return;
-        using var legacyLock = OpenUpdateLock(legacy);
+        using var legacyLock = TryOpenMaintenanceLock(legacy);
+        if (legacyLock == null) return;
         var stages = CompletedStagesIn(legacy);
         if (stages.Length == 0) return;
         Directory.CreateDirectory(current);
         CheckDirectory(current);
-        using var currentLock = OpenUpdateLock(current);
+        using var currentLock = TryOpenMaintenanceLock(current);
+        if (currentLock == null) return;
         foreach (var stage in stages)
         {
+            if (File.Exists(Path.Combine(stage, RenameReceipt))) continue;
             var destination = Path.Combine(current, Path.GetFileName(stage));
             if (Directory.Exists(destination)) continue;
             var completed = Directory.GetLastWriteTimeUtc(stage);
@@ -142,7 +151,7 @@ internal static partial class AvaloniaAppUpdater
 
         static FileStream? OpenExistingLock(string path)
         {
-            return CompletedStagesIn(path).Length == 0 ? null : OpenUpdateLock(path);
+            return CompletedStagesIn(path).Length == 0 ? null : TryOpenMaintenanceLock(path);
         }
     }
 

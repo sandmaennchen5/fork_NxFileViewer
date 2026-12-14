@@ -18,7 +18,7 @@ function github(string $url, array $payload, ?string $token = null, string $meth
     curl_setopt_array($handle, [
         CURLOPT_HTTPGET => $method === 'GET',
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_USERAGENT => 'NxFileViewer-Feedback',
+        CURLOPT_USERAGENT => 'NXForge-Feedback',
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_TIMEOUT => 8,
@@ -50,7 +50,7 @@ function installationToken(array $config): string
     $jwt = $claims . '.' . githubBase64Url($signature);
     $id = (int) $config['installation_id'];
     $result = github("https://api.github.com/app/installations/$id/access_tokens", [
-        'repositories' => ['fork_NxFileViewer'],
+        'repositories' => ['NXForge'],
         'permissions' => ['issues' => 'write'],
     ], $jwt);
     return $result['token'];

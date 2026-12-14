@@ -112,7 +112,7 @@ Conversion verifies both source and output. Existing targets offer replacement, 
 
 ## Updates and local storage
 
-The central update check compares NxFileViewer, installed managed plugins, regional/fallback TitleDB catalogs and firmware hash references; results appear in Settings. Automatic checks share a six-hour metadata cache across restarts; manual checks fetch fresh metadata when GitHub permits. API cooldowns are saved and respected, with retry times and dated cached results shown. Custom plugin executables cannot be version-checked automatically.
+The central update check compares NXForge, installed managed plugins, regional/fallback TitleDB catalogs and firmware hash references; results appear in Settings. Automatic checks share a six-hour metadata cache across restarts; manual checks fetch fresh metadata when GitHub permits. API cooldowns are saved and respected, with retry times and dated cached results shown. Custom plugin executables cannot be version-checked automatically.
 
 Settings → Updates groups application updates, plugin installation/update/rollback, TitleDB refresh and firmware-reference actions. It shows the local TitleDB refresh date for each regional catalog and the highest firmware version covered by installed hash references. Online firmware checks also show the highest available reference version. Automatic application checks are optional and never install without confirmation. Published pre-releases can be included explicitly. Updates verify SHA-256, version and architecture before replacement and restart. See [application updates and compatible release packages](Application-updates.md).
 
@@ -124,7 +124,7 @@ Each launch creates a UTF-8 log in `Logs`, with timestamps and severity at the s
 
 ## NAND drive discovery
 
-NAND drive selection enumerates physical devices independently of drive letters and raw-read permissions. Offline/unlettered Hekate UMS devices can be selected by their `\\.\PhysicalDriveN` path; model and capacity are shown when Windows provides them. Refresh the list after connecting. Opening remains read-only and may require running NxFileViewer as administrator. No drive letter, formatting or online-state change is needed for selection.
+NAND drive selection enumerates physical devices independently of drive letters and raw-read permissions. Offline/unlettered Hekate UMS devices can be selected by their `\\.\PhysicalDriveN` path; model and capacity are shown when Windows provides them. Refresh the list after connecting. Opening remains read-only and may require running NXForge as administrator. No drive letter, formatting or online-state change is needed for selection.
 
 See [NAND setup](NAND-plugin.md).
 

@@ -91,7 +91,7 @@ internal static class SessionEnvironment
     }
 
     internal static bool IsDockerContainer() =>
-        string.Equals(Environment.GetEnvironmentVariable("NXFV_CONTAINER"), "docker", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Environment.GetEnvironmentVariable("NXFORGE_CONTAINER"), "docker", StringComparison.OrdinalIgnoreCase) ||
         File.Exists("/.dockerenv");
 
     internal static string Describe()

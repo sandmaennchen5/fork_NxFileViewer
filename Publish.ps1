@@ -8,7 +8,7 @@
 param(
     [string]$OutputDirectory = "Publish",
     [string]$Version,
-    [string]$PackageName = "NxFileViewerFork",
+    [string]$PackageName = $(if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { "NxFileViewerFork" } else { "NXForge" }),
     [string]$ExecutableName,
     [string]$ExplorerPublisher = 'CN=NxFileViewer Fork',
     [string]$ExplorerCertificateThumbprint,
@@ -126,18 +126,18 @@ if (!$nativePackage -and !$GitHub -and !$ReleasePackages -and !$individualSelect
         $Version = $null
     }
     . (Join-Path $PSScriptRoot 'tools/Publish-BuildIdentity.ps1')
-    $previousSourceId = $env:NXFV_SOURCE_ID
-    $previousSourceCommit = $env:NXFV_SOURCE_COMMIT
-    $previousSourceState = $env:NXFV_SOURCE_STATE
+    $previousSourceId = $env:NXFORGE_SOURCE_ID
+    $previousSourceCommit = $env:NXFORGE_SOURCE_COMMIT
+    $previousSourceState = $env:NXFORGE_SOURCE_STATE
     try {
         if ('AvaloniaViewer' -in $config.Applications -or $config.DockerTest.Enabled) {
             Initialize-PublishSourceIdentity $PSScriptRoot
         }
         Invoke-PublishConfiguration $config $PSScriptRoot $Version -BestEffort:(!$hasConfig -and (!$Profile -or $Profile -eq 'Default') -and !$All)
     } finally {
-        $env:NXFV_SOURCE_ID = $previousSourceId
-        $env:NXFV_SOURCE_COMMIT = $previousSourceCommit
-        $env:NXFV_SOURCE_STATE = $previousSourceState
+        $env:NXFORGE_SOURCE_ID = $previousSourceId
+        $env:NXFORGE_SOURCE_COMMIT = $previousSourceCommit
+        $env:NXFORGE_SOURCE_STATE = $previousSourceState
     }
     return
 }
@@ -200,6 +200,7 @@ if ($PackageName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$' -or $PackageName.
 & (Join-Path $PSScriptRoot 'src/config/Validate-DefaultSettings.ps1')
 & (Join-Path $PSScriptRoot 'src/config/Validate-MasterKeys.ps1')
 $AppName = $PackageName
+$releaseArchivePrefix = if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
 $ProjectPath = Join-Path $PSScriptRoot "src/NXForge/NXForge.csproj"
 $PublishedExecutableName = (Select-Xml -LiteralPath $ProjectPath -XPath "//Project/PropertyGroup/AssemblyName").Node.InnerText
 if (!$PublishedExecutableName) { $PublishedExecutableName = [IO.Path]::GetFileNameWithoutExtension($ProjectPath) }
@@ -360,7 +361,7 @@ Danach NXForge normal starten und unter Einstellungen > Programm das moderne Men
             $suffix = if ($UnsignedExplorerPackages) { '.unsigned' } else { '' }
             $setupFiles = @(Join-Path $ExplorerOutput "NxFileViewerFork.Explorer_${ExplorerPackageVersion}_${shellArchitecture}${suffix}.msix")
         }
-        Write-PublishExtraPackage "NxFileViewerFork.Explorer_${ExplorerPackageVersion}_win-$shellArchitecture" $setupFiles $ExplorerOutputFormat
+        Write-PublishExtraPackage "$releaseArchivePrefix.Explorer_${ExplorerPackageVersion}_win-$shellArchitecture" $setupFiles $ExplorerOutputFormat
     }
 }
 
@@ -368,7 +369,7 @@ Danach NXForge normal starten und unter Einstellungen > Programm das moderne Men
 function New-CompatibilityUpdatePackages($AvaloniaPackages, [bool]$Win40, [bool]$Wpf41, [bool]$AvaloniaBeta1) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $windows = @(foreach ($package in $AvaloniaPackages) {
-        if ($package.AssetName -notmatch '^NxFileViewerFork_v(?<version>[^_]+)_(?<rid>(?:win|linux|osx)-(?:x64|x86|arm64))-(?<runtime>with|without)-net\.zip$') { continue }
+        if ($package.AssetName -notmatch '^(?:NXForge|NxFileViewerFork)_v(?<version>[^_]+)_(?<rid>(?:win|linux|osx)-(?:x64|x86|arm64))-(?<runtime>with|without)-net\.zip$') { continue }
         $version = $Matches.version
         $rid = $Matches.rid
         $withRuntime = $Matches.runtime -eq 'with'
@@ -433,7 +434,7 @@ function Write-ReleaseDescriptor([switch]$IncludeExplorer, [switch]$RequireExplo
     $ExplorerReleasePackages = @()
     if ($IncludeExplorer) {
         foreach ($architecture in @('x64','arm64')) {
-            $assetName = "NxFileViewerFork.Explorer_${ExplorerPackageVersion}_win-$architecture.zip"
+            $assetName = "$releaseArchivePrefix.Explorer_${ExplorerPackageVersion}_win-$architecture.zip"
             $zip = Join-Path $OutDirRoot $assetName
             if (!(Test-Path -LiteralPath $zip -PathType Leaf)) {
                 $legacyName = "NxFileViewerFork.Exploder_${ExplorerPackageVersion}_win-$architecture.zip"
@@ -459,7 +460,7 @@ function Write-ReleaseDescriptor([switch]$IncludeExplorer, [switch]$RequireExplo
         $checksums[$package.AssetName] = $package.Sha256
     }
     $entries = @(Get-ChildItem -LiteralPath $OutDirRoot -File | Where-Object Extension -in @('.zip', '.AppImage', '.dmg') | Sort-Object Name | ForEach-Object {
-        $framework = if ($_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip' -or $_.Name -like '*_Avalonia_*' -or $_.Name -match '^NxFileViewerFork(?:\.LogViewer)?_v[^_]+_(?:win|linux|osx)-') { 'Avalonia' } else { 'Auxiliary' }
+        $framework = if ($_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip' -or $_.Name -like '*_Avalonia_*' -or $_.Name -match '^(?:NXForge|NxFileViewerFork)(?:\.LogViewer)?_v[^_]+_(?:win|linux|osx)-') { 'Avalonia' } else { 'Auxiliary' }
         $hash = if ($checksums.ContainsKey($_.Name)) { $checksums[$_.Name] } else { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
         [ordered]@{ AssetName=$_.Name; Framework=$framework; Sha256=$hash }
     })
@@ -496,7 +497,8 @@ try {
                         (Select-Xml -LiteralPath (Join-Path $PSScriptRoot (Get-ViewerProjectPath $project)) -XPath '/Project/PropertyGroup/Version').Node.InnerText
                     }
                     if ($appVersion -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$') { throw "Invalid Avalonia version: $appVersion" }
-                    $pattern = '^' + [regex]::Escape("${avaloniaName}_v${appVersion}") + '_(?:win|linux|osx)-(?:x64|x86|arm64|arm)-(?:with|without)-net\.zip$'
+                    $archiveName = $avaloniaName -replace '^NxFileViewerFork', $releaseArchivePrefix
+                    $pattern = '^' + [regex]::Escape("${archiveName}_v${appVersion}") + '_(?:win|linux|osx)-(?:x64|x86|arm64|arm)-(?:with|without)-net\.zip$'
                     foreach ($zip in Get-ChildItem -LiteralPath $OutDirRoot -File -Filter '*.zip' | Where-Object Name -match $pattern) {
                         $marker = if ($writeAvaloniaZipMetadata) {
                             Write-Host "Update metadata: $($zip.FullName).viewer.json"
@@ -531,7 +533,7 @@ try {
                 $selectedProject = Join-Path $PSScriptRoot 'src/NXForge.LogViewer/NXForge.LogViewer.csproj'
                 $builtExe = 'NxFileViewerFork.LogViewer.exe'
                 $targetExe = $builtExe
-                $releaseName = "NxFileViewerFork.LogViewer_v$($AppVersion)$($suffix)_$architecture"
+                $releaseName = "$releaseArchivePrefix.LogViewer_v$($AppVersion)$($suffix)_$architecture"
             } else {
                 $selectedProject = $ProjectPath
                 $builtExe = $PublishedExecutableName

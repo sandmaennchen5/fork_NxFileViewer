@@ -234,7 +234,7 @@ is `/tmp`. Each build creates and removes its own subdirectory. Use hosts you
 trust with your source code.
 
 Under **Testkopien**, enable Windows, Linux or macOS individually and enter an
-optional test folder, such as `~/nxfileviewer-test`. A saved path alone does
+optional test folder, such as `~/nxforge-test`. A saved path alone does
 not enable copying. The menu shows when the chosen variant is missing from
 the build matrix. Choose a test architecture or leave it on **Automatisch** to use the worker architecture. The worker checks the selected architecture during the build
 and skips the test copy if no matching package is available. The
@@ -249,7 +249,7 @@ artifacts are still downloaded to Windows.
 
 In the expandable **Docker** section, enable **Docker-Testimage**, choose Ubuntu or Alpine and
 set a tag such as `local`. Publish sends the current checkout to the Docker
-host and builds `nxfileviewer-test:local` there. This can run without any
+host and builds `nxforge-test:local` there. This can run without any
 desktop build target. Docker must be installed and accessible to the SSH user.
 
 Leave the Docker host empty to reuse the Linux worker address. **Automatisch**
@@ -260,10 +260,10 @@ Enter a verified `SHA256:` fingerprint to pin the host in either mode.
 Without a fingerprint, the SSH client requires a previously trusted host key.
 For an OpenSSH proxy or jump host, use its regular `known_hosts` instead.
 The image stays on the Docker host and is visible in Dockhand when it manages
-that Docker environment. A test stack can reference `nxfileviewer-test:local`;
+that Docker environment. A test stack can reference `nxforge-test:local`;
 the remote build updates this test image tag. Enable **Add GHCR :local tag on
 the Docker host only** to show the same image as
-`ghcr.io/sandmaennchen5/fork_nxfileviewer:local` on that host. This adds a
+`ghcr.io/sandmaennchen5/NXForge:local` on that host. This adds a
 local tag, with no registry login or upload.
 
 ### macOS

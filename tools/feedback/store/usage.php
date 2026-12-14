@@ -1,5 +1,11 @@
 <?php
 declare(strict_types=1);
+
+function usageBuildProduct(string $build): string {
+    if (preg_match('/[.+]nxforge$/iD', $build)) return 'NXForge';
+    if (preg_match('/^4\.[0-2]\.\d+(?:[-+]|$)/D', $build)) return 'NxFileViewer';
+    return '—';
+}
 require_once __DIR__ . '/database.php';
 function usagePeriodDays(array $config): int {
     $days = filter_var($config['statistics_days'] ?? 30, FILTER_VALIDATE_INT,
