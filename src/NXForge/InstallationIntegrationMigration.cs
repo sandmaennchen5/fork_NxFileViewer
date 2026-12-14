@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Emignatik.NxFileViewer.Services.FileAssociations;
 using Microsoft.Win32;
+using NxFileViewer.Avalonia.Updates;
 
 namespace NxFileViewer.Avalonia;
 
@@ -29,7 +30,7 @@ internal static class InstallationIntegrationMigration
                 var folders = UserShortcutFolders();
                 Attempt(() => MigrateSymbolicLinks(folders, previous, current, report), report);
                 Attempt(() => MacFileAssociationRegistration.MigrateAliases(previous, current, folders, report), report);
-                try { await RewriteMacDockAsync(previous, current); }
+                try { await RewriteMacDockAsync(current, [previous]); }
                 catch (Exception error) when (IntegrationError(error)) { report(error.Message); }
             }
         }
@@ -119,10 +120,15 @@ internal static class InstallationIntegrationMigration
             var dataHome = Path.GetDirectoryName(applications)!;
             var dataDirectories = MainWindow.LinuxAssociationDataDirectories(dataHome);
             var mimeTypes = DesktopEntryMimeTypes(text);
+            var ownExtensions = ForkFileAssociations.Extensions.Where(extension =>
+                mimeTypes.Contains(MainWindow.LinuxFileTypeMime(extension), StringComparer.Ordinal)).ToArray();
+            if (MainWindow.WriteLinuxFileTypeDefinitions(dataHome, ownExtensions))
+                RunLinuxTool("update-mime-database", Path.Combine(dataHome, "mime"));
             var iconsChanged = false;
             foreach (var extension in ForkFileAssociations.Extensions)
             {
-                var mime = MainWindow.FindRegisteredLinuxMimeType(extension, dataDirectories);
+                var mime = ownExtensions.Contains(extension) ? MainWindow.LinuxFileTypeMime(extension) :
+                    MainWindow.FindRegisteredLinuxMimeType(extension, dataDirectories);
                 if (mimeTypes.Contains(mime, StringComparer.Ordinal))
                     iconsChanged |= MainWindow.InstallLinuxFileTypeIcon(dataHome, extension, mime);
             }
@@ -451,42 +457,70 @@ internal static class InstallationIntegrationMigration
         finally { Marshal.ReleaseComObject(shell); }
     }
 
-    private static async Task RewriteMacDockAsync(string previous, string current)
+    internal static async Task RepairMacDockAsync(string current)
+    {
+        if (Path.GetFileName(current) != AvaloniaAppUpdater.BrandedMacBundle) return;
+        var directory = Path.GetDirectoryName(current)!;
+        var previous = new[] { "NxFileViewerFork.app", "NxFileViewer Fork Avalonia.app", "NxFileViewer Fork.app", "NxFileViewer.app" }
+            .Select(name => Path.Combine(directory, name))
+            .Where(path => !Directory.Exists(path) && !File.Exists(path) && new DirectoryInfo(path).LinkTarget == null)
+            .ToArray();
+        if (previous.Length > 0) await RewriteMacDockAsync(current, previous);
+    }
+
+    private static async Task RewriteMacDockAsync(string current, string[] previousPaths)
     {
         const string script = """
             ObjC.import('Foundation')
             ObjC.import('AppKit')
             ObjC.import('CoreFoundation')
             function run(args) {
-                const [previous, current] = args;
+                const [current, ...previousPaths] = args;
+                const trimSlash = path => path.replace(/\/+$/, "");
+                const canonical = trimSlash(current);
+                const previous = new Set(previousPaths.map(trimSlash));
+                const currentUrl = $.NSURL.fileURLWithPathIsDirectory(current, true);
                 const errors = [];
                 try {
                     const domain = $('com.apple.dock');
                     let dockChanged = false;
-                    for (const key of ['persistent-apps', 'persistent-others']) {
+                    function entryPath(entry) {
+                        const tile = entry.objectForKey('tile-data');
+                        if (!tile || !ObjC.unwrap(tile)) return null;
+                        const data = tile.objectForKey('file-data');
+                        if (!data || !ObjC.unwrap(data)) return null;
+                        const value = ObjC.unwrap(data.objectForKey('_CFURLString'));
+                        if (typeof value !== 'string') return null;
+                        const path = value.startsWith('file:') ? ObjC.unwrap($.NSURL.URLWithString(value).path) : value;
+                        return typeof path === 'string' ? trimSlash(path) : null;
+                    }
+                    for (const key of ['persistent-apps', 'persistent-others', 'recent-apps']) {
                         const entries = $.CFPreferencesCopyAppValue($(key), domain);
                         if (!entries || !ObjC.unwrap(entries)) continue;
-                        const updated = entries.mutableCopy;
+                        const updated = $.NSMutableArray.array;
+                        let brandedExists = false;
+                        for (let i = 0; i < entries.count; i++)
+                            if (entryPath(entries.objectAtIndex(i)) === canonical) brandedExists = true;
                         let changed = false;
                         for (let i = 0; i < entries.count; i++) {
-                            const entry = entries.objectAtIndex(i).mutableCopy;
-                            const tile = entry.objectForKey('tile-data');
-                            if (!tile || !ObjC.unwrap(tile)) continue;
-                            const data = tile.objectForKey('file-data');
-                            if (!data || !ObjC.unwrap(data)) continue;
-                            const url = ObjC.unwrap(data.objectForKey('_CFURLString'));
-                            if (typeof url !== 'string') continue;
-                            const path = url.startsWith('file:') ? ObjC.unwrap($.NSURL.URLWithString(url).path) : url;
-                            if (path !== previous) continue;
-                            const newData = data.mutableCopy;
-                            newData.setObjectForKey(current, '_CFURLString');
-                            newData.setObjectForKey($.NSNumber.numberWithInt(0), '_CFURLStringType');
-                            const newTile = tile.mutableCopy;
-                            newTile.setObjectForKey(newData, 'file-data');
-                            newTile.removeObjectForKey('book');
-                            entry.setObjectForKey(newTile, 'tile-data');
-                            updated.replaceObjectAtIndexWithObject(i, entry);
+                            const entry = entries.objectAtIndex(i);
+                            if (!previous.has(entryPath(entry))) {
+                                updated.addObject(entry);
+                                continue;
+                            }
                             changed = true;
+                            if (key === 'recent-apps' || brandedExists) continue;
+                            const newEntry = entry.mutableCopy;
+                            const newTile = entry.objectForKey('tile-data').mutableCopy;
+                            const newData = newTile.objectForKey('file-data').mutableCopy;
+                            newData.setObjectForKey(currentUrl.absoluteString, '_CFURLString');
+                            newData.setObjectForKey($.NSNumber.numberWithInt(15), '_CFURLStringType');
+                            newTile.setObjectForKey(newData, 'file-data');
+                            newTile.setObjectForKey('NXForge', 'file-label');
+                            newTile.removeObjectForKey('book');
+                            newEntry.setObjectForKey(newTile, 'tile-data');
+                            updated.addObject(newEntry);
+                            brandedExists = true;
                         }
                         if (changed) {
                             $.CFPreferencesSetAppValue($(key), updated, domain);
@@ -505,7 +539,7 @@ internal static class InstallationIntegrationMigration
             }
             """;
         var start = new ProcessStartInfo("/usr/bin/osascript") { UseShellExecute = false, RedirectStandardError = true };
-        foreach (var argument in new[] { "-l", "JavaScript", "-e", script, previous, current })
+        foreach (var argument in new[] { "-l", "JavaScript", "-e", script, current }.Concat(previousPaths))
             start.ArgumentList.Add(argument);
         using var process = Process.Start(start) ?? throw new IOException("Could not start macOS shortcut migration.");
         var error = process.StandardError.ReadToEndAsync();

@@ -63,6 +63,7 @@ internal static partial class AvaloniaAppUpdater
                 {
                     ArchiveProgramBackup(stage, install);
                     CleanArchivedStage(stage);
+                    CleanArchivedWorker(stage, dataRoot);
                 });
         }
     }
@@ -77,18 +78,14 @@ internal static partial class AvaloniaAppUpdater
             try
             {
                 CheckDirectory(stage);
-                using var updateLock = OpenUpdateLock(updates);
-                if (!File.Exists(Path.Combine(stage, "update-error.txt")))
+                using (OpenUpdateLock(updates))
                 {
+                    if (File.Exists(Path.Combine(stage, "update-error.txt"))) return;
                     ArchiveProgramBackup(stage, install);
                     CleanArchivedStage(stage);
-                    var worker = WorkerDirectory(stage, dataRoot);
-                    if (ReadProgramArchive(stage) != null && Directory.Exists(worker))
-                    {
-                        if (!OldVersionCleanup.SafeTree(worker)) continue;
-                        Directory.Delete(worker, recursive: true);
-                    }
+                    CleanArchivedWorker(stage, dataRoot);
                 }
+                TrimCompletedStages(install, dataRoot);
                 return;
             }
             catch (IOException) { }
@@ -98,6 +95,15 @@ internal static partial class AvaloniaAppUpdater
                 return;
             }
         }
+    }
+
+    private static void CleanArchivedWorker(string stage, string dataRoot)
+    {
+        if (ReadProgramArchive(stage) == null) return;
+        var worker = WorkerDirectory(stage, dataRoot);
+        if (!Directory.Exists(worker)) return;
+        CheckDirectory(Path.GetDirectoryName(worker)!);
+        if (OldVersionCleanup.SafeTree(worker)) Directory.Delete(worker, recursive: true);
     }
 
     private static void CleanArchivedStage(string stage)

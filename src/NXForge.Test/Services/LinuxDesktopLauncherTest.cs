@@ -150,5 +150,34 @@ public sealed class LinuxDesktopLauncherTest : IDisposable
         Assert.True(File.Exists(custom));
     }
 
+    [Fact]
+    public void WritesExplicitMimeIconsAndOnlySelectedExtensions()
+    {
+        Assert.True(MainWindow.WriteLinuxFileTypeDefinitions(_root.FullName, [".nsz"]));
+        Assert.False(MainWindow.WriteLinuxFileTypeDefinitions(_root.FullName, [".nsz"]));
+        var contents = File.ReadAllText(Path.Combine(_root.FullName, "mime", "packages", "nxfileviewer.xml"));
+        Assert.Contains("application-x-nxfileviewer-nsz", contents);
+        Assert.Contains("pattern=\"*.nsz\" weight=\"80\"", contents);
+        Assert.DoesNotContain("*.xci", contents);
+        Assert.True(MainWindow.InstallLinuxFileTypeIcon(_root.FullName, ".nsz", MainWindow.LinuxFileTypeMime(".nsz")));
+        Assert.False(MainWindow.InstallLinuxFileTypeIcon(_root.FullName, ".nsz", MainWindow.LinuxFileTypeMime(".nsz")));
+    }
+
+    [Fact]
+    public void InstallsMimeIconInMintYWhenThemeIsAvailable()
+    {
+        var mintTheme = Path.Combine(_root.FullName, "icons", "Mint-Y");
+        Directory.CreateDirectory(mintTheme);
+        File.WriteAllText(Path.Combine(mintTheme, "index.theme"), "[Icon Theme]\nName=Mint-Y\n");
+
+        Assert.True(MainWindow.InstallLinuxFileTypeIcon(_root.FullName, ".nsz", MainWindow.LinuxFileTypeMime(".nsz")));
+
+        const string iconName = "application-x-nxfileviewer-nsz.png";
+        var standard = Path.Combine(_root.FullName, "icons", "hicolor", "256x256", "mimetypes", iconName);
+        var mint = Path.Combine(mintTheme, "mimetypes", "48", iconName);
+        Assert.Equal(File.ReadAllBytes(standard), File.ReadAllBytes(mint));
+        Assert.False(MainWindow.InstallLinuxFileTypeIcon(_root.FullName, ".nsz", MainWindow.LinuxFileTypeMime(".nsz")));
+    }
+
     public void Dispose() => _root.Delete(recursive: true);
 }

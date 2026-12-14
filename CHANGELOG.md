@@ -8,6 +8,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-15
+
+### Changed
+
+- Publish NXForge application packages under the numeric release tag with NXForge download names.
+
+### Fixed
+
+- Repair Linux file-type icon registration on upgrades and show type icons in Nemo with the Mint-Y theme.
+- Preserve the support ID across application data migration and repair macOS Dock integration.
+- Clean up stale update workers and continue backup maintenance after the update lock is released.
+
 ## [1.0.1] - 2026-12-14
 
 ### Changed

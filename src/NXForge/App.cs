@@ -143,21 +143,32 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Content = panel
         };
         var choices = ViewerDataDirectory.ExistingLocations;
-        var location = new ComboBox { ItemsSource = choices, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch };
+        var location = new ListBox
+        {
+            MaxHeight = 250,
+            HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch
+        };
+        foreach (var path in choices)
+            location.Items.Add(new ListBoxItem
+            {
+                Tag = path,
+                Content = new TextBlock { Text = path, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap }
+            });
+        string? SelectedPath() => (location.SelectedItem as ListBoxItem)?.Tag as string;
         var delete = new CheckBox();
         var warning = new TextBlock { TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };
         var open = new Button { IsEnabled = false };
         void RefreshDeleteWarning()
         {
-            warning.IsVisible = delete.IsChecked == true && location.SelectedItem is string;
+            warning.IsVisible = delete.IsChecked == true && SelectedPath() != null;
             if (!warning.IsVisible) return;
             warning.Text = _startupText.DataLocation_DeleteDetails +
-                Environment.NewLine + string.Join(Environment.NewLine, choices.Where(path => path != location.SelectedItem as string));
+                Environment.NewLine + string.Join(Environment.NewLine, choices.Where(path => path != SelectedPath()));
         }
         location.SelectionChanged += (_, _) =>
         {
             delete.IsChecked = false;
-            open.IsEnabled = delete.IsEnabled = location.SelectedItem is string;
+            open.IsEnabled = delete.IsEnabled = SelectedPath() != null;
             RefreshDeleteWarning();
         };
         delete.IsEnabled = false;
@@ -165,7 +176,7 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
         warning.IsVisible = false;
         open.Click += (_, _) =>
         {
-            if (location.SelectedItem is not string path) return;
+            if (SelectedPath() is not string path) return;
             var toDelete = delete.IsChecked == true ? choices.Where(candidate => candidate != path).ToArray() : [];
             ReplaceStartupWindow(desktop, window, path, toDelete);
         };
@@ -228,7 +239,12 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
             AvaloniaAppUpdater.GetRunningMacBundle() ?? Environment.ProcessPath) is { } currentProgram)
             window.Opened += async (_, _) =>
             {
-                try { await AvaloniaAppUpdater.ResumeBrandedProgramRenameAsync(currentProgram, ViewerDataDirectory.Root, window.ReportExplorerRequestError); }
+                try
+                {
+                    await AvaloniaAppUpdater.ResumeBrandedProgramRenameAsync(currentProgram, ViewerDataDirectory.Root, window.ReportExplorerRequestError);
+                    if (OperatingSystem.IsMacOS())
+                        await InstallationIntegrationMigration.RepairMacDockAsync(currentProgram);
+                }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or
                     OperationCanceledException or System.ComponentModel.Win32Exception)
                 { window.ReportExplorerRequestError(error.Message); }

@@ -146,7 +146,9 @@ internal static partial class AvaloniaAppUpdater
         foreach (var stage in OldVersionCleanup.ExpiredBackups(backups, currentStage))
             OldVersionCleanup.TryTrimBackups(() =>
             {
-                if (OldVersionCleanup.SafeTree(stage)) Directory.Delete(stage, recursive: true);
+                if (File.Exists(Path.Combine(stage, RenameReceipt)) || !OldVersionCleanup.SafeTree(stage)) return;
+                if (dataRoot != null) CleanArchivedWorker(stage, dataRoot);
+                Directory.Delete(stage, recursive: true);
             });
 
         static FileStream? OpenExistingLock(string path)

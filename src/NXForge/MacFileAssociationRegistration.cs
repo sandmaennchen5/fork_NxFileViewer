@@ -16,9 +16,22 @@ internal static class MacFileAssociationRegistration
 {
     private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     private const string CoreServices = "/System/Library/Frameworks/CoreServices.framework/CoreServices";
-    private const string LaunchServices = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/LaunchServices";
     private const uint Utf8 = 0x08000100;
     private static string PreviousDefaultsPath => Path.Combine(ViewerDataDirectory.Root, "macos-file-associations.json");
+
+    internal static Dictionary<string, (string? Target, bool Current)> ReadStatus()
+    {
+        var bundle = AvaloniaAppUpdater.GetRunningMacBundle();
+        var bundleId = bundle == null ? null : ReadBundle(requireDocumentTypes: false).Id;
+        var result = new Dictionary<string, (string?, bool)>(StringComparer.Ordinal);
+        foreach (var group in ReadDocumentTypes().GroupBy(item => item.Extension))
+        {
+            var handler = group.Select(item => ReadDefault(item.Type)).FirstOrDefault(id => id != null);
+            var current = handler != null && string.Equals(handler, bundleId, StringComparison.OrdinalIgnoreCase);
+            result[group.Key] = (current ? bundle : handler, current);
+        }
+        return result;
+    }
 
     internal static void Register()
     {
@@ -36,8 +49,13 @@ internal static class MacFileAssociationRegistration
         }).ToArray();
         if (changes.Length == 0) return;
         PluginVersionStorage.AtomicWrite(PreviousDefaultsPath, saved);
+        var failures = new List<string>();
         foreach (var item in changes)
-            SetDefault(item.Type, bundleId, item.Extension);
+        {
+            try { SetDefault(item.Type, bundleId, item.Extension); }
+            catch (IOException error) { failures.Add(error.Message); }
+        }
+        if (failures.Count > 0) throw new IOException(string.Join(Environment.NewLine, failures));
     }
 
     internal static void RegisterApplication(string bundle)
@@ -149,12 +167,12 @@ internal static class MacFileAssociationRegistration
     [DllImport(CoreFoundation)]
     private static extern byte CFURLWriteBookmarkDataToFile(IntPtr bookmark, IntPtr url, nuint options, IntPtr error);
 
-    private static (string Path, string Id) ReadBundle()
+    private static (string Path, string Id) ReadBundle(bool requireDocumentTypes = true)
     {
         var bundle = AvaloniaAppUpdater.GetRunningMacBundle() ?? throw new IOException("Start the .app to change file associations.");
         var entries = XDocument.Load(Path.Combine(bundle, "Contents", "Info.plist")).Root?.Element("dict")?.Elements().ToArray() ?? [];
         var id = entries.SkipWhile(entry => entry.Name != "key" || entry.Value != "CFBundleIdentifier").Skip(1).FirstOrDefault()?.Value;
-        if (string.IsNullOrEmpty(id) || !entries.Any(entry => entry.Name == "key" && entry.Value == "CFBundleDocumentTypes"))
+        if (string.IsNullOrEmpty(id) || requireDocumentTypes && !entries.Any(entry => entry.Name == "key" && entry.Value == "CFBundleDocumentTypes"))
             throw new IOException("This app bundle has no document registration. Use a newly published .app.");
         return (bundle, id);
     }
@@ -183,7 +201,8 @@ internal static class MacFileAssociationRegistration
                     try
                     {
                         var preferredType = ReadString(preferred);
-                        if (preferredType != type) types.Add((extension, preferredType));
+                        if (preferredType != type && !preferredType.StartsWith("dyn.", StringComparison.Ordinal) &&
+                            !preferredType.StartsWith("public.", StringComparison.Ordinal)) types.Insert(0, (extension, preferredType));
                     }
                     finally { CFRelease(preferred); }
                 }
@@ -253,7 +272,7 @@ internal static class MacFileAssociationRegistration
     [DllImport(CoreFoundation)]
     private static extern byte CFStringGetCString(IntPtr value, [Out] byte[] buffer, nint length, uint encoding);
 
-    [DllImport(LaunchServices)]
+    [DllImport(CoreServices)]
     private static extern int LSRegisterURL(IntPtr url, byte update);
 
     [DllImport(CoreServices)]

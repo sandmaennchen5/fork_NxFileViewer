@@ -562,6 +562,8 @@ optionalen neuen Grenzwerte. Die Standardwerte funktionieren ohne Config-Änderu
 
 ## Support-ID und Datenschutz
 
+Beim Wechsel von nxfile.sandmaennchen5.de auf nxforge.sandmaennchen5.de dieselbe Datenbank und denselben effektiven Support-Schlüssel verwenden. Der effektive Schlüssel ist support_secret, falls gesetzt, andernfalls poll_secret. Ein anderer Schlüssel erzeugt auch für dieselbe lokale Installation eine neue öffentliche Support-ID.
+
 NXForge liest unter Windows `MachineGuid` aus der 64-Bit-Registry und bildet
 lokal SHA-256 aus einem festen App-Präfix und dem normalisierten Wert.
 Die ursprüngliche Windows-Kennung wird weder übertragen noch gespeichert oder geloggt.

@@ -65,6 +65,7 @@ public partial class MainWindow
                 InvalidOperationException or OperationCanceledException or System.Xml.XmlException or
                 DllNotFoundException or EntryPointNotFoundException or JsonException)
             {
+                LogSession("WARN", error.Message);
                 result.Text = error is OperationCanceledException
                     ? (_text.Associations_ChangeTimedOut)
                     : error.Message;
@@ -86,7 +87,7 @@ public partial class MainWindow
         try
         {
             var handlers = await (OperatingSystem.IsMacOS()
-                ? ReadMacFileAssociationsAsync(refresh.Token)
+                ? Task.Run(MacFileAssociationRegistration.ReadStatus, refresh.Token)
                 : ReadLinuxFileAssociationsAsync(refresh.Token));
             if (_closed || _unixAssociationActivity != activity || _unixAssociationRefresh != refresh) return;
             activity.Text = FormatAssociationStatus(ForkFileAssociations.Extensions.Select(extension =>
@@ -96,7 +97,8 @@ public partial class MainWindow
             }));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or
-            JsonException or InvalidOperationException or OperationCanceledException)
+            JsonException or InvalidOperationException or OperationCanceledException or System.Xml.XmlException or
+            DllNotFoundException or EntryPointNotFoundException)
         {
             if (!_closed && _unixAssociationActivity == activity && _unixAssociationRefresh == refresh)
                 activity.Text = _text.Associations_DefaultsUnknown;
@@ -105,36 +107,6 @@ public partial class MainWindow
         {
             if (_unixAssociationRefresh == refresh) _unixAssociationRefresh = null;
         }
-    }
-
-    private static async Task<Dictionary<string, (string? Target, bool Current)>> ReadMacFileAssociationsAsync(CancellationToken token)
-    {
-        const string script = """
-            ObjC.import('AppKit')
-            ObjC.import('UniformTypeIdentifiers')
-            function run(extensions) {
-                const result = {};
-                for (const ext of extensions) {
-                    const type = $.UTType.typeWithFilenameExtension(ext);
-                    if (type.isNil()) continue;
-                    const app = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType(type);
-                    if (!app.isNil()) result['.' + ext] = ObjC.unwrap(app.URLByResolvingSymlinksInPath.path);
-                }
-                return JSON.stringify(result);
-            }
-            """;
-        var args = new[] { "-l", "JavaScript", "-e", script }
-            .Concat(ForkFileAssociations.Extensions.Select(extension => extension[1..]));
-        var output = await ReadAssociationCommandAsync("/usr/bin/osascript", args, token);
-        var apps = JsonSerializer.Deserialize<Dictionary<string, string>>(output) ?? [];
-        var bundle = AvaloniaAppUpdater.GetRunningMacBundle();
-        if (bundle != null)
-            bundle = new DirectoryInfo(bundle).ResolveLinkTarget(true)?.FullName ?? bundle;
-        return ForkFileAssociations.Extensions.ToDictionary(extension => extension, extension =>
-        {
-            var app = apps.GetValueOrDefault(extension);
-            return (app, app != null && string.Equals(app, bundle, StringComparison.Ordinal));
-        });
     }
 
     private static async Task<Dictionary<string, (string? Target, bool Current)>> ReadLinuxFileAssociationsAsync(CancellationToken token)
@@ -257,33 +229,11 @@ public partial class MainWindow
             throw new IOException(_text.Associations_RunPublishedApp);
         var dataHome = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
             Environment.SpecialFolderOption.DoNotVerify);
-        var dataDirectories = LinuxAssociationDataDirectories(dataHome);
-        var mimeRoot = Path.Combine(dataHome, "mime");
-        XNamespace mimeNamespace = "http://www.freedesktop.org/standards/shared-mime-info";
-        var definitions = new XElement(mimeNamespace + "mime-info");
-        var mimeTypes = new HashSet<string>(StringComparer.Ordinal);
+        var mimeTypes = ForkFileAssociations.Extensions.Select(LinuxFileTypeMime).ToArray();
+        WriteLinuxFileTypeDefinitions(dataHome, ForkFileAssociations.Extensions);
         foreach (var extension in ForkFileAssociations.Extensions)
-        {
-            var own = "application/x-nxfileviewer-" + extension[1..];
-            var existing = FindRegisteredLinuxMimeType(extension, dataDirectories);
-            if (existing == "" || existing == own)
-                definitions.Add(new XElement(mimeNamespace + "mime-type", new XAttribute("type", own),
-                    new XElement(mimeNamespace + "comment", extension[1..].ToUpperInvariant() + " file"),
-                    new XElement(mimeNamespace + "glob", new XAttribute("pattern", "*" + extension))));
-            var mime = existing == "" ? own : existing;
-            mimeTypes.Add(mime);
-            InstallLinuxFileTypeIcon(dataHome, extension, mime);
-        }
-        if (definitions.HasElements)
-        {
-            var packages = Directory.CreateDirectory(Path.Combine(mimeRoot, "packages")).FullName;
-            using (var stream = new MemoryStream())
-            {
-                new XDocument(definitions).Save(stream);
-                await File.WriteAllBytesAsync(Path.Combine(packages, "nxfileviewer.xml"), stream.ToArray(), token);
-            }
-            await ReadAssociationCommandAsync("update-mime-database", [mimeRoot], token);
-        }
+            InstallLinuxFileTypeIcon(dataHome, extension, LinuxFileTypeMime(extension));
+        await ReadAssociationCommandAsync("update-mime-database", [Path.Combine(dataHome, "mime")], token);
         RefreshLinuxFileTypeIcons(dataHome);
         var applications = Path.Combine(dataHome, "applications");
         var entry = LinuxDesktopLauncher.Create(executable, dataHome, applications, image != null, mimeTypes);
@@ -292,17 +242,62 @@ public partial class MainWindow
         await ReadAssociationCommandAsync("xdg-mime", new[] { "default", Path.GetFileName(entry) }.Concat(mimeTypes), token);
     }
 
-    internal static bool InstallLinuxFileTypeIcon(string dataHome, string extension, string mime) =>
-        ForkFileAssociations.InstallTypeIcon(extension, "png",
-            Path.Combine(dataHome, "icons", "hicolor", "256x256", "mimetypes", mime.Replace('/', '-') + ".png"));
+    internal static string LinuxFileTypeMime(string extension) => "application/x-nxfileviewer-" + extension[1..];
+
+    internal static bool WriteLinuxFileTypeDefinitions(string dataHome, IEnumerable<string> extensions)
+    {
+        XNamespace ns = "http://www.freedesktop.org/standards/shared-mime-info";
+        var definitions = new XElement(ns + "mime-info", extensions.Select(extension =>
+        {
+            var mime = LinuxFileTypeMime(extension);
+            return new XElement(ns + "mime-type", new XAttribute("type", mime),
+                new XElement(ns + "comment", extension[1..].ToUpperInvariant() + " file"),
+                new XElement(ns + "icon", new XAttribute("name", mime.Replace('/', '-'))),
+                new XElement(ns + "glob", new XAttribute("pattern", "*" + extension), new XAttribute("weight", 80)));
+        }));
+        if (!definitions.HasElements) return false;
+        var path = Path.Combine(dataHome, "mime", "packages", "nxfileviewer.xml");
+        if (new FileInfo(path).LinkTarget != null) return false;
+        var contents = new XDocument(definitions).ToString();
+        if (File.Exists(path) && File.ReadAllText(path) == contents) return false;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, contents);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
+        return true;
+    }
+
+    internal static bool InstallLinuxFileTypeIcon(string dataHome, string extension, string mime)
+    {
+        var icon = mime.Replace('/', '-') + ".png";
+        var themes = Path.Combine(dataHome, "icons");
+        var changed = ForkFileAssociations.InstallTypeIcon(extension, "png",
+            Path.Combine(themes, "hicolor", "256x256", "mimetypes", icon));
+
+        // Mint-Y resolves its generic document icon before falling back to hicolor.
+        if (LinuxAssociationDataDirectories(dataHome).Any(directory =>
+            File.Exists(Path.Combine(directory, "icons", "Mint-Y", "index.theme"))))
+        {
+            changed |= ForkFileAssociations.InstallTypeIcon(extension, "png",
+                Path.Combine(themes, "Mint-Y", "mimetypes", "48", icon));
+        }
+
+        return changed;
+    }
 
     internal static void RefreshLinuxFileTypeIcons(string dataHome)
     {
-        var theme = Path.Combine(dataHome, "icons", "hicolor");
-        if (!Directory.Exists(theme)) return;
-        if (File.Exists(Path.Combine(theme, "icon-theme.cache")))
+        foreach (var name in new[] { "hicolor", "Mint-Y" })
+        {
+            var theme = Path.Combine(dataHome, "icons", name);
+            if (!Directory.Exists(theme)) continue;
             File.Delete(Path.Combine(theme, "icon-theme.cache"));
-        Directory.SetLastWriteTimeUtc(theme, DateTime.UtcNow);
+            Directory.SetLastWriteTimeUtc(theme, DateTime.UtcNow);
+        }
     }
 
     internal static string FindRegisteredLinuxMimeType(string extension, IEnumerable<string> dataDirectories)

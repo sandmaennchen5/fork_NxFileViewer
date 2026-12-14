@@ -363,7 +363,7 @@ jobs:
           if (!$hasUpdateZips) {
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras UpdateManifest
           }
-          if ($groups[0].packageNameAliases) {
+          if ($env:RELEASE_TAG -cmatch '^nxforge-v' -and $groups[0].packageNameAliases) {
               if (Test-Path -LiteralPath ./tools/Publish-WorkflowPackages.ps1) {
                   ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION -SourcePrefix $prefix
               } elseif ($prefix -eq 'NxFileViewerFork') {

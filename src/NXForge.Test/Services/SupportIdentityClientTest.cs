@@ -75,6 +75,25 @@ public class SupportIdentityClientTest
         finally { if(System.IO.Directory.Exists(profile))System.IO.Directory.Delete(profile,true); }
     }
     [Fact]
+    public void ReusesExistingMacIdentityIfTheReportedProfileDirectoryChanges()
+    {
+        using var root = new TemporaryIdentityDirectory();
+        var original = System.IO.Path.Combine(root.Path, "Application Support", "NxFileViewerFork");
+        var alternate = System.IO.Path.Combine(root.Path, "reported-local-data", "NxFileViewerFork");
+        var before = SupportIdentityClient.MacParticipant(() => SupportIdentityClient.PersistentUserIdentity(original));
+        var after = SupportIdentityClient.MacParticipant(() => SupportIdentityClient.PersistentUserIdentity(alternate, original));
+        Assert.Equal(before, after);
+        Assert.False(System.IO.Directory.Exists(alternate));
+    }
+
+    private sealed class TemporaryIdentityDirectory : System.IDisposable
+    {
+        private readonly System.IO.DirectoryInfo _directory = System.IO.Directory.CreateTempSubdirectory("mac-support-identity-");
+        public string Path => _directory.FullName;
+        public void Dispose() => _directory.Delete(recursive: true);
+    }
+
+    [Fact]
     public void ExistingIdentityDirectoryIsRetainedAndRelativeFallbackIsRejected()
     {
         var root=System.IO.Path.GetTempPath();

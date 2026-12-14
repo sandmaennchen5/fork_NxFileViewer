@@ -88,13 +88,20 @@ public static class SupportIdentityClient
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
         if (string.IsNullOrWhiteSpace(profile)) profile = Environment.GetEnvironmentVariable("HOME");
-        return PersistentUserIdentity(UserIdentityDirectory(local,profile,OperatingSystem.IsMacOS()));
+        var macOS = OperatingSystem.IsMacOS();
+        return PersistentUserIdentity(UserIdentityDirectory(local, profile, macOS),
+            macOS && !string.IsNullOrWhiteSpace(profile) && Path.IsPathFullyQualified(profile)
+                ? UserIdentityDirectory(null, profile, macOS: true)
+                : null);
     }
 
-    internal static string PersistentUserIdentity(string directory)
+    internal static string PersistentUserIdentity(string directory, string? fallbackDirectory = null)
     {
-        Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "support-identity");
+        if (!File.Exists(path) && fallbackDirectory != null &&
+            File.Exists(Path.Combine(fallbackDirectory, "support-identity")))
+            return PersistentUserIdentity(fallbackDirectory);
+        Directory.CreateDirectory(directory);
         if (!File.Exists(path))
         {
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

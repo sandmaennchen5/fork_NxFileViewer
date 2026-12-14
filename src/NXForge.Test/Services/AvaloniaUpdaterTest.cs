@@ -93,8 +93,15 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         File.WriteAllText(Path.Combine(stage, "backup-complete.json"), JsonSerializer.Serialize(receipt));
         File.WriteAllText(Path.Combine(stage, "backup-release.json"), """{"Version":"1.2.2","ReleasedAt":"2026-11-23T00:00:00Z"}""");
 
+        var workerRoot = Path.Combine(install, "Temp", "UpdateWorkers");
+        var worker = Directory.CreateDirectory(Path.Combine(workerRoot, Path.GetFileName(stage))).FullName;
+        File.WriteAllText(Path.Combine(worker, executable), "temporary worker");
+        var pending = Directory.CreateDirectory(Path.Combine(workerRoot, "update-" + Guid.NewGuid().ToString("N"))).FullName;
+
         AvaloniaAppUpdater.ArchiveCompletedProgramBackups(install, install);
 
+        Assert.False(Directory.Exists(worker));
+        Assert.True(Directory.Exists(pending));
         Assert.False(Directory.Exists(backup));
         Assert.True(File.Exists(Path.Combine(stage, "NXForge-v1.2.2-2026-11-23.zip")));
         var job = AvaloniaAppUpdater.PrepareRollback(installed, dataRoot: install);
