@@ -19,6 +19,7 @@ function Get-WorkflowPublishTargets {
         }
     }
     Get-WorkflowCompatibilityTargets
+    'compatibility package-names'
 }
 function Get-WorkflowPublishSelection([string]$Selection) {
     $declared = @($Selection -split '\r?\n' | ForEach-Object { (($_.TrimStart() -replace '^#+\s*' -replace '#.*$').Trim()) -replace '\s+', ' ' })
@@ -35,7 +36,7 @@ function Get-WorkflowPublishSelection([string]$Selection) {
     if (!($declared -like 'macOS dmg *')) {
         $targets += @($targets | Where-Object { $_ -like 'macOS app *' } | ForEach-Object { $_ -replace '^macOS app ', 'macOS dmg ' })
     }
-    if (!($declared -like 'compatibility *') -and ('compatibility' -notin $declared -or 'compatibility' -in $targets)) {
+    if (!($declared | Where-Object { $_ -in (Get-WorkflowCompatibilityTargets) }) -and ('compatibility' -notin $declared -or 'compatibility' -in $targets)) {
         $targets += @(Get-WorkflowCompatibilityTargets)
     }
     $targets = @($targets | Where-Object { $_ -ne 'compatibility' })
@@ -80,6 +81,7 @@ function Get-WorkflowPublishMatrix([string]$Selection, [string]$RunnerSelection)
             zipVariants=@(if ($formats.Zip) { $formats.Zip })
             nativePackages=$nativePackages
             appImage = $formats.ContainsKey('AppImage')
+            packageNameAliases = 'compatibility package-names' -in $targets
             compatibilityExtras = @(if ('compatibility win40' -in $targets) { 'CompatibilityWin40' }
                 if ('compatibility wpf41' -in $targets) { 'CompatibilityWpf41' }
                 if ('compatibility avalonia-beta1' -in $targets) { 'CompatibilityAvaloniaBeta1' })

@@ -48,6 +48,7 @@ env:
     compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
+    compatibility package-names
   PRERELEASE_TARGETS: |
     Windows arch win-x64
     Windows arch win-x86
@@ -72,6 +73,7 @@ env:
     compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
+    compatibility package-names
 
 permissions:
   contents: read
@@ -91,9 +93,15 @@ jobs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
       matrix: ${{ steps.tag.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout workflow configuration
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+      - name: Checkout release source
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.release_tag || github.ref_name }}
+          path: release-source
       - name: Validate release tag
         id: tag
         shell: pwsh
@@ -106,7 +114,7 @@ jobs:
           }
           $version = $Matches['version']
           $series = 'nxforge'
-          $project = [xml](Get-Content -LiteralPath 'src/NXForge/NXForge.csproj' -Raw)
+          $project = [xml](Get-Content -LiteralPath 'release-source/src/NXForge/NXForge.csproj' -Raw)
           if ($project.SelectSingleNode('/Project/PropertyGroup/ViewerReleaseSeries').InnerText -cne $series) {
               throw 'The release tag does not match ViewerReleaseSeries in the Viewer project.'
           }
@@ -140,65 +148,51 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/global.json
-      - name: Ensure PowerShell on Unix runners
+      - name: Ensure PowerShell (Linux and macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: sh ./.github/scripts/Ensure-UnixPowerShell.sh
-      - name: Validate Linux launch scripts
+      - name: Validate launch scripts (Linux)
         if: matrix.platform == 'Linux'
         shell: bash
         run: |
           sh -n tools/linux/start.sh.in
+      - name: Install appimagetool (Linux)
+        if: matrix.appImage
+        shell: bash
+        run: bash ./.github/scripts/Install-AppImageTool.sh
+
       - name: Build Avalonia packages
-        if: matrix.zipVariants[0] != null
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ needs.validate.outputs.version }}
           NXFORGE_RELEASE_TAG: ${{ needs.validate.outputs.tag }}
-          RELEASE_RUNTIMES: ${{ toJSON(matrix.runtimes) }}
-          RELEASE_VARIANTS: ${{ toJSON(matrix.zipVariants) }}
+          RELEASE_PLATFORM: ${{ toJSON(matrix) }}
         run: |
           $env:GITHUB_REF_NAME = $env:NXFORGE_RELEASE_TAG
-          $runtimes = @($env:RELEASE_RUNTIMES | ConvertFrom-Json)
-          $variants = @($env:RELEASE_VARIANTS | ConvertFrom-Json | ForEach-Object { $_ -eq 'with-net' })
-          ./tools/Publish-Applications.ps1 -Framework Avalonia -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Avalonia -RuntimeIdentifiers $runtimes -RuntimeVariants $variants -SkipFirmwareHashes:(!$IsWindows) -AllTargets -NoCopy
+          if (Test-Path -LiteralPath ./tools/Publish-WorkflowPackages.ps1) {
+              ./tools/Publish-WorkflowPackages.ps1 -MatrixJson $env:RELEASE_PLATFORM -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Avalonia -SkipFirmwareHashes:(!$IsWindows)
+          } else {
+              # Manual release runs can check out a tag created before the unified publisher.
+              $platform = $env:RELEASE_PLATFORM | ConvertFrom-Json
+              if ($platform.zipVariants.Count) {
+                  $variants = @($platform.zipVariants | ForEach-Object { $_ -eq 'with-net' })
+                  ./tools/Publish-Applications.ps1 -Framework Avalonia -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Avalonia -RuntimeIdentifiers @($platform.runtimes) -RuntimeVariants $variants -SkipFirmwareHashes:(!$IsWindows) -AllTargets -NoCopy
+              }
+              if ($platform.nativePackages.Count) {
+                  $native = ConvertTo-Json -InputObject @($platform.nativePackages) -Depth 5 -Compress
+                  ./tools/Publish-WorkflowNativePackages.ps1 -PackagesJson $native -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Avalonia
+              }
+          }
+
       - name: Upload Avalonia packages
-        if: matrix.zipVariants[0] != null
         uses: actions/upload-artifact@v7
         with:
           name: release-avalonia-${{ matrix.platform }}
           path: |
             Publish-Avalonia/*.zip
+            Publish-Avalonia/*.dmg
             Publish-Avalonia/*.viewer.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 30
-
-      - name: Install appimagetool
-        if: matrix.appImage
-        shell: bash
-        run: bash ./.github/scripts/Install-AppImageTool.sh
-
-      - name: Build native Avalonia packages
-        if: matrix.nativePackages[0] != null
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
-          NXFORGE_RELEASE_TAG: ${{ needs.validate.outputs.tag }}
-          NATIVE_PACKAGES: ${{ toJSON(matrix.nativePackages) }}
-        run: |
-          $env:GITHUB_REF_NAME = $env:NXFORGE_RELEASE_TAG
-          ./tools/Publish-WorkflowNativePackages.ps1 -PackagesJson $env:NATIVE_PACKAGES -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Native
-
-      - name: Upload native Avalonia packages
-        if: matrix.nativePackages[0] != null
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-avalonia-${{ matrix.platform }}-native
-          path: |
-            Publish-Native/*.AppImage.zip
-            Publish-Native/*.app.zip
-            Publish-Native/*.dmg
           if-no-files-found: error
           overwrite: true
           retention-days: 30
@@ -341,7 +335,12 @@ jobs:
               $explorer = @(Get-ChildItem -LiteralPath Publish-Release -Filter "$prefix.Explo?er_*.zip" -File)
               $missing = @($explorerArchitectures | Where-Object { !($explorer.Name -like "*_win-$_.zip") })
               if ($missing.Count) {
-                  ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras Explorer -ExtraWindowsArchitectures $missing
+                  Write-Host "::group::Build Explorer packages (Windows)"
+                  try {
+                      ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras Explorer -ExtraWindowsArchitectures $missing
+                  } finally {
+                      Write-Host "::endgroup::"
+                  }
               }
           }
           if ($hasUpdateZips) {
@@ -364,8 +363,12 @@ jobs:
           if (!$hasUpdateZips) {
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras UpdateManifest
           }
-          if ($env:RELEASE_TAG -ceq 'nxforge-v1.0.1') {
-              ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION
+          if ($groups[0].packageNameAliases) {
+              if (Test-Path -LiteralPath ./tools/Publish-WorkflowPackages.ps1) {
+                  ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION -SourcePrefix $prefix
+              } elseif ($prefix -eq 'NxFileViewerFork') {
+                  ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION
+              }
           }
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           ./.github/scripts/Add-ReleaseAssetGuide.ps1 -Version $env:RELEASE_VERSION -PackageDirectory Publish-Release -NotesPath $notes

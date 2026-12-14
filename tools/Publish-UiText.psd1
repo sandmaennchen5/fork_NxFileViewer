@@ -11,6 +11,7 @@
     '4.0.0-beta.1 bis 4.0.x: Windows-Hilfsupdater' = '4.0.0-beta.1 to 4.0.x: Windows updater'
     '4.1.0-beta1 bis 4.1.2-beta1: WPF-ZIPs' = '4.1.0-beta1 to 4.1.2-beta1: WPF ZIPs'
     '4.1.2-beta1: Avalonia-ZIPs' = '4.1.2-beta1: Avalonia ZIPs'
+    'Zusätzliche Paketnamen für alte Updater' = 'Additional package names for older updaters'
     'Avalonia-JSON je ZIP' = 'Avalonia JSON per ZIP'
     'Firmware-Hash-ZIP' = 'Firmware hash ZIP'
     'Update-Dateien verwenden vorhandene ZIPs.' = 'Update metadata uses existing ZIPs.'

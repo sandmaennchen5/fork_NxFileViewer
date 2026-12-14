@@ -101,6 +101,28 @@ try {
         (Test-Path -LiteralPath (Join-Path $matrixOutput "${prefix}_linux-x64-with-net"))) {
         throw 'The output matrix produced an unselected output format.'
     }
+    . (Join-Path $PSScriptRoot '../../tools/Publish-WorkflowTargets.ps1')
+    $selection = @('Windows arch win-x64', 'Windows zip with-net', 'compatibility package-names') -join [char]10
+    $platform = (Get-WorkflowPublishMatrix $selection '').include[0]
+    if (!$platform.packageNameAliases) { throw 'Package name compatibility selection was ignored.' }
+    $disabled = (Get-WorkflowPublishMatrix ($selection.Replace('compatibility package-names','## compatibility package-names')) '').include[0]
+    if ($disabled.packageNameAliases) { throw 'Commented package name compatibility was enabled.' }
+
+    $workflowOutput = Join-Path $root 'workflow-output'
+    $before = $global:publishSelectionCalls.Count
+    & (Join-Path $PSScriptRoot '../../tools/Publish-WorkflowPackages.ps1') -MatrixJson ($platform | ConvertTo-Json -Depth 6 -Compress) -OutputDirectory $workflowOutput -Version 4.1.1-beta9 -Applications Viewer -SkipFirmwareHashes
+    if ($global:publishSelectionCalls.Count -ne ($before + 1)) { throw 'The combined workflow made more than one publish call.' }
+    & $script -Version 4.1.1-beta9 -OutputDirectory $workflowOutput -Extras CompatibilityPackageNames
+    $aliasPath = Join-Path $workflowOutput 'NxFileViewerFork_v4.1.1-beta9_win-x64-with-net.zip'
+    $primaryPath = Join-Path $workflowOutput 'NXForge_v4.1.1-beta9_win-x64-with-net.zip'
+    if ((Get-FileHash -LiteralPath $aliasPath).Hash -cne (Get-FileHash -LiteralPath $primaryPath).Hash) {
+        throw 'The compatibility ZIP does not match the main package.'
+    }
+    $index = Get-Content -LiteralPath (Join-Path $workflowOutput 'nxfileviewer-packages.json') -Raw | ConvertFrom-Json
+    if (@($index.Packages | Where-Object AssetName -in @([IO.Path]::GetFileName($aliasPath),[IO.Path]::GetFileName($primaryPath))).Count -ne 2) {
+        throw 'The package index does not contain both package names.'
+    }
+
     Write-Host 'Publish selection passed: targeted apps, OS/architecture, .NET variants, -ViewerX64 and --ViewerX64.'
 }
 finally {

@@ -34,6 +34,7 @@ env:
     compatibility win40
     compatibility wpf41
     compatibility avalonia-beta1
+    ## compatibility package-names
 
 jobs:
   targets:
@@ -92,23 +93,12 @@ jobs:
         with:
           global-json-file: src/global.json
 
-      - name: Ensure PowerShell on Unix runners
+      - name: Ensure PowerShell (Linux and macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: sh ./.github/scripts/Ensure-UnixPowerShell.sh
 
-      - name: Build portable Viewer and LogViewer ZIPs
-        if: matrix.zipVariants[0] != null
-        shell: pwsh
-        env:
-          BUILD_RUNTIMES: ${{ toJSON(matrix.runtimes) }}
-          BUILD_VARIANTS: ${{ toJSON(matrix.zipVariants) }}
-        run: |
-          $runtimes = @($env:BUILD_RUNTIMES | ConvertFrom-Json)
-          $variants = @($env:BUILD_VARIANTS | ConvertFrom-Json | ForEach-Object { $_ -eq 'with-net' })
-          ./tools/Publish-Applications.ps1 -Framework Avalonia -Applications Viewer,LogViewer -RuntimeIdentifiers $runtimes -RuntimeVariants $variants -OutputDirectory Publish-Platform -SkipFirmwareHashes -NoCopy
-
-      - name: Build Explorer packages
+      - name: Build Explorer packages (Windows)
         if: matrix.platform == 'Windows'
         shell: pwsh
         env:
@@ -119,25 +109,25 @@ jobs:
               ./Publish.ps1 -OutputDirectory Publish-Platform -Extras Explorer -ExtraWindowsArchitectures $architectures
           }
 
-      - name: Install appimagetool
+      - name: Install appimagetool (Linux)
         if: matrix.appImage
         shell: bash
         run: bash ./.github/scripts/Install-AppImageTool.sh
 
-      - name: Build native Viewer and LogViewer packages
-        if: matrix.nativePackages[0] != null
+      - name: Build Viewer and LogViewer packages
         shell: pwsh
         env:
-          NATIVE_PACKAGES: ${{ toJSON(matrix.nativePackages) }}
-        run: ./tools/Publish-WorkflowNativePackages.ps1 -PackagesJson $env:NATIVE_PACKAGES -OutputDirectory Publish-Platform
+          BUILD_MATRIX: ${{ toJSON(matrix) }}
+        run: ./tools/Publish-WorkflowPackages.ps1 -MatrixJson $env:BUILD_MATRIX -OutputDirectory Publish-Platform -SkipFirmwareHashes
 
       - name: Generate update manifests
-        if: matrix.zipVariants[0] != null
         shell: pwsh
         env:
+          BUILD_PACKAGE_NAME_ALIASES: ${{ matrix.packageNameAliases }}
           BUILD_COMPATIBILITY: ${{ toJSON(matrix.compatibilityExtras) }}
         run: |
           $extra = @('UpdateManifest') + @($env:BUILD_COMPATIBILITY | ConvertFrom-Json)
+          if ($env:BUILD_PACKAGE_NAME_ALIASES -eq 'true') { $extra += 'CompatibilityPackageNames' }
           ./Publish.ps1 -OutputDirectory Publish-Platform -Extras $extra
 
       - name: Create platform archive

@@ -1,18 +1,20 @@
-<# Add NXForge download names to a compatibility release without changing the packages. #>
+<# Add the alternate download names without changing the packages. #>
 param(
     [Parameter(Mandatory)][string]$PackageDirectory,
-    [Parameter(Mandatory)][string]$Version
+    [Parameter(Mandatory)][string]$Version,
+    [ValidateSet('NxFileViewerFork', 'NXForge')][string]$SourcePrefix = 'NxFileViewerFork'
 )
 $ErrorActionPreference = 'Stop'
 $descriptorPath = Join-Path $PackageDirectory 'nxfileviewer-update.json'
 $indexPath = Join-Path $PackageDirectory 'nxfileviewer-packages.json'
-$descriptor = Get-Content -LiteralPath $descriptorPath -Raw | ConvertFrom-Json -AsHashtable
-$index = Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json -AsHashtable
+$descriptor = Get-Content -LiteralPath $descriptorPath -Raw | ConvertFrom-Json
+$index = Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json
 $versionPattern = [regex]::Escape($Version)
-$pattern = "^NxFileViewerFork(?:_v$($versionPattern)_(?:win|linux|osx)-.+\.(?:zip|dmg)|\.(?:Explorer_.+|FirmwareHashes_v$versionPattern)\.zip)$"
+$aliasPrefix = if ($SourcePrefix -ceq 'NXForge') { 'NxFileViewerFork' } else { 'NXForge' }
+$pattern = "^$SourcePrefix(?:_v$($versionPattern)_(?:win|linux|osx)-.+\.(?:zip|dmg)|\.(?:Explorer_.+|FirmwareHashes_v$versionPattern)\.zip)$"
 $aliases = @{}
 foreach ($file in Get-ChildItem -LiteralPath $PackageDirectory -File | Where-Object Name -Match $pattern) {
-    $name = $file.Name -creplace '^NxFileViewerFork', 'NXForge'
+    $name = $file.Name -creplace "^$SourcePrefix", $aliasPrefix
     $path = Join-Path $PackageDirectory $name
     $existing = @($index.Packages | Where-Object AssetName -CEQ $file.Name)
     if ($existing.Count -ne 1) { throw "Missing or duplicate package index entry for $($file.Name)." }
@@ -31,8 +33,7 @@ function Add-AliasEntries($entries) {
         if (!$aliases.ContainsKey($entry.AssetName)) { continue }
         $name = $aliases[$entry.AssetName]
         if ($name -cin $entries.AssetName) { continue }
-        $alias = [ordered]@{}
-        foreach ($field in $entry.Keys) { $alias[$field] = $entry[$field] }
+        $alias = $entry | Select-Object *
         $alias.AssetName = $name
         $alias
     }

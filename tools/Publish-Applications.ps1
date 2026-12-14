@@ -14,7 +14,7 @@ param(
     [ValidateSet('AppImage','Dmg','App')][string]$NativePackage,
     [switch]$SkipAvaloniaZipMetadata, [switch]$IncludeDmg, [switch]$IncludeAppImageZip,
     [string[]]$FormatTargets=@(),
-    $TargetOutputs,
+    $TargetOutputs, [switch]$WorkflowPackageLayout,
     [hashtable]$ApplicationVersions=@{}
 )
 $ErrorActionPreference='Stop'
@@ -253,7 +253,9 @@ try {
             $copyTarget = $CopyExecutableToTestDirectory -and $rid -eq $CopyRuntimeIdentifier -and $withRuntime -eq $CopyWithDotNet
             foreach ($nativeFormat in $target.Native.Keys) {
                 $nativeMode = $target.Native[$nativeFormat]
-                $appBundle = $nativeFormat -eq 'App' -and $null -ne $TargetOutputs
+                $sharedMacBundle = $WorkflowPackageLayout -and $target.Native.Contains("App") -and $target.Native.Contains("Dmg")
+                if ($sharedMacBundle -and $nativeFormat -eq "Dmg") { continue }
+                $appBundle = $nativeFormat -eq 'App' -and $null -ne $TargetOutputs -and !$WorkflowPackageLayout
                 $nativeName = $name
                 $nativeOutput = $output
                 $nativeZipSelected = $CreateZipArchives -and $app.Project -eq 'NxFileViewer.Avalonia'
@@ -264,10 +266,17 @@ try {
                     $formatName = "$name-$($nativeFormat.ToLowerInvariant())"
                     $nativeZipSelected = $nativeMode -in @('Zip','Both')
                     $nativeOutput = if ($nativeMode -in @('Folder','Both')) { Join-Path $output $formatName } else { Join-Path $stage "$formatName-native-output" }
-                    New-Item -ItemType Directory -Path $nativeOutput -Force | Out-Null
+                    if (!$WorkflowPackageLayout -or $nativeFormat -eq "AppImage") {
+                        New-Item -ItemType Directory -Path $nativeOutput -Force | Out-Null
+                    }
                 }
-                $nativeAsset = & (Join-Path $PSScriptRoot 'Publish-NativePackage.ps1') -Format $nativeFormat -Tool $nativeTool -RuntimeIdentifier $rid -Version $appVersion -AppName $prefix -AssetName $nativeName -PublishDirectory $publish -ExecutableName $executableName -OutputDirectory $nativeOutput -IncludeDmg:($IncludeDmg -and $nativeFormat -eq 'App') -AppBundle:$appBundle
-                if ($null -eq $TargetOutputs -or $nativeMode -in @('Folder','Both')) {
+                if ($WorkflowPackageLayout -and $nativeFormat -in @("App", "Dmg")) {
+                    # The native packager writes the app ZIP and DMG directly from the same bundle.
+                    $nativeOutput = $output
+                    $nativeZipSelected = $false
+                }
+                $nativeAsset = & (Join-Path $PSScriptRoot 'Publish-NativePackage.ps1') -Format $nativeFormat -Tool $nativeTool -RuntimeIdentifier $rid -Version $appVersion -AppName $prefix -AssetName $nativeName -PublishDirectory $publish -ExecutableName $executableName -OutputDirectory $nativeOutput -IncludeDmg:(($sharedMacBundle -or $IncludeDmg) -and $nativeFormat -eq 'App') -AppBundle:$appBundle
+                if ($null -eq $TargetOutputs -or $nativeMode -in @('Folder','Both') -or ($WorkflowPackageLayout -and $nativeFormat -eq "App")) {
                     Write-Host "$nativeFormat package: $nativeAsset"
                 }
                 if ($nativeFormat -eq 'AppImage' -and ($nativeZipSelected -or $IncludeAppImageZip)) {

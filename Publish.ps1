@@ -47,7 +47,7 @@ param(
     [switch]$All,
     [switch]$ReleasePackages,
     [switch]$InstallMissingTools,
-    [ValidateSet('Explorer','Updater','UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1')][string[]]$Extras=@(),
+    [ValidateSet('Explorer','Updater','UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1','CompatibilityPackageNames')][string[]]$Extras=@(),
     [ValidateSet('Zip','Folder','Both')][string]$ExplorerOutputFormat='Zip',
     [ValidateSet('x64','x86','arm64')][string[]]$ExtraWindowsArchitectures=@('x64','x86','arm64'),
     [ValidateSet('Avalonia')][string[]]$UpdateFrameworks=@('Avalonia'),
@@ -460,7 +460,7 @@ function Write-ReleaseDescriptor([switch]$IncludeExplorer, [switch]$RequireExplo
         $checksums[$package.AssetName] = $package.Sha256
     }
     $entries = @(Get-ChildItem -LiteralPath $OutDirRoot -File | Where-Object Extension -in @('.zip', '.AppImage', '.dmg') | Sort-Object Name | ForEach-Object {
-        $framework = if ($_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip' -or $_.Name -like '*_Avalonia_*' -or $_.Name -match '^(?:NXForge|NxFileViewerFork)(?:\.LogViewer)?_v[^_]+_(?:win|linux|osx)-') { 'Avalonia' } else { 'Auxiliary' }
+        $framework = if ($_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip' -or $_.Name -like '*.AppImage.zip' -or $_.Name -like '*_Avalonia_*' -or $_.Name -match '^(?:NXForge|NxFileViewerFork)(?:\.LogViewer)?_v[^_]+_(?:win|linux|osx)-') { 'Avalonia' } else { 'Auxiliary' }
         $hash = if ($checksums.ContainsKey($_.Name)) { $checksums[$_.Name] } else { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
         [ordered]@{ AssetName=$_.Name; Framework=$framework; Sha256=$hash }
     })
@@ -478,7 +478,8 @@ try {
         $compatibilityWpf41 = $allCompatibility -or 'CompatibilityWpf41' -in $Extras
         $compatibilityAvaloniaBeta1 = $allCompatibility -or 'CompatibilityAvaloniaBeta1' -in $Extras
         $writeCompatibility = $compatibilityWin40 -or $compatibilityWpf41 -or $compatibilityAvaloniaBeta1
-        $writeUpdateManifest = $writeCompatibility -or 'UpdateManifest' -in $Extras -or 'Updater' -in $Extras
+        $packageNameAliases = 'CompatibilityPackageNames' -in $Extras
+        $writeUpdateManifest = $writeCompatibility -or $packageNameAliases -or 'UpdateManifest' -in $Extras -or 'Updater' -in $Extras
         $explorerArchitectures = @($ExtraWindowsArchitectures | Where-Object { $_ -in @('x64','arm64') } | Select-Object -Unique)
         if ('Explorer' -in $Extras) {
             if (!$explorerArchitectures.Count) { Write-Warning 'Explorer requires a Windows x64 or ARM64 target.' }
@@ -512,11 +513,14 @@ try {
                 }
             }
             $nativeUpdateAssets = @(Get-ChildItem -LiteralPath $OutDirRoot -File | Where-Object {
-                $_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip'
+                $_.Extension -in @('.AppImage', '.dmg') -or $_.Name -like '*.app.zip' -or $_.Name -like '*.AppImage.zip'
             })
             if ($writeUpdateManifest -and ($AvaloniaReleasePackages.Count -or $nativeUpdateAssets.Count)) {
                 $compatibility = @(if ($writeCompatibility) { New-CompatibilityUpdatePackages $AvaloniaReleasePackages $compatibilityWin40 $compatibilityWpf41 $compatibilityAvaloniaBeta1 })
                 Write-ReleaseDescriptor -IncludeExplorer -AvaloniaPackages $AvaloniaReleasePackages -CompatibilityWindowsPackages $compatibility
+                if ($packageNameAliases) {
+                    & (Join-Path $PSScriptRoot '.github/scripts/Add-NXForgeReleaseAliases.ps1') -PackageDirectory $OutDirRoot -Version $AppVersion -SourcePrefix $releaseArchivePrefix
+                }
                 Write-Host "Update manifest: $(Join-Path $OutDirRoot 'nxfileviewer-update.json')"
                 $found = $true
             }

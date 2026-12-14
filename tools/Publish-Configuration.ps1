@@ -223,7 +223,7 @@ function Assert-PublishConfiguration($Config) {
     if ($Config.PSObject.Properties['Extras']) {
         if ($Config.Extras -isnot [array] -or $Config.Extras.Count -gt 8) { throw 'Invalid release extras selection.' }
         foreach ($extra in $Config.Extras) {
-            if ($extra -notin @('Explorer','Updater','UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1')) { throw "Unknown release extra: $extra" }
+            if ($extra -notin @('Explorer','Updater','UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1','CompatibilityPackageNames')) { throw "Unknown release extra: $extra" }
         }
     }
     if ($Config.PSObject.Properties['Versions']) {
@@ -531,7 +531,7 @@ function Invoke-PublishConfiguration($Config,[string]$RepositoryRoot,[string]$Ve
                 Where-Object { $_ -like 'win-*' } | ForEach-Object { ($_ -split '-')[1] } | Select-Object -Unique)
         }
         if ($versions.Explorer) { $extraOptions.ExplorerPackageVersion = $versions.Explorer }
-        $metadataExtras = @(foreach ($extra in @('UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1')) {
+        $metadataExtras = @(foreach ($extra in @('UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1','CompatibilityPackageNames')) {
             if ($extra -in $Config.Extras -or ($extra -eq 'UpdateManifest' -and 'Updater' -in $Config.Extras)) { $extra }
         })
         foreach ($extra in @('Explorer','Metadata')) {
@@ -767,6 +767,7 @@ function Show-PublishWorkflowDialog($Owner, [string]$RepositoryRoot, $Translate=
                 'compatibility win40' { '4.0.0-beta.1 bis 4.0.x / Windows-Hilfsupdater' }
                 'compatibility wpf41' { '4.1.0-beta1 bis 4.1.2-beta1 / WPF-ZIPs' }
                 'compatibility avalonia-beta1' { '4.1.2-beta1 / Avalonia-ZIPs' }
+                'compatibility package-names' { 'Zusätzliche Paketnamen für alte Updater' }
                 default { $target }
             }
             $label = New-Object System.Windows.Forms.Label
@@ -934,6 +935,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
         '4.0.0-beta.1 bis 4.0.x: Windows-Hilfsupdater' = 'CompatibilityWin40'
         '4.1.0-beta1 bis 4.1.2-beta1: WPF-ZIPs' = 'CompatibilityWpf41'
         '4.1.2-beta1: Avalonia-ZIPs' = 'CompatibilityAvaloniaBeta1'
+        'Zusätzliche Paketnamen für alte Updater' = 'CompatibilityPackageNames'
         'Avalonia-JSON je ZIP' = 'AvaloniaZipMetadata'
         'Firmware-Hash-ZIP' = $null
     }
@@ -941,6 +943,7 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
         param($Value)
         foreach ($item in $extraItems.Keys) {
             if ($null -eq $extraItems[$item]) { [bool]$Value.FirmwareHashes }
+            elseif ($extraItems[$item] -eq 'CompatibilityPackageNames') { 'CompatibilityPackageNames' -in $Value.Extras }
             elseif ($extraItems[$item] -like 'Compatibility*') { $extraItems[$item] -in $Value.Extras -or 'UpdateCompatibility' -in $Value.Extras }
             elseif ($extraItems[$item] -eq 'AvaloniaZipMetadata') { 'AvaloniaZipMetadata' -in $Value.Extras }
             else { $Value.IncludeReleaseExtras -or $extraItems[$item] -in $Value.Extras -or ($item -eq 'Updatemanifest' -and 'Updater' -in $Value.Extras) }
