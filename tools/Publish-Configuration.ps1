@@ -112,8 +112,8 @@ function Get-PublishFormatTargets {
 
 function Get-PublishApplicationNames {
     [ordered]@{
-        AvaloniaViewer='NxFileViewerFork'
-        AvaloniaLogViewer='NxFileViewerFork.LogViewer'
+        AvaloniaViewer='NXForge'
+        AvaloniaLogViewer='NXForge.LogViewer'
     }
 }
 function Get-PublishOutputMatrix($Config) {

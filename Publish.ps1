@@ -8,7 +8,7 @@
 param(
     [string]$OutputDirectory = "Publish",
     [string]$Version,
-    [string]$PackageName = $(if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { "NxFileViewerFork" } else { "NXForge" }),
+    [string]$PackageName = $(if ($env:NXFORGE_RELEASE_TAG -cmatch '^nxforge-v') { "NxFileViewerFork" } else { "NXForge" }),
     [string]$ExecutableName,
     [string]$ExplorerPublisher = 'CN=NxFileViewer Fork',
     [string]$ExplorerCertificateThumbprint,
@@ -200,12 +200,12 @@ if ($PackageName -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$' -or $PackageName.
 & (Join-Path $PSScriptRoot 'src/config/Validate-DefaultSettings.ps1')
 & (Join-Path $PSScriptRoot 'src/config/Validate-MasterKeys.ps1')
 $AppName = $PackageName
-$releaseArchivePrefix = if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
+$releaseArchivePrefix = if ($env:NXFORGE_RELEASE_TAG -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
 $ProjectPath = Join-Path $PSScriptRoot "src/NXForge/NXForge.csproj"
 $PublishedExecutableName = (Select-Xml -LiteralPath $ProjectPath -XPath "//Project/PropertyGroup/AssemblyName").Node.InnerText
 if (!$PublishedExecutableName) { $PublishedExecutableName = [IO.Path]::GetFileNameWithoutExtension($ProjectPath) }
 $PublishedExecutableName += '.exe'
-if (!$ExecutableName) { $ExecutableName = $PublishedExecutableName }
+if (!$ExecutableName) { $ExecutableName = "$releaseArchivePrefix.exe" }
 if ([IO.Path]::GetFileName($ExecutableName) -cne $ExecutableName -or $ExecutableName -notmatch '(?i)\.exe$' -or
     $ExecutableName -in @('dotnet.exe','NxFileViewerFork.Open.exe') -or $ExecutableName.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
     throw 'Supply a plain main executable filename ending in .exe.'
@@ -532,7 +532,7 @@ try {
             if ($selection.StartsWith('LogViewer')) {
                 $selectedProject = Join-Path $PSScriptRoot 'src/NXForge.LogViewer/NXForge.LogViewer.csproj'
                 $builtExe = 'NxFileViewerFork.LogViewer.exe'
-                $targetExe = $builtExe
+                $targetExe = "$releaseArchivePrefix.LogViewer.exe"
                 $releaseName = "$releaseArchivePrefix.LogViewer_v$($AppVersion)$($suffix)_$architecture"
             } else {
                 $selectedProject = $ProjectPath

@@ -81,7 +81,7 @@ $targets = @(foreach ($rid in ($RuntimeIdentifiers | Select-Object -Unique)) {
     }
 })
 $CopyExecutables=@(foreach($app in $projects){
-    $exe=if($app.Project -like '*LogViewer*'){'NxFileViewerFork.LogViewer'}else{'NxFileViewerFork'}
+    $exe = $applicationNames[$Framework+$app.Kind]
     $exe+=$(if($CopyRuntimeIdentifier -like 'win-*'){'.exe'}else{''})
     @{Project=$app.Project;Name=$exe}
 })
@@ -171,8 +171,8 @@ try {
             $withRuntime = $target.WithRuntime
             $dotnetVariant = if ($withRuntime) { 'with-net' } else { 'without-net' }
             $prefix = $applicationNames[$Framework+$app.Kind]
-            if ($env:GITHUB_REF_NAME -notmatch '^nxforge-v') {
-                $prefix = $prefix -replace '^NxFileViewerFork', 'NXForge'
+            if ($env:NXFORGE_RELEASE_TAG -cmatch '^nxforge-v') {
+                $prefix = $prefix -creplace '^NXForge', 'NxFileViewerFork'
             }
             $name = "${prefix}_v${appVersion}_$rid-$dotnetVariant"
             $publish = Join-Path $stage $name
@@ -311,7 +311,7 @@ try {
         }
     }
     if ($CreateZipArchives -and !$SkipFirmwareHashes) {
-        $hashPrefix = if ($env:GITHUB_REF_NAME -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
+        $hashPrefix = if ($env:NXFORGE_RELEASE_TAG -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
         $hashZip = Join-Path $output "$hashPrefix.FirmwareHashes_v${Version}.zip"
         $hashRoot = New-PublishFirmwareHashesZip $RepositoryRoot $stage $hashZip
         Write-Host "ZIP: $hashZip"

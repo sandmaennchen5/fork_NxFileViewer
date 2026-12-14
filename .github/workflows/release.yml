@@ -7,6 +7,13 @@ on:
       - '[0-9]*'
       - 'nxforge-v[0-9]*'
 
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and publish
+        required: true
+        type: string
+
 # Each line selects one platform, file format and .NET variant. Use ## to disable it.
 env:
   RELEASE_RUNNERS: |
@@ -70,7 +77,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -78,17 +85,20 @@ jobs:
     name: Validate release tag
     runs-on: ubuntu-latest
     outputs:
+      tag: ${{ steps.tag.outputs.tag }}
       version: ${{ steps.tag.outputs.version }}
       display-name: ${{ steps.tag.outputs.display-name }}
       prerelease: ${{ steps.tag.outputs.prerelease }}
       matrix: ${{ steps.tag.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.release_tag || github.ref_name }}
       - name: Validate release tag
         id: tag
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RELEASE_TAG -cnotmatch '^(?:(?<nxforge>nxforge-)v|v?)(?<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-beta[0-9]*)?)$') {
@@ -102,6 +112,7 @@ jobs:
           }
           $displayName = $project.SelectSingleNode('/Project/PropertyGroup/ViewerDisplayName').InnerText
           $prerelease = $version.Contains('-').ToString().ToLowerInvariant()
+          "tag=$env:RELEASE_TAG" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           "display-name=$displayName" >> $env:GITHUB_OUTPUT
           "prerelease=$prerelease" >> $env:GITHUB_OUTPUT
@@ -123,6 +134,8 @@ jobs:
     steps:
       - name: Checkout tag
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v6
         with:
@@ -141,9 +154,11 @@ jobs:
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          NXFORGE_RELEASE_TAG: ${{ needs.validate.outputs.tag }}
           RELEASE_RUNTIMES: ${{ toJSON(matrix.runtimes) }}
           RELEASE_VARIANTS: ${{ toJSON(matrix.zipVariants) }}
         run: |
+          $env:GITHUB_REF_NAME = $env:NXFORGE_RELEASE_TAG
           $runtimes = @($env:RELEASE_RUNTIMES | ConvertFrom-Json)
           $variants = @($env:RELEASE_VARIANTS | ConvertFrom-Json | ForEach-Object { $_ -eq 'with-net' })
           ./tools/Publish-Applications.ps1 -Framework Avalonia -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Avalonia -RuntimeIdentifiers $runtimes -RuntimeVariants $variants -SkipFirmwareHashes:(!$IsWindows) -AllTargets -NoCopy
@@ -169,8 +184,11 @@ jobs:
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          NXFORGE_RELEASE_TAG: ${{ needs.validate.outputs.tag }}
           NATIVE_PACKAGES: ${{ toJSON(matrix.nativePackages) }}
-        run: ./tools/Publish-WorkflowNativePackages.ps1 -PackagesJson $env:NATIVE_PACKAGES -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Native
+        run: |
+          $env:GITHUB_REF_NAME = $env:NXFORGE_RELEASE_TAG
+          ./tools/Publish-WorkflowNativePackages.ps1 -PackagesJson $env:NATIVE_PACKAGES -Applications Viewer -Version $env:RELEASE_VERSION -OutputDirectory Publish-Native
 
       - name: Upload native Avalonia packages
         if: matrix.nativePackages[0] != null
@@ -202,6 +220,8 @@ jobs:
     steps:
       - name: Checkout tag
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.validate.outputs.tag }}
 
       - name: Test publish configuration
         shell: powershell
@@ -239,7 +259,8 @@ jobs:
         id: publish
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          NXFORGE_RELEASE_TAG: ${{ needs.validate.outputs.tag }}
           RELEASE_VERSION: ${{ needs.validate.outputs.version }}
           RELEASE_DISPLAY_NAME: ${{ needs.validate.outputs.display-name }}
           RELEASE_PRERELEASE: ${{ needs.validate.outputs.prerelease }}
@@ -263,6 +284,7 @@ jobs:
               }
           }
 
+          $env:GITHUB_REF_NAME = $env:NXFORGE_RELEASE_TAG
           $version = [regex]::Escape($env:RELEASE_VERSION)
           $prefix = if ($env:RELEASE_TAG -cmatch '^nxforge-v') { 'NxFileViewerFork' } else { 'NXForge' }
           $explorerArchitectures = @()
@@ -367,9 +389,11 @@ jobs:
           if (!$existing -or $existing.draft) { "published=true" >> $env:GITHUB_OUTPUT }
 
   notify-discord:
-    needs: release
+    needs: [validate, release]
     if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.published == 'true' }}
     uses: ./.github/workflows/discord-release.yml
+    with:
+      release_tag: ${{ needs.validate.outputs.tag }}
     secrets:
       DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
       DISCORD_PRERELEASE_WEBHOOK: ${{ secrets.DISCORD_PRERELEASE_WEBHOOK }}
