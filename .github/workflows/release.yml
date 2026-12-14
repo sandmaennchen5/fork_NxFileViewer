@@ -19,11 +19,11 @@ env:
   RELEASE_RUNNERS: |
     Windows windows-latest
     Linux ubuntu-latest
-    macOS macos-15-intel
+    macOS self-macos
   PRERELEASE_RUNNERS: |
     Windows windows-latest
     Linux ubuntu-latest
-    macOS macos-15-intel
+    macOS self-macos
   RELEASE_TARGETS: |
     Windows arch win-x64
     Windows arch win-x86
