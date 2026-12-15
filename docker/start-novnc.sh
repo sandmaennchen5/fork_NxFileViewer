@@ -24,6 +24,13 @@ if [[ "$(id -u)" == 0 ]]; then
         echo "PUID and PGID must be numeric." >&2
         exit 1
     fi
+    # The session bus resolves the effective UID through the container's account database.
+    if ! awk -F: -v id="$PGID" '$3 == id { found = 1 } END { exit !found }' /etc/group; then
+        printf 'nxforge-g%s:x:%s:\n' "$PGID" "$PGID" >> /etc/group
+    fi
+    if ! awk -F: -v id="$PUID" '$3 == id { found = 1 } END { exit !found }' /etc/passwd; then
+        printf 'nxforge-u%s:x:%s:%s:NXForge:/home/app:/sbin/nologin\n' "$PUID" "$PUID" "$PGID" >> /etc/passwd
+    fi
     chown -R "$PUID:$PGID" "$NXFORGE_DATA_DIRECTORY" /home/app
     exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups "$0" "$@"
 fi
@@ -67,7 +74,17 @@ if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     session_bus_dir="$(mktemp -d)"
     export DBUS_SESSION_BUS_ADDRESS="unix:path=$session_bus_dir/bus"
     dbus-daemon --session --nofork --address="$DBUS_SESSION_BUS_ADDRESS" &
-    children+=("$!")
+    bus_pid=$!
+    children+=("$bus_pid")
+    for ((attempt = 0; attempt < 100; attempt++)); do
+        if [[ -S "$session_bus_dir/bus" ]]; then break; fi
+        if ! kill -0 "$bus_pid" 2>/dev/null; then break; fi
+        sleep 0.1
+    done
+    if [[ ! -S "$session_bus_dir/bus" ]] || ! kill -0 "$bus_pid" 2>/dev/null; then
+        echo "D-Bus session did not become ready for UID $(id -u)" >&2
+        exit 1
+    fi
 fi
 
 Xvfb "$DISPLAY" -screen 0 "${NXFORGE_SCREEN_SIZE:-1600x900x24}" -nolisten tcp &
@@ -85,15 +102,15 @@ if ! xdpyinfo >/dev/null 2>&1; then
     exit 1
 fi
 
-openbox &
-openbox_pid=$!
-children+=("$openbox_pid")
+fluxbox &
+fluxbox_pid=$!
+children+=("$fluxbox_pid")
 
 # Avalonia needs the window manager advertised on the display before it creates any windows.
 wm_ready=false
 for ((attempt = 0; attempt < 100; attempt++)); do
-    if ! kill -0 "$openbox_pid" 2>/dev/null; then
-        echo "Openbox exited before it became ready" >&2
+    if ! kill -0 "$fluxbox_pid" 2>/dev/null; then
+        echo "Fluxbox exited before it became ready" >&2
         exit 1
     fi
     if xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id # 0x[1-9a-fA-F]'; then
@@ -103,7 +120,7 @@ for ((attempt = 0; attempt < 100; attempt++)); do
     sleep 0.1
 done
 if ! "$wm_ready"; then
-    echo "Openbox did not become ready" >&2
+    echo "Fluxbox did not become ready" >&2
     exit 1
 fi
 x11vnc -display "$DISPLAY" -rfbport 5900 -nopw -forever -shared &
@@ -113,9 +130,9 @@ children+=("$!")
 while true; do
     dotnet /opt/nxforge/NxFileViewerFork.dll "$@" &
     viewer=$!
-    wait -n "$viewer" "$openbox_pid" || true
-    if ! kill -0 "$openbox_pid" 2>/dev/null; then
-        echo "Openbox exited while NXForge was running" >&2
+    wait -n "$viewer" "$fluxbox_pid" || true
+    if ! kill -0 "$fluxbox_pid" 2>/dev/null; then
+        echo "Fluxbox exited while NXForge was running" >&2
         kill "$viewer" 2>/dev/null || true
         wait "$viewer" 2>/dev/null || true
         exit 1

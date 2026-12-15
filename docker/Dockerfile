@@ -11,7 +11,7 @@ RUN dotnet publish NXForge/NXForge.csproj -c Release -o /publish \
 FROM mcr.microsoft.com/dotnet/runtime:10.0-noble
 RUN apt-get update && apt-get install -y --no-install-recommends \
     dbus libglib2.0-bin thunar fonts-dejavu-core libfontconfig1 libgl1 libice6 libsm6 libx11-6 libxext6 libxi6 \
-    libxrandr2 novnc openbox util-linux websockify x11-utils x11vnc xvfb \
+    libxrandr2 novnc fluxbox util-linux websockify x11-utils x11vnc xvfb \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/nxforge
 COPY --from=build /publish/ ./

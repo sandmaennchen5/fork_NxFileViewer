@@ -19,7 +19,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - Open Windows file associations directly with NXForge and group Explorer multi-selection in one batch. Migrate existing commands and remove the old helper files.
-- Restore title bars and window controls in Docker by waiting for Openbox before launching NXForge.
+- Restore Docker window controls with Fluxbox and start D-Bus correctly for custom container user IDs.
 
 ## [1.0.3] - 2026-12-15
 
