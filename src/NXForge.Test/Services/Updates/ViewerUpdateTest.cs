@@ -264,8 +264,9 @@ public sealed class ViewerUpdateTest : IDisposable
         Directory.CreateDirectory(stage);
         var target = Path.Combine(_root, "NxFileViewer.exe");
         File.WriteAllText(target, "previous executable");
-        var associationLauncher = Emignatik.NxFileViewer.Services.FileAssociations.ForkAssociationLauncher.Ensure(target);
-        var originalLauncher = File.ReadAllBytes(associationLauncher);
+        var associationLauncher = Emignatik.NxFileViewer.Services.FileAssociations.ForkAssociationLauncher.PathFor(target);
+        var originalLauncher = Emignatik.NxFileViewer.Services.FileAssociations.ForkAssociationLauncher.Payload();
+        File.WriteAllBytes(associationLauncher, originalLauncher);
         File.WriteAllText(Path.Combine(_root, "prod.keys"), "private user data");
         Directory.CreateDirectory(Path.Combine(_root, "Plugins"));
         File.WriteAllText(Path.Combine(_root, "Plugins", "plugin.txt"), "plugin data");

@@ -86,7 +86,26 @@ if ! xdpyinfo >/dev/null 2>&1; then
 fi
 
 openbox &
-children+=("$!")
+openbox_pid=$!
+children+=("$openbox_pid")
+
+# Avalonia needs the window manager advertised on the display before it creates any windows.
+wm_ready=false
+for ((attempt = 0; attempt < 100; attempt++)); do
+    if ! kill -0 "$openbox_pid" 2>/dev/null; then
+        echo "Openbox exited before it became ready" >&2
+        exit 1
+    fi
+    if xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id # 0x[1-9a-fA-F]'; then
+        wm_ready=true
+        break
+    fi
+    sleep 0.1
+done
+if ! "$wm_ready"; then
+    echo "Openbox did not become ready" >&2
+    exit 1
+fi
 x11vnc -display "$DISPLAY" -rfbport 5900 -nopw -forever -shared &
 children+=("$!")
 websockify --web /usr/share/novnc 6080 127.0.0.1:5900 &
@@ -94,9 +113,13 @@ children+=("$!")
 while true; do
     dotnet /opt/nxforge/NxFileViewerFork.dll "$@" &
     viewer=$!
-    set +e
-    wait "$viewer"
-    set -e
+    wait -n "$viewer" "$openbox_pid" || true
+    if ! kill -0 "$openbox_pid" 2>/dev/null; then
+        echo "Openbox exited while NXForge was running" >&2
+        kill "$viewer" 2>/dev/null || true
+        wait "$viewer" 2>/dev/null || true
+        exit 1
+    fi
 
     set +e
     xmessage -center -buttons "App starten:0,Container neu starten:75,Container herunterfahren:1" \

@@ -8,6 +8,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-15
+
+### Changed
+
+- Omit the legacy Windows package manifest from regular NXForge releases. Keep it in transition packages for older updaters.
+- Keep the program license in the Info tab and omit the standalone license from Viewer downloads.
+- Updated System.Security.Cryptography.Pkcs from 10.0.15 to 10.0.16.
+
+### Fixed
+
+- Open Windows file associations directly with NXForge and group Explorer multi-selection in one batch. Migrate existing commands and remove the old helper files.
+- Restore title bars and window controls in Docker by waiting for Openbox before launching NXForge.
+
 ## [1.0.3] - 2026-12-15
 
 ### Changed

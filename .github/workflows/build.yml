@@ -31,10 +31,6 @@ env:
     macOS app without-net
     macOS dmg with-net
     macOS dmg without-net
-    compatibility win40
-    compatibility wpf41
-    compatibility avalonia-beta1
-    ## compatibility package-names
 
 jobs:
   targets:
@@ -122,13 +118,7 @@ jobs:
 
       - name: Generate update manifests
         shell: pwsh
-        env:
-          BUILD_PACKAGE_NAME_ALIASES: ${{ matrix.packageNameAliases }}
-          BUILD_COMPATIBILITY: ${{ toJSON(matrix.compatibilityExtras) }}
-        run: |
-          $extra = @('UpdateManifest') + @($env:BUILD_COMPATIBILITY | ConvertFrom-Json)
-          if ($env:BUILD_PACKAGE_NAME_ALIASES -eq 'true') { $extra += 'CompatibilityPackageNames' }
-          ./Publish.ps1 -OutputDirectory Publish-Platform -Extras $extra
+        run: ./Publish.ps1 -OutputDirectory Publish-Platform -Extras UpdateManifest
 
       - name: Create platform archive
         id: archive

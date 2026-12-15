@@ -16,7 +16,7 @@ internal static partial class AvaloniaAppUpdater
     private const string CompletedBackup = "backup-complete.json";
     private static readonly string[] UpdateExecutables =
         [BrandedWindowsExecutable, "NxFileViewer", "NxFileViewer.exe", "NxFileViewerFork.Avalonia", "NxFileViewerFork.Avalonia.exe", "NxFileViewerFork", "NxFileViewerFork.exe"];
-    private static string[] UpdateNames(string executable) => IsAppImageName(executable) ? [executable] : [executable, ManifestName, LegacyManifestName, "LICENSE.txt", "start.sh", "install-shortcut.sh", "nxfv-icon.png", "nxfileviewer-package.json"];
+    private static string[] UpdateNames(string executable) => IsAppImageName(executable) ? [executable] : [executable, ..PackageMetadataNames, "LICENSE.txt", "start.sh", "install-shortcut.sh", "nxfv-icon.png"];
     private static string NewStagePath(string root) => Path.Combine(root, "update-" + Guid.NewGuid().ToString("N"));
     private static bool IsStageName(string path) => Regex.IsMatch(Path.GetFileName(path), @"\A(?:update|avalonia)-[a-f0-9]{32}\z");
     private static FileStream OpenUpdateLock(string updates) =>

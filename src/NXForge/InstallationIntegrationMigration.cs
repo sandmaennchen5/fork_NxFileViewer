@@ -339,7 +339,7 @@ internal static class InstallationIntegrationMigration
     [SupportedOSPlatform("windows")]
     private static async Task MigrateWindowsAsync(string previous, string current, Action<string> report, bool upgradeExplorer)
     {
-        Attempt(() => MigrateWindowsAssociations(previous, current), report);
+        Attempt(() => ForkFileAssociations.Migrate(previous, current), report);
         var migrateModern = false;
         Attempt(() => migrateModern = MigrateWindowsExplorer(previous, current), report);
         if (!SamePath(previous, current)) Attempt(() => MigrateWindowsShortcuts(previous, current, report), report);
@@ -350,32 +350,6 @@ internal static class InstallationIntegrationMigration
                 await ExplorerIntegration.InstallModernFromRelease(includePrereleases: false);
         }
         catch (Exception error) when (IntegrationError(error)) { report(error.Message); }
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static void MigrateWindowsAssociations(string previous, string current)
-    {
-        using var user = ExplorerRegistration.UserRegistry();
-        using var association = user.OpenSubKey(@"Software\Classes\" + ForkFileAssociations.ProgId + @"\shell\open\command");
-        var command = association?.GetValue("") as string;
-        if (ForkAssociationLauncher.PointsTo(command, previous) || IsOpenCommandFor(command, previous))
-            ForkFileAssociations.Register(current);
-
-        var applicationPath = @"Software\Classes\Applications\" + Path.GetFileName(previous);
-        using (var open = user.OpenSubKey(applicationPath + @"\shell\open\command", true))
-        {
-            if (IsOpenCommandFor(open?.GetValue("") as string, previous))
-            {
-                var launcher = ForkAssociationLauncher.Ensure(current);
-                open!.SetValue("", "\"" + launcher + "\" \"%1\"");
-                using var application = user.OpenSubKey(applicationPath, true);
-                application?.SetValue("FriendlyAppName", ViewerBrand.DisplayName);
-                using var icon = user.OpenSubKey(applicationPath + @"\DefaultIcon", true);
-                if (SamePath(icon?.GetValue("") as string, "\"" + previous + "\",0"))
-                    icon!.SetValue("", "\"" + current + "\",0");
-                ExplorerRegistration.NotifyShell();
-            }
-        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -410,9 +384,6 @@ internal static class InstallationIntegrationMigration
             return;
         }
     }
-
-    private static bool IsOpenCommandFor(string? command, string executable) =>
-        SamePath(command, "\"" + executable + "\" \"%1\"") || SamePath(command, "\"" + executable + "\" \"%L\"");
 
     [SupportedOSPlatform("windows")]
     private static void MigrateWindowsShortcuts(string previous, string current, Action<string> report)

@@ -531,9 +531,7 @@ function Invoke-PublishConfiguration($Config,[string]$RepositoryRoot,[string]$Ve
                 Where-Object { $_ -like 'win-*' } | ForEach-Object { ($_ -split '-')[1] } | Select-Object -Unique)
         }
         if ($versions.Explorer) { $extraOptions.ExplorerPackageVersion = $versions.Explorer }
-        $metadataExtras = @(foreach ($extra in @('UpdateManifest','AvaloniaZipMetadata','UpdateCompatibility','CompatibilityWin40','CompatibilityWpf41','CompatibilityAvaloniaBeta1','CompatibilityPackageNames')) {
-            if ($extra -in $Config.Extras -or ($extra -eq 'UpdateManifest' -and 'Updater' -in $Config.Extras)) { $extra }
-        })
+        $metadataExtras = @(if ($Config.Extras | Where-Object { $_ -ne 'Explorer' }) { 'UpdateManifest' })
         foreach ($extra in @('Explorer','Metadata')) {
             $selectedExtras = if ($extra -eq 'Metadata') { $metadataExtras } elseif ($extra -in $Config.Extras) { @($extra) }
             if (!$selectedExtras) { continue }
@@ -763,13 +761,6 @@ function Show-PublishWorkflowDialog($Owner, [string]$RepositoryRoot, $Translate=
         for ($i=0; $i -lt $targets.Count; $i++) {
             $target = $targets[$i] -creplace ' without-net$', (' / ' + (& $Translate 'ohne .NET')) -creplace ' with-net$', (' / ' + (& $Translate 'mit .NET'))
             $target = $target -creplace ' arch ', (' / ' + (& $Translate 'Architektur') + ': ') -creplace ' app /', ' / App (ZIP) /' -creplace ' dmg /', ' / DMG /' -creplace ' appimage /', ' / AppImage /' -creplace ' zip /', (' / ' + (& $Translate 'Programm-ZIP') + ' /')
-            $target = switch ($target) {
-                'compatibility win40' { '4.0.0-beta.1 bis 4.0.x / Windows-Hilfsupdater' }
-                'compatibility wpf41' { '4.1.0-beta1 bis 4.1.2-beta1 / WPF-ZIPs' }
-                'compatibility avalonia-beta1' { '4.1.2-beta1 / Avalonia-ZIPs' }
-                'compatibility package-names' { 'Zusätzliche Paketnamen für alte Updater' }
-                default { $target }
-            }
             $label = New-Object System.Windows.Forms.Label
             $label.Text = & $Translate $target
             $label.SetBounds(15, (133+26*$i), 275, 24)
@@ -932,20 +923,12 @@ function Show-PublishConfigurationMenu($Config,[string]$ConfigPath,[string]$Prof
     & $loadExtraPackageFormats $Config
     $extraItems = [ordered]@{
         'Updatemanifest' = 'Updatemanifest'
-        '4.0.0-beta.1 bis 4.0.x: Windows-Hilfsupdater' = 'CompatibilityWin40'
-        '4.1.0-beta1 bis 4.1.2-beta1: WPF-ZIPs' = 'CompatibilityWpf41'
-        '4.1.2-beta1: Avalonia-ZIPs' = 'CompatibilityAvaloniaBeta1'
-        'Zusätzliche Paketnamen für alte Updater' = 'CompatibilityPackageNames'
-        'Avalonia-JSON je ZIP' = 'AvaloniaZipMetadata'
         'Firmware-Hash-ZIP' = $null
     }
     $extraChecks = {
         param($Value)
         foreach ($item in $extraItems.Keys) {
             if ($null -eq $extraItems[$item]) { [bool]$Value.FirmwareHashes }
-            elseif ($extraItems[$item] -eq 'CompatibilityPackageNames') { 'CompatibilityPackageNames' -in $Value.Extras }
-            elseif ($extraItems[$item] -like 'Compatibility*') { $extraItems[$item] -in $Value.Extras -or 'UpdateCompatibility' -in $Value.Extras }
-            elseif ($extraItems[$item] -eq 'AvaloniaZipMetadata') { 'AvaloniaZipMetadata' -in $Value.Extras }
             else { $Value.IncludeReleaseExtras -or $extraItems[$item] -in $Value.Extras -or ($item -eq 'Updatemanifest' -and 'Updater' -in $Value.Extras) }
         }
     }.GetNewClosure()

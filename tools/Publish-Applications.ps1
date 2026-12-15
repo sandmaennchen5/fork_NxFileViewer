@@ -190,7 +190,8 @@ try {
                 Rename-Item -LiteralPath $builtExecutable -NewName $executableName
             }
             $executable = Join-Path $publish $executableName
-            if ($app.Project -eq 'NxFileViewer' -or ($app.Project -eq 'NxFileViewer.Avalonia' -and $rid.StartsWith('win-'))) {
+            if ($app.Project -eq 'NxFileViewer' -or ($app.Project -eq 'NxFileViewer.Avalonia' -and
+                $rid.StartsWith('win-') -and $env:NXFORGE_RELEASE_TAG -cmatch '^nxforge-v')) {
                 $identity = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'src/config/package-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
                 if ($identity.SchemaVersion -ne 1 -or $identity.ApplicationId -cne 'NxFileViewerFork') { throw 'Invalid package manifest identity.' }
                 $identity | Add-Member -NotePropertyName Version -NotePropertyValue $appVersion -Force

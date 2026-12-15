@@ -102,6 +102,15 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
                         else _pendingFileActivations.Enqueue(selection);
                     });
                 };
+            if (OperatingSystem.IsWindows() && instance != null)
+                instance.Listen(incoming => Dispatcher.UIThread.Post(() =>
+                {
+                    if (desktop.MainWindow is MainWindow viewer) viewer.EnqueueExplorerRequest(incoming);
+                    else _pendingFileActivations.Enqueue(incoming);
+                }), error => Dispatcher.UIThread.Post(() =>
+                {
+                    if (desktop.MainWindow is MainWindow viewer) viewer.ReportExplorerRequestError(error.Message);
+                }));
             desktop.MainWindow = CreateStartupWindow(desktop);
         }
         base.OnFrameworkInitializationCompleted();
@@ -229,7 +238,7 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
         {
             try
             {
-                ForkAssociationLauncher.RefreshInstalled();
+                ForkFileAssociations.MigrateCurrentExecutable();
                 if (Environment.ProcessPath is { } currentExe)
                     InstallationIntegrationMigration.RefreshWindowsClassicMenu(currentExe);
             }
@@ -316,9 +325,6 @@ internal sealed partial class App(ExplorerInstance? instance, ExplorerLaunchRequ
             window.EnqueueExplorerRequest(selection);
         if (_migrationResult is { } migration)
             window.Opened += (_, _) => window.ReportDataMigration(migration);
-        if (OperatingSystem.IsWindows() && instance != null)
-            instance.Listen(incoming => Dispatcher.UIThread.Post(() => window.EnqueueExplorerRequest(incoming)),
-                error => Dispatcher.UIThread.Post(() => window.ReportExplorerRequestError(error.Message)));
         return window;
     }
 

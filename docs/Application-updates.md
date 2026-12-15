@@ -74,15 +74,15 @@ without the normal user-initiated installation and confirmation.
 
 Regular NXForge release tags are bare versions such as 1.1.0 or 1.1.0-beta1. Keep the nxforge-v prefix for the compatibility release that teaches the installed 1.0.0 updater to recognize bare tags. The tagged commit supplies the workflow and package selections.
 
-Edit `RELEASE_TARGETS` and `PRERELEASE_TARGETS` in `.github/workflows/release.yml`, or open **Publish.ps1 → GitHub-Workflows…**. The lists control the architectures, package formats, and .NET variants independently. For example, `macOS arch osx-arm64` enables Apple Silicon, `macOS dmg with-net` selects a DMG, and `macOS app with-net` selects a separate App ZIP. Each compatibility entry can be disabled separately with `##`: `compatibility win40` builds the stable-release Windows helper for 4.0.0-beta.1 through 4.0.x, `compatibility wpf41` adds the legacy ZIP names for Windows WPF 4.1.0-beta1 through 4.1.2-beta1, and `compatibility avalonia-beta1` adds the old Avalonia ZIP layout for 4.1.2-beta1. The Windows helper still needs matching Windows entries in the manifest even when the WPF ZIP aliases are disabled. The standard update manifest is still generated for portable ZIPs. The tag sets the viewer version. Explorer keeps its separately configured version. The notes come from the matching section of the tagged `CHANGELOG.md`.
+Edit `RELEASE_TARGETS` and `PRERELEASE_TARGETS` in `.github/workflows/release.yml`, or open **Publish.ps1 → GitHub-Workflows…**. The lists control the architectures, package formats, and .NET variants independently. For example, `macOS arch osx-arm64` enables Apple Silicon, `macOS dmg with-net` selects a DMG, and `macOS app with-net` selects a separate App ZIP. The standard update manifest is still generated for portable ZIPs. The tag sets the viewer version. Explorer keeps its separately configured version. The notes come from the matching section of the tagged `CHANGELOG.md`.
 
 Each workflow publishes once per application, runtime identifier and .NET variant. The selected formats reuse that output: standalone binaries, AppImages and macOS apps ship in separate ZIPs, while DMGs are loose release assets. When both macOS formats are selected, the app ZIP and DMG use the same bundle.
 
-In the Publish.ps1 Extras and GitHub-Workflows dialogs, **Additional package names for older updaters** adds the other download name and its checksum entry without recompiling. The corresponding configuration options are CompatibilityPackageNames and compatibility package-names. The individual Windows helper, WPF ZIP and early Avalonia ZIP options continue to control their own compatibility packages.
+The Publish.ps1 Extras and GitHub-Workflows dialogs configure current releases. The workflow adds compatibility packages automatically when rebuilding an older `nxforge-v…` transition tag.
 
 Stable releases wait for the selected platform builds. A pre-release can publish successful packages first. Re-running an unsuccessful job can add its packages to the same tag and refresh the manifests. GitHub re-runs use the original workflow from the tagged commit.
 
-For local compatibility packages, select the relevant compatibility options in Publish or run the following after building the portable ZIPs:
+To rebuild historical compatibility packages locally, run the following after building the portable ZIPs:
 
 ```powershell
 ./Publish.ps1 -Version 4.1.2 -OutputDirectory Publish -Extras UpdateCompatibility
@@ -92,7 +92,7 @@ The compatibility step creates old-name Avalonia ZIPs with the manifest format b
 
 ## Windows package manifests and legacy update sources
 
-Windows Avalonia ZIPs include `nxfileviewer-package.json` for older manifest-aware Windows installers and `nxfileviewer-viewer.json` for the current Avalonia updater. The release manifest `nxfileviewer-update.json` lists portable Avalonia packages and, when compatibility packages are enabled, maps Windows architectures and .NET variants to the appropriate ZIP for older updaters. Keep the application ID `NxFileViewerFork` stable across releases.
+Avalonia BIN ZIPs include `nxfileviewer-viewer.json` for the application updater. NXForge 1.0.4 also accepts `nxforge-viewer.json` in ZIPs. Keep emitting the old name while releases still need to update installed versions through 1.0.3. Windows transition ZIPs also include `nxfileviewer-package.json` for older manifest-aware Windows installers. The release manifest `nxfileviewer-update.json` lists portable Avalonia packages and, when compatibility packages are enabled, maps Windows architectures and .NET variants to the appropriate ZIP for older updaters. Keep the application ID `NxFileViewerFork` stable across releases.
 
 The Avalonia updater reads the Viewer manifest during update preparation. When it installs a portable update, it leaves both package manifests out of the installation and saves any previous copies alongside the old executable in the update backup.
 

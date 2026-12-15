@@ -6,11 +6,6 @@ function Get-WorkflowPublishPlatforms {
         @{ platform='macOS'; os='macos-latest'; runtimes=@('osx-x64','osx-arm64'); formats=@('Zip','App','Dmg') }
     )
 }
-function Get-WorkflowCompatibilityTargets {
-    'compatibility win40'
-    'compatibility wpf41'
-    'compatibility avalonia-beta1'
-}
 function Get-WorkflowPublishTargets {
     foreach ($platform in Get-WorkflowPublishPlatforms) {
         foreach ($rid in $platform.runtimes) { "$($platform.platform) arch $rid" }
@@ -18,14 +13,13 @@ function Get-WorkflowPublishTargets {
             foreach ($variant in @('with-net','without-net')) { "$($platform.platform) $($format.ToLowerInvariant()) $variant" }
         }
     }
-    Get-WorkflowCompatibilityTargets
-    'compatibility package-names'
 }
 function Get-WorkflowPublishSelection([string]$Selection) {
     $declared = @($Selection -split '\r?\n' | ForEach-Object { (($_.TrimStart() -replace '^#+\s*' -replace '#.*$').Trim()) -replace '\s+', ' ' })
     $targets = @($Selection -split '\r?\n' | ForEach-Object { (($_ -replace '#.*$').Trim()) -replace '\s+', ' ' } | Where-Object { $_ })
     $allowed = @(Get-WorkflowPublishTargets)
-    $unknown = @($targets | Where-Object { $_ -ne 'compatibility' -and $_ -notin $allowed })
+    $targets = @($targets | Where-Object { $_ -notmatch '^compatibility(?: (?:win40|wpf41|avalonia-beta1|package-names))?$' })
+    $unknown = @($targets | Where-Object { $_ -notin $allowed })
     if ($unknown.Count) { throw "Unknown workflow targets: $($unknown -join ', ')" }
 
     foreach ($platform in Get-WorkflowPublishPlatforms) {
@@ -36,10 +30,6 @@ function Get-WorkflowPublishSelection([string]$Selection) {
     if (!($declared -like 'macOS dmg *')) {
         $targets += @($targets | Where-Object { $_ -like 'macOS app *' } | ForEach-Object { $_ -replace '^macOS app ', 'macOS dmg ' })
     }
-    if (!($declared | Where-Object { $_ -in (Get-WorkflowCompatibilityTargets) }) -and ('compatibility' -notin $declared -or 'compatibility' -in $targets)) {
-        $targets += @(Get-WorkflowCompatibilityTargets)
-    }
-    $targets = @($targets | Where-Object { $_ -ne 'compatibility' })
     $targets
 }
 function Get-WorkflowRunnerLabels([string]$Selection) {
@@ -81,10 +71,6 @@ function Get-WorkflowPublishMatrix([string]$Selection, [string]$RunnerSelection)
             zipVariants=@(if ($formats.Zip) { $formats.Zip })
             nativePackages=$nativePackages
             appImage = $formats.ContainsKey('AppImage')
-            packageNameAliases = 'compatibility package-names' -in $targets
-            compatibilityExtras = @(if ('compatibility win40' -in $targets) { 'CompatibilityWin40' }
-                if ('compatibility wpf41' -in $targets) { 'CompatibilityWpf41' }
-                if ('compatibility avalonia-beta1' -in $targets) { 'CompatibilityAvaloniaBeta1' })
         }
     })
     if (!$platforms.Count) { throw 'Enable at least one workflow package.' }

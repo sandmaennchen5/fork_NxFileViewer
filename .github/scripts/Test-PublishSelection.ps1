@@ -90,8 +90,8 @@ try {
     $matrixOutput=$named.OutputDirectory
     $expected=@(
         "${prefix}_win-x64-with-net.zip"
-        "${prefix}_win-x64-with-net/nxfileviewer-package.json"
-        "${prefix}_win-x64-without-net/nxfileviewer-package.json"
+        "${prefix}_win-x64-with-net/nxfileviewer-viewer.json"
+        "${prefix}_win-x64-without-net/nxfileviewer-viewer.json"
         "${prefix}_linux-x64-with-net.zip"
     )
     foreach ($file in $expected) {
@@ -104,9 +104,10 @@ try {
     . (Join-Path $PSScriptRoot '../../tools/Publish-WorkflowTargets.ps1')
     $selection = @('Windows arch win-x64', 'Windows zip with-net', 'compatibility package-names') -join [char]10
     $platform = (Get-WorkflowPublishMatrix $selection '').include[0]
-    if (!$platform.packageNameAliases) { throw 'Package name compatibility selection was ignored.' }
-    $disabled = (Get-WorkflowPublishMatrix ($selection.Replace('compatibility package-names','## compatibility package-names')) '').include[0]
-    if ($disabled.packageNameAliases) { throw 'Commented package name compatibility was enabled.' }
+    if ((Get-WorkflowPublishTargets) -like 'compatibility*' -or
+        $platform.ContainsKey('packageNameAliases') -or $platform.ContainsKey('compatibilityExtras')) {
+        throw 'Legacy package options must stay out of the workflow editor and build matrix.'
+    }
 
     $workflowOutput = Join-Path $root 'workflow-output'
     $before = $global:publishSelectionCalls.Count

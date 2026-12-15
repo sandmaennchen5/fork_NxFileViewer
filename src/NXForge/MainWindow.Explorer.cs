@@ -19,6 +19,7 @@ public partial class MainWindow
     private DispatcherTimer? _explorerRequestTimer;
     private bool _handlingExplorerRequest;
     private bool _explorerReady;
+    private long _lastAutomaticExplorerRequest;
 
     internal void InitializeExplorerQueue(ExplorerLaunchRequest? initialRequest, string? startupError)
     {
@@ -42,6 +43,8 @@ public partial class MainWindow
     {
         if (_closed) return;
         _explorerRequests.Enqueue(request);
+        if (OperatingSystem.IsWindows() && IsAutomaticFileRequest(request))
+            _lastAutomaticExplorerRequest = System.Diagnostics.Stopwatch.GetTimestamp();
         _explorerRequestTimer?.Start();
     }
 
@@ -50,11 +53,16 @@ public partial class MainWindow
         if (!_explorerReady || _handlingExplorerRequest || _workspaceJobs.Count > 0 || _applicationUpdatePending ||
             _batchCancellation != null || _nandCancellation != null || _sourceCancellation != null ||
             _fileVerificationCancellation != null || _updateCancellation != null) return;
-        if (!_explorerRequests.TryDequeue(out var request))
+        if (!_explorerRequests.TryPeek(out var next))
         {
             _explorerRequestTimer?.Stop();
             return;
         }
+        var collectWindowsSelection = OperatingSystem.IsWindows() && IsAutomaticFileRequest(next);
+        if (collectWindowsSelection &&
+            System.Diagnostics.Stopwatch.GetElapsedTime(_lastAutomaticExplorerRequest) < TimeSpan.FromMilliseconds(500))
+            return;
+        var request = TakeExplorerRequest(_explorerRequests, collectWindowsSelection);
         _handlingExplorerRequest = true;
         try
         {
@@ -63,6 +71,19 @@ public partial class MainWindow
             await OpenExplorerRequestAsync(request);
         }
         finally { _handlingExplorerRequest = false; }
+    }
+
+    private static bool IsAutomaticFileRequest(ExplorerLaunchRequest request) =>
+        request.Mode == ExplorerLaunchMode.Automatic && request.Paths.Length > 0;
+
+    internal static ExplorerLaunchRequest TakeExplorerRequest(Queue<ExplorerLaunchRequest> requests, bool collectSelection)
+    {
+        var first = requests.Dequeue();
+        if (!collectSelection || !IsAutomaticFileRequest(first)) return first;
+        var paths = new List<string>(first.Paths);
+        while (requests.TryPeek(out var next) && IsAutomaticFileRequest(next))
+            paths.AddRange(requests.Dequeue().Paths);
+        return ExplorerLaunchRequest.Create(ExplorerLaunchMode.Automatic, paths);
     }
 
     internal void ReportExplorerRequestError(string message)

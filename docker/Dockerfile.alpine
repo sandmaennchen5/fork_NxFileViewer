@@ -11,7 +11,7 @@ RUN dotnet publish NXForge/NXForge.csproj -c Release -o /publish \
 FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine
 RUN apk add --no-cache \
     bash dbus thunar fontconfig font-dejavu gcompat icu-libs libice libsm libx11 libxext libxi libxrandr \
-    mesa-gl novnc openbox util-linux x11vnc xdpyinfo xmessage xvfb \
+    mesa-gl novnc openbox util-linux x11vnc xdpyinfo xmessage xprop xvfb \
     && (grep -q '^app:' /etc/group || addgroup -S app) \
     && (grep -q '^app:' /etc/passwd || adduser -S -G app app)
 WORKDIR /opt/nxforge

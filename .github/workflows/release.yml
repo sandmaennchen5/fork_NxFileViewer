@@ -45,10 +45,6 @@ env:
     ## macOS app without-net
     macOS dmg with-net
     ## macOS dmg without-net
-    compatibility win40
-    compatibility wpf41
-    compatibility avalonia-beta1
-    compatibility package-names
   PRERELEASE_TARGETS: |
     Windows arch win-x64
     Windows arch win-x86
@@ -70,10 +66,6 @@ env:
     ## macOS app without-net
     macOS dmg with-net
     ## macOS dmg without-net
-    compatibility win40
-    compatibility wpf41
-    compatibility avalonia-beta1
-    compatibility package-names
 
 permissions:
   contents: read
@@ -345,7 +337,7 @@ jobs:
           }
           if ($hasUpdateZips) {
               $extra = @('UpdateManifest')
-              if ($env:RELEASE_TAG -cmatch '^nxforge-v') { $extra += @($groups[0].compatibilityExtras) }
+              if ($env:RELEASE_TAG -cmatch '^nxforge-v') { $extra += 'UpdateCompatibility' }
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras $extra
               $descriptor = Get-Content -LiteralPath Publish-Release/nxfileviewer-update.json -Raw | ConvertFrom-Json
               $index = Get-Content -LiteralPath Publish-Release/nxfileviewer-packages.json -Raw | ConvertFrom-Json
@@ -363,7 +355,7 @@ jobs:
           if (!$hasUpdateZips) {
               ./Publish.ps1 -Version $env:RELEASE_VERSION -OutputDirectory Publish-Release -Extras UpdateManifest
           }
-          if ($env:RELEASE_TAG -cmatch '^nxforge-v' -and $groups[0].packageNameAliases) {
+          if ($env:RELEASE_TAG -cmatch '^nxforge-v') {
               if (Test-Path -LiteralPath ./tools/Publish-WorkflowPackages.ps1) {
                   ./.github/scripts/Add-NXForgeReleaseAliases.ps1 -PackageDirectory Publish-Release -Version $env:RELEASE_VERSION -SourcePrefix $prefix
               } elseif ($prefix -eq 'NxFileViewerFork') {

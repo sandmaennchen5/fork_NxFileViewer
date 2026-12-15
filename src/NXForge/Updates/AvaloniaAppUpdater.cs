@@ -51,8 +51,10 @@ internal static partial class AvaloniaAppUpdater
 
     private const long MaximumBytes = 512L * 1024 * 1024;
     internal const string ManifestName = "nxfileviewer-viewer.json";
+    internal const string BrandedManifestName = "nxforge-viewer.json";
     private const string LegacyManifestName = "nxfileviewer-avalonia.json";
-    private static readonly string[] PackageMetadataNames = [ManifestName, LegacyManifestName, ViewerPackageLayout.ManifestName];
+    private static readonly string[] ViewerManifestNames = [BrandedManifestName, ManifestName, LegacyManifestName];
+    private static readonly string[] PackageMetadataNames = [..ViewerManifestNames, ViewerPackageLayout.ManifestName];
     private const string ReleaseManifestName = "nxfileviewer-update.json";
 
     internal static AvaloniaRelease? SelectX64SwitchRelease(IEnumerable<JsonElement> eligibleReleases, string repository, string installed, bool selfContained)
@@ -285,7 +287,7 @@ internal static partial class AvaloniaAppUpdater
         if (zip.Entries.Count > 16) throw new InvalidDataException("Unexpected update archive contents.");
         var windows = rid.StartsWith("win-", StringComparison.Ordinal);
         var defaultExe = "NxFileViewerFork.Avalonia" + (windows ? ".exe" : "");
-        var entry = zip.GetEntry(ManifestName) ?? zip.GetEntry(LegacyManifestName);
+        var entry = ViewerManifestNames.Select(zip.GetEntry).FirstOrDefault(candidate => candidate != null);
         AvaloniaPackage package;
         if (entry is not null)
         {
@@ -304,7 +306,7 @@ internal static partial class AvaloniaAppUpdater
             if (release.RequiresManifest) throw new InvalidDataException("A generic package must explicitly identify itself as Avalonia.");
             package = new(1, "Avalonia", release.Version.TrimStart('v', 'V'), rid, selfContained, defaultExe);
         }
-        var allowed = new HashSet<string>(StringComparer.Ordinal) { package.Executable, ManifestName, LegacyManifestName, "LICENSE.txt", "start.sh", "install-shortcut.sh", "nxfv-icon.png" };
+        var allowed = new HashSet<string>(ViewerManifestNames, StringComparer.Ordinal) { package.Executable, "LICENSE.txt", "start.sh", "install-shortcut.sh", "nxfv-icon.png" };
         if (windows) allowed.Add("nxfileviewer-package.json");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); long total = 0;
         Directory.CreateDirectory(destination);
@@ -312,7 +314,7 @@ internal static partial class AvaloniaAppUpdater
         {
             cancellation.ThrowIfCancellationRequested();
             var debugSymbols = Regex.IsMatch(file.FullName, @"\A[A-Za-z0-9_-][A-Za-z0-9._-]*\.pdb\z", RegexOptions.IgnoreCase);
-            var fileName = file.FullName == LegacyManifestName ? ManifestName : file.FullName;
+            var fileName = ViewerManifestNames.Contains(file.FullName, StringComparer.Ordinal) ? ManifestName : file.FullName;
             if ((!allowed.Contains(file.FullName) && !debugSymbols) || !seen.Add(fileName) || ((file.ExternalAttributes >> 16) & 0xF000) == 0xA000)
                 throw new InvalidDataException("Unsafe or unexpected update path: " + file.FullName);
             total += file.Length; if (total > MaximumBytes || file.Length < 0) throw new InvalidDataException("Unpacked update too large.");
@@ -374,9 +376,8 @@ internal static partial class AvaloniaAppUpdater
     internal static string CreateJob(string stage, string currentExecutable, string? rollbackExecutable = null, UpdateFile[]? remove = null, UpdateFile[]? expectedInstalled = null, string? workerExecutable = null)
     {
         var payload = Path.Combine(stage, "payload");
-        var manifestPath = Path.Combine(payload, ManifestName);
-        if (!File.Exists(manifestPath)) manifestPath = Path.Combine(payload, LegacyManifestName);
-        var package = File.Exists(manifestPath) ? JsonSerializer.Deserialize<AvaloniaPackage>(File.ReadAllText(manifestPath)) : null;
+        var manifestPath = ViewerManifestNames.Select(name => Path.Combine(payload, name)).FirstOrDefault(File.Exists);
+        var package = manifestPath != null ? JsonSerializer.Deserialize<AvaloniaPackage>(File.ReadAllText(manifestPath)) : null;
         var installedName = Path.GetFileName(currentExecutable);
         var executable = rollbackExecutable ?? package?.Executable ?? installedName;
         if (rollbackExecutable == null && installedName == BrandedWindowsExecutable && BrandedProgramName(executable) == installedName)
@@ -570,9 +571,10 @@ internal static partial class AvaloniaAppUpdater
             (appImage && (job.Files.Length != 1 || job.Remove is { Length: > 0 })) || job.Files.Length < 1 || job.Files.Length > allowed.Length ||
             !job.Files.Any(f => f.Name == job.Executable) || job.Files.Select(f=>f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=job.Files.Length)
             throw new InvalidDataException("Invalid update file list.");
+        const string licenseFile = "LICENSE.txt";
         var rollback = job.Remove != null;
         var files = rollback ? job.Files : job.Files
-            .Where(file => !PackageMetadataNames.Contains(file.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
+            .Where(file => file.Name != licenseFile && !PackageMetadataNames.Contains(file.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
         var removals = job.Remove ?? [];
         CheckDirectory(install); CheckDirectory(stage); CheckDirectory(Path.Combine(stage,"payload"));
         if (rollback && (job.ExpectedInstalled == null || !ValidFiles(job.ExpectedInstalled, job.PreviousExecutable, install)))
@@ -599,6 +601,8 @@ internal static partial class AvaloniaAppUpdater
         }
         var obsoleteMetadata = !rollback && !appImage ? PackageMetadataNames.Where(name => File.Exists(Path.Combine(install, name))).ToArray() : [];
         foreach (var name in obsoleteMetadata) CheckFile(Path.Combine(install, name));
+        if (!rollback && !appImage && HasEmbeddedLicenseCopy(Path.Combine(install, licenseFile)))
+            obsoleteMetadata = [..obsoleteMetadata, licenseFile];
         if (appImage)
         {
             var image = Path.Combine(install, job.Executable);
@@ -650,6 +654,15 @@ internal static partial class AvaloniaAppUpdater
             }
             throw;
         }
+    }
+
+    private static bool HasEmbeddedLicenseCopy(string path)
+    {
+        if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            return false;
+        using var license = typeof(AvaloniaAppUpdater).Assembly.GetManifestResourceStream("Viewer.License");
+        return license != null && new FileInfo(path).Length == license.Length &&
+            Hash(path) == Convert.ToHexString(SHA256.HashData(license));
     }
 
     internal static string Hash(string path) { using var stream=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(stream)); }

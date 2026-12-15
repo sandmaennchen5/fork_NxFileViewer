@@ -57,7 +57,7 @@ Use the explicit release mode from the **repository root**:
 
 It builds Viewer and LogViewer ZIPs for Windows, Linux and macOS, in standard and self-contained variants. It also produces firmware references, the update descriptor and optional Explorer packages. Use -LogViewerOnly to select the LogViewer or -SkipLogViewer to omit it. See [Explorer integration](Explorer-integration.md#publishing) for signing options.
 
-Windows Viewer ZIPs include NxFileViewerFork.exe, nxfileviewer-viewer.json, nxfileviewer-package.json and LICENSE.txt.
+Regular Windows Viewer ZIPs include `NXForge.exe` and `nxfileviewer-viewer.json`. The program license is available under **Info**. Windows transition ZIPs also carry `nxfileviewer-package.json` for older updaters.
 
 The Build workflow provides separate artifacts retained for seven days. Release
 ZIPs belong in GitHub Releases for permanent downloads and application updates.

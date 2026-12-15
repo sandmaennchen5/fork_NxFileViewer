@@ -1,7 +1,8 @@
 using System;
 using System.Linq;
 using System.IO;
-using System.Reflection.PortableExecutable;
+using System.Collections.Generic;
+using NxFileViewer.Avalonia;
 using Emignatik.NxFileViewer.Services.FileAssociations;
 using Xunit;
 using Microsoft.Win32;
@@ -23,8 +24,8 @@ public sealed class ForkFileAssociationsTest {
                 history.SetValue("a", ForkAssociationLauncher.FileName); history.SetValue("b", "OtherViewer.exe"); history.SetValue("MRUList", "ba");
             }
             using (var menu = user.CreateSubKey(ExplorerIntegration.ConfigurationKey)) menu.SetValue("Executable", @"C:\Apps\NxFileViewer.exe");
-            ForkFileAssociations.RemoveRegistration(user);
-            ForkFileAssociations.RemoveRegistration(user); // Removing twice is safe.
+            ForkFileAssociations.RemoveRegistration(user, @"C:\Apps\NxFileViewer.exe");
+            ForkFileAssociations.RemoveRegistration(user, @"C:\Apps\NxFileViewer.exe"); // Removing twice is safe.
             Assert.Null(user.OpenSubKey(@"Software\Classes\" + ForkFileAssociations.ProgId));
             Assert.Null(user.OpenSubKey(@"Software\Classes\Applications\" + ForkAssociationLauncher.FileName));
             Assert.Null(user.OpenSubKey(@"Software\NxFileViewerFork\Capabilities"));
@@ -83,7 +84,7 @@ public sealed class ForkFileAssociationsTest {
         var executable = @"C:\Apps with spaces\NxFileViewer.exe";
         var entries = ForkFileAssociations.Entries(executable);
         var command = Assert.Single(entries, e => e.Key == @"Software\Classes\" + ForkFileAssociations.ProgId + @"\shell\open\command");
-        Assert.Equal("\"" + ForkAssociationLauncher.PathFor(executable) + "\" \"%1\"", command.Value);
+        Assert.Equal("\"" + executable + "\" \"%1\"", command.Value);
         Assert.Contains(ForkFileAssociations.ProgId, command.Key);
         var extensions = entries.Where(e => e.Key.EndsWith(@"\FileAssociations")).ToArray();
         Assert.Equal(new[] { ".nsp", ".nsz", ".xci", ".xcz", ".nro", ".nup", ".nca" }, extensions.Select(e => e.Name));
@@ -91,6 +92,7 @@ public sealed class ForkFileAssociationsTest {
         {
             var id = ForkFileAssociations.TypeProgId(entry.Name);
             Assert.Equal(id, entry.Value);
+            Assert.Contains(entries, e => e.Key == @"Software\Classes\" + id + @"\shell\open" && e.Name == "MultiSelectModel" && e.Value == "Player");
             Assert.Contains(entries, e => e.Key == @"Software\Classes\" + id + @"\DefaultIcon" &&
                 e.Value == "\"" + executable + "\",-" + ForkFileAssociations.NativeIconId(entry.Name));
             Assert.Contains(ForkFileAssociations.Entries(executable, embeddedIcons: false),
@@ -98,10 +100,10 @@ public sealed class ForkFileAssociationsTest {
                 e.Value.EndsWith(entry.Name[1..].ToUpperInvariant() + ".ico\",0", StringComparison.Ordinal));
         });
         Assert.Equal(extensions.Length, entries.Count(e => e.Key.EndsWith(@"\OpenWithProgids")));
-        Assert.Contains(entries, e => e.Key == @"Software\Classes\Applications\NxFileViewerFork.Open.exe" && e.Name == "FriendlyAppName" && e.Value == "NXForge");
+        Assert.Contains(entries, e => e.Key == @"Software\Classes\Applications\NxFileViewer.exe" && e.Name == "FriendlyAppName" && e.Value == "NXForge");
         Assert.Equal(extensions.Length, entries.Count(e => e.Key.EndsWith(@"\SupportedTypes")));
-        Assert.Equal(command.Value, Assert.Single(entries, e => e.Key == @"Software\Classes\Applications\NxFileViewerFork.Open.exe\shell\open\command").Value);
-        Assert.DoesNotContain(entries, e => e.Key.Contains("UserChoice") || e.Key.Contains(@"Applications\NxFileViewer.exe"));
+        Assert.Equal(command.Value, Assert.Single(entries, e => e.Key == @"Software\Classes\Applications\NxFileViewer.exe\shell\open\command").Value);
+        Assert.DoesNotContain(entries, e => e.Key.Contains("UserChoice") || e.Key.Contains(@"Applications\NxFileViewerFork.Open.exe"));
         Assert.DoesNotContain(entries, e => e.Key.EndsWith(".nsp") && e.Name.Length == 0);
     }
     [Fact]
@@ -109,38 +111,75 @@ public sealed class ForkFileAssociationsTest {
         var oldEntries = ForkFileAssociations.Entries(@"C:\Old\NxFileViewer.exe");
         var newEntries = ForkFileAssociations.Entries(@"D:\New\NxFileViewer.exe");
         Assert.Equal(oldEntries.Select(e => (e.Key, e.Name)), newEntries.Select(e => (e.Key, e.Name)));
-        Assert.Contains(newEntries, e => e.Value == @"""D:\New\NxFileViewerFork.Open.exe"" ""%1""");
+        Assert.Contains(newEntries, e => e.Value == @"""D:\New\NxFileViewer.exe"" ""%1""");
         Assert.Throws<ArgumentException>(() => ForkFileAssociations.Entries(@"C:\dotnet.exe"));
     }
-    [Fact]
-    public void EmbeddedNativeLauncherIsSmallAndRefreshReplacesOldBytesOnlyWhenChanged() {
-        var root = Path.Combine(Path.GetTempPath(), "Fork launcher test " + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        try {
-            var executable = Path.Combine(root, "NxFileViewer.exe"); File.WriteAllBytes(executable, new byte[] { 1 });
-            var launcher = ForkAssociationLauncher.Ensure(executable);
-            var payload = ForkAssociationLauncher.Payload(); Assert.InRange(payload.Length, 1024, 50 * 1024);
-            using (var pe = new PEReader(new MemoryStream(payload))) { Assert.Null(pe.PEHeaders.CorHeader); Assert.Equal(Machine.I386, pe.PEHeaders.CoffHeader.Machine); }
-            Assert.Equal(payload, File.ReadAllBytes(launcher));
-            var time = File.GetLastWriteTimeUtc(launcher); ForkAssociationLauncher.Ensure(executable); Assert.Equal(time, File.GetLastWriteTimeUtc(launcher));
-            File.WriteAllBytes(launcher, new byte[] { 2, 3 }); ForkAssociationLauncher.Ensure(executable);
-            Assert.Equal(payload, File.ReadAllBytes(launcher)); Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(executable));
-            Assert.Empty(Directory.GetFiles(root, "*.tmp"));
-        } finally { Directory.Delete(root, true); }
-    }
-    [Fact]
-    public void RenamedExecutableKeepsStableLauncherAndWritesItsSiblingReference()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MigrationRetargetsLegacyAssociationsAndOnlyRemovesOwnedHelperFiles(bool knownHelper)
     {
-        var root=Path.Combine(Path.GetTempPath(),"Fork rename "+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        try {
-            var old=Path.Combine(root,"NxFileViewer.exe"); File.WriteAllText(old,"old");
-            var launcher=ForkAssociationLauncher.Ensure(old);
-            var renamed=Path.Combine(root,"NxFileViewerFork.exe"); File.WriteAllText(renamed,"new");
-            Assert.Equal(launcher,ForkAssociationLauncher.Ensure(renamed));
-            Assert.Equal("NxFileViewerFork.exe",File.ReadAllText(Path.Combine(root,"NxFileViewerFork.Open.target")));
-            Assert.Contains(ForkFileAssociations.Entries(renamed),entry=>entry.Name=="ApplicationIcon" && entry.Value.Contains("NxFileViewerFork.exe"));
-            Assert.NotEmpty(ExplorerIntegration.ClassicEntries(renamed,Path.Combine(root,"Explorer.dll")));
-        } finally { Directory.Delete(root,true); }
+        var testKey = @"Software\NxFileViewerFork\Tests\" + Guid.NewGuid().ToString("N");
+        var directory = Directory.CreateTempSubdirectory("nxforge-migrate-associations-");
+        try
+        {
+            using var user = Registry.CurrentUser.CreateSubKey(testKey);
+            var previous = Path.Combine(directory.FullName, "NxFileViewerFork.exe");
+            var current = Path.Combine(directory.FullName, "NXForge.exe");
+            var launcher = ForkAssociationLauncher.PathFor(previous);
+            var target = Path.ChangeExtension(launcher, ".target");
+            File.WriteAllBytes(launcher, knownHelper ? ForkAssociationLauncher.Payload() : [1, 2, 3]);
+            File.WriteAllText(target, Path.GetFileName(previous));
+
+            const string classes = @"Software\Classes\";
+            const string verb = @"\shell\open";
+            var legacyApplication = @"Applications\" + ForkAssociationLauncher.FileName;
+            var migrated = new[] { ForkFileAssociations.ProgId, ForkFileAssociations.TypeProgId(".nsz"), legacyApplication, @"Applications\NxFileViewer.exe" };
+            foreach (var registration in migrated)
+            {
+                using var command = user.CreateSubKey(classes + registration + verb + @"\command");
+                command.SetValue("", ForkFileAssociations.OpenCommand(launcher));
+            }
+            var choicePath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.nsz\UserChoice";
+            using var choice = user.CreateSubKey(choicePath);
+            choice.SetValue("ProgId", legacyApplication);
+            using var unrelated = user.CreateSubKey(classes + ForkFileAssociations.TypeProgId(".xci") + verb + @"\command");
+            unrelated.SetValue("", ForkFileAssociations.OpenCommand(@"C:\Other\NXForge.exe"));
+
+            Assert.True(ForkFileAssociations.MigrateRegistration(user, previous, current));
+            Assert.False(ForkFileAssociations.MigrateRegistration(user, current, current));
+            Assert.Equal(legacyApplication, choice.GetValue("ProgId"));
+            Assert.Equal(ForkFileAssociations.OpenCommand(@"C:\Other\NXForge.exe"), unrelated.GetValue(""));
+            Assert.Equal(!knownHelper, File.Exists(launcher));
+            Assert.Equal(!knownHelper, File.Exists(target));
+            foreach (var registration in migrated)
+            {
+                using var open = user.OpenSubKey(classes + registration + verb);
+                using var command = open?.OpenSubKey("command");
+                Assert.Equal(ForkFileAssociations.OpenCommand(current), command?.GetValue(""));
+                Assert.Equal("Player", open?.GetValue("MultiSelectModel"));
+            }
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(testKey, false);
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ConsecutiveAutomaticRequestsBecomeOneSelectionWithoutConsumingExplicitActions()
+    {
+        var first = ExplorerLaunchRequest.Create(ExplorerLaunchMode.Automatic, [@"C:\Test\first.nsp"]);
+        var second = ExplorerLaunchRequest.Create(ExplorerLaunchMode.Automatic, [@"C:\Test\second.nsp"]);
+        var explicitAction = ExplorerLaunchRequest.Create(ExplorerLaunchMode.BatchVerify, first.Paths);
+        var requests = new Queue<ExplorerLaunchRequest>([first, second, first, explicitAction, second]);
+
+        var batch = MainWindow.TakeExplorerRequest(requests, collectSelection: true);
+
+        Assert.Equal(ExplorerLaunchMode.Automatic, batch.Mode);
+        Assert.Equal(first.Paths.Concat(second.Paths), batch.Paths);
+        Assert.Same(explicitAction, MainWindow.TakeExplorerRequest(requests, collectSelection: true));
+        Assert.Single(requests);
     }
 }

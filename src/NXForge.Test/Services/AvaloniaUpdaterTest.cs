@@ -314,15 +314,20 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         using var renamed = Zip(("NxFileViewer", Elf()), (AvaloniaAppUpdater.ManifestName, JsonSerializer.SerializeToUtf8Bytes(package with { Executable = "NxFileViewer" })));
         Assert.Equal("NxFileViewer", AvaloniaAppUpdater.Extract(renamed, Path.Combine(_root, "renamed"), Release(true), "linux-x64", false).Executable);
     }
-    [Fact]
-    public void LegacyPackageManifestIsExtractedWithNeutralName()
+    [Theory]
+    [InlineData("nxfileviewer-avalonia.json")]
+    [InlineData(AvaloniaAppUpdater.BrandedManifestName)]
+    public void AlternatePackageManifestIsExtractedWithNeutralName(string name)
     {
         var package = new AvaloniaPackage(1, "Avalonia", "4.1.1-beta6", "linux-x64", false, "NxFileViewerFork");
-        using var zip = Zip(("NxFileViewerFork", Elf()), ("nxfileviewer-avalonia.json", JsonSerializer.SerializeToUtf8Bytes(package)));
+        using var zip = Zip(("NxFileViewerFork", Elf()), (name, JsonSerializer.SerializeToUtf8Bytes(package)));
         var destination = Path.Combine(_root, "legacy-package");
         AvaloniaAppUpdater.Extract(zip, destination, Release(true), "linux-x64", false);
         Assert.True(File.Exists(Path.Combine(destination, AvaloniaAppUpdater.ManifestName)));
-        Assert.False(File.Exists(Path.Combine(destination, "nxfileviewer-avalonia.json")));
+        Assert.False(File.Exists(Path.Combine(destination, name)));
+        using var duplicate = Zip(("NxFileViewerFork", Elf()), (name, JsonSerializer.SerializeToUtf8Bytes(package)),
+            (AvaloniaAppUpdater.ManifestName, JsonSerializer.SerializeToUtf8Bytes(package)));
+        Assert.Throws<InvalidDataException>(() => AvaloniaAppUpdater.Extract(duplicate, Path.Combine(_root, "duplicate"), Release(true), "linux-x64", false));
     }
     [Fact]
     public void FailedRestartRollsBackAndKeepsUserFiles()
@@ -336,15 +341,17 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         File.WriteAllText(Path.Combine(payload,exe),"tampered");
         Assert.Throws<InvalidDataException>(()=>AvaloniaAppUpdater.Apply(stage,install,job,_=>throw new Exception("must not launch")));
     }
-    [Fact]
-    public void PackageMetadataIsReadButNotInstalledAndOldMetadataIsBackedUp()
+    [Theory]
+    [InlineData(AvaloniaAppUpdater.ManifestName)]
+    [InlineData(AvaloniaAppUpdater.BrandedManifestName)]
+    public void PackageMetadataIsReadButNotInstalledAndOldMetadataIsBackedUp(string manifestName)
     {
         var stage = Path.Combine(_root, "metadata-stage");
         var payload = Directory.CreateDirectory(Path.Combine(stage, "payload")).FullName;
         var install = Directory.CreateDirectory(Path.Combine(_root, "metadata-install")).FullName;
         const string previous = "NxFileViewerFork.Avalonia.exe";
         const string executable = "NxFileViewerFork.exe";
-        string[] manifests = [AvaloniaAppUpdater.ManifestName, "nxfileviewer-package.json"];
+        string[] manifests = [manifestName, "nxfileviewer-package.json"];
         File.WriteAllText(Path.Combine(install, previous), "old");
         File.WriteAllText(Path.Combine(payload, executable), "new");
         var package = new AvaloniaPackage(1, "Avalonia", "4.1.1-beta6", "win-x64", false, executable);
@@ -392,6 +399,7 @@ public sealed class AvaloniaUpdaterTest : IDisposable
         File.WriteAllText(Path.Combine(payload, "LICENSE.txt"), "added");
         var files = Directory.GetFiles(payload).Select(path => new UpdateFile(Path.GetFileName(path), AvaloniaAppUpdater.Hash(path))).ToArray();
         AvaloniaAppUpdater.Apply(stage, _root, new UpdateJob(1, 1, newName, previousName, files), _ => { });
+        Assert.False(File.Exists(Path.Combine(_root, "LICENSE.txt")));
         Assert.NotNull(AvaloniaAppUpdater.FindRollback(active));
 
         var rollbackJob = AvaloniaAppUpdater.PrepareRollback(active);
@@ -610,13 +618,16 @@ public sealed class AvaloniaUpdaterTest : IDisposable
     public void PortableUpdatesPreferMatchingNativePackagesAndKeepZipFallback()
     {
         using var release = JsonDocument.Parse("""
-            {"tag_name":"v4.2.1","assets":[{"name":"v4.2.1_linux-x64-with-net.AppImage.zip"},{"name":"v4.2.1_linux-x64-without-net.zip"},{"name":"v4.2.1_osx-x64-with-net.app.zip"},{"name":"v4.2.1_win-x64-with-net.zip"}]}
+            {"tag_name":"1.0.4","assets":[{"name":"NXForge_v1.0.4_linux-x64-with-net.AppImage.zip"},{"name":"NXForge_v1.0.4_linux-x64-without-net.zip"},{"name":"NXForge_v1.0.4_osx-x64-with-net.app.zip"},{"name":"NXForge_v1.0.4_win-x64-with-net.zip"}]}
             """);
         AvaloniaRelease? Select(string rid, bool withNet, bool migrate = true) => AvaloniaAppUpdater.SelectApplicationPackage(
             release.RootElement, "owner/repo", rid, withNet, false, false, migrate);
         Assert.Equal(AvaloniaAppUpdater.DefaultAppImageName, Select("linux-x64", true)?.NativeMigrationTarget);
         Assert.Equal(AvaloniaAppUpdater.DefaultMacAppName, Select("osx-x64", true)?.NativeMigrationTarget);
         Assert.Equal("NXForge.AppImage", Select("linux-x64", false)?.NativeMigrationTarget);
+        Assert.Equal("NXForge.app", Select("osx-x64", false)?.NativeMigrationTarget);
+        Assert.True(Select("linux-x64", false)?.SelfContained);
+        Assert.True(Select("osx-x64", false)?.SelfContained);
         Assert.Null(Assert.IsType<AvaloniaRelease>(Select("linux-x64", false, migrate: false)).NativeMigrationTarget);
         Assert.Null(Select("linux-x64", true, migrate: false));
         Assert.Null(Assert.IsType<AvaloniaRelease>(Select("win-x64", true)).NativeMigrationTarget);

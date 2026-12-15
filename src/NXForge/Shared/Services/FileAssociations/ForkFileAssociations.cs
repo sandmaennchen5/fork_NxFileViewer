@@ -14,6 +14,8 @@ public static class ForkFileAssociations
     public const string ApplicationName = "NXForge";
     private const string LegacyApplicationName = "NxFileViewer Fork";
     private const string Capabilities = @"Software\NxFileViewerFork\Capabilities";
+    private static readonly string[] LegacyApplicationExecutables =
+        ["NxFileViewerFork.exe", "NxFileViewer.exe", "NxFileViewerFork.Avalonia.exe", "NxFileViewer.Avalonia.exe"];
     public static IReadOnlyList<string> Extensions { get; } = Array.AsReadOnly(new[] { ".nsp", ".nsz", ".xci", ".xcz", ".nro", ".nup", ".nca" });
     internal static string TypeProgId(string extension) => ProgId + extension.ToUpperInvariant();
     private static string TypeIconPath(string executable, string extension) =>
@@ -30,16 +32,18 @@ public static class ForkFileAssociations
             Path.GetFileName(executable).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase) || executable.Contains('"'))
             throw new ArgumentException("Select the NXForge executable.", nameof(executable));
         const string classes = @"Software\Classes\";
-        var launcher = ForkAssociationLauncher.PathFor(executable);
-        var application = classes + @"Applications\" + ForkAssociationLauncher.FileName;
+        var command = OpenCommand(executable);
+        var application = classes + @"Applications\" + Path.GetFileName(executable);
         var icon = "\"" + executable + "\",0";
         var entries = new List<AssociationEntry> {
             new(application, "FriendlyAppName", ApplicationName),
             new(application + @"\DefaultIcon", "", icon),
-            new(application + @"\shell\open\command", "", "\"" + launcher + "\" \"%1\""),
+            new(application + @"\shell\open", "MultiSelectModel", "Player"),
+            new(application + @"\shell\open\command", "", command),
             new(classes + ProgId, "", ApplicationName),
             new(classes + ProgId + @"\DefaultIcon", "", icon),
-            new(classes + ProgId + @"\shell\open\command", "", "\"" + launcher + "\" \"%1\""),
+            new(classes + ProgId + @"\shell\open", "MultiSelectModel", "Player"),
+            new(classes + ProgId + @"\shell\open\command", "", command),
             new(classes + ProgId + @"\Application", "ApplicationName", ApplicationName),
             new(classes + ProgId + @"\Application", "ApplicationIcon", icon),
             new(Capabilities, "ApplicationName", ApplicationName),
@@ -58,7 +62,8 @@ public static class ForkFileAssociations
                 ? "\"" + executable + "\"," + (-NativeIconId(extension)).ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : "\"" + TypeIconPath(executable, extension) + "\",0";
             entries.Add(new(fileType + @"\DefaultIcon", "", fileIcon));
-            entries.Add(new(fileType + @"\shell\open\command", "", "\"" + launcher + "\" \"%1\""));
+            entries.Add(new(fileType + @"\shell\open", "MultiSelectModel", "Player"));
+            entries.Add(new(fileType + @"\shell\open\command", "", command));
             entries.Add(new(fileType + @"\Application", "ApplicationName", ApplicationName));
         }
         return entries;
@@ -72,7 +77,6 @@ public static class ForkFileAssociations
     public static void Register(string executable)
     {
         if (!File.Exists(executable)) throw new FileNotFoundException("Executable not found.", executable);
-        ForkAssociationLauncher.Ensure(executable);
         var embeddedIcons = HasNativeIcons(executable);
         if (!embeddedIcons)
             foreach (var extension in Extensions)
@@ -83,16 +87,91 @@ public static class ForkFileAssociations
         }
         using (var applications = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
             RemoveLegacyApplicationName(applications);
-        // Earlier builds labeled the shared executable-name entry as the fork.
-        // Remove only our label when its command still points to this exact viewer.
-        using (var legacy = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Applications\" + Path.GetFileName(executable), true)) {
-            using var command = legacy?.OpenSubKey(@"shell\open\command");
-            if ((legacy?.GetValue("FriendlyAppName") as string is LegacyApplicationName or ApplicationName) &&
-                command?.GetValue("") as string == "\"" + Path.GetFullPath(executable) + "\" \"%1\"")
-                legacy.DeleteValue("FriendlyAppName", false);
-        }
+        MigrateRegistration(Registry.CurrentUser, executable, executable);
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // SHCNE_ASSOCCHANGED
         if (embeddedIcons) RemoveExtractedIcons(executable);
+    }
+
+    internal static string OpenCommand(string executable) => "\"" + Path.GetFullPath(executable) + "\" \"%1\"";
+
+    private static bool IsOpenCommandFor(string? command, string executable) =>
+        string.Equals(command, OpenCommand(executable), StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(command, "\"" + Path.GetFullPath(executable) + "\" \"%L\"", StringComparison.OrdinalIgnoreCase);
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static void MigrateCurrentExecutable()
+    {
+        if (Environment.ProcessPath is { } executable && Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
+            !Path.GetFileName(executable).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            Migrate(executable, executable);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static void Migrate(string previous, string current)
+    {
+        using var user = ExplorerRegistration.UserRegistry();
+        if (MigrateRegistration(user, previous, current))
+            ExplorerRegistration.NotifyShell();
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static bool MigrateRegistration(RegistryKey user, string previous, string current)
+    {
+        const string classes = @"Software\Classes\";
+        var registrations = Extensions.Select(TypeProgId).Prepend(ProgId)
+            .Concat(LegacyApplicationExecutables.Concat([Path.GetFileName(previous), Path.GetFileName(current), ForkAssociationLauncher.FileName])
+                .Select(name => @"Applications\" + name)).Distinct(StringComparer.OrdinalIgnoreCase);
+        var changed = false;
+        var ownsRegistration = false;
+        foreach (var registration in registrations)
+        {
+            var path = classes + registration;
+            using var command = user.OpenSubKey(path + @"\shell\open\command", true);
+            var value = command?.GetValue("") as string;
+            if (!IsOpenCommandFor(value, previous) && !ForkAssociationLauncher.PointsTo(value, previous))
+                continue;
+
+            ownsRegistration = true;
+            using var verb = user.OpenSubKey(path + @"\shell\open", true);
+            var newCommand = OpenCommand(current);
+            if (value != newCommand || verb?.GetValue("MultiSelectModel") as string != "Player")
+            {
+                verb!.SetValue("MultiSelectModel", "Player");
+                command!.SetValue("", newCommand);
+                changed = true;
+            }
+
+            using var icon = user.OpenSubKey(path + @"\DefaultIcon", true);
+            RetargetIcon(icon, "", previous, current);
+            using var application = user.OpenSubKey(path + @"\Application", true);
+            RetargetIcon(application, "ApplicationIcon", previous, current);
+        }
+        if (changed)
+        {
+            using var capabilities = user.OpenSubKey(Capabilities, true);
+            RetargetIcon(capabilities, "ApplicationIcon", previous, current);
+        }
+
+        // Leave the old Applications key usable for existing Windows UserChoice entries.
+        // Its command now opens NXForge directly, so the two files can be removed.
+        if (ownsRegistration)
+        {
+            try { ForkAssociationLauncher.RemoveIfOwned(previous); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Could not remove the previous association launcher: {0}", error.Message);
+            }
+        }
+        return changed;
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void RetargetIcon(RegistryKey? key, string name, string previous, string current)
+    {
+        var prefix = "\"" + previous + "\",";
+        if (!string.Equals(previous, current, StringComparison.OrdinalIgnoreCase) &&
+            key?.GetValue(name) is string icon && icon.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            key.SetValue(name, "\"" + current + "\"," + icon[prefix.Length..]);
     }
 
     private static bool HasNativeIcons(string executable)
@@ -125,13 +204,13 @@ public static class ForkFileAssociations
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static void Unregister()
     {
-        RemoveRegistration(Registry.CurrentUser);
+        RemoveRegistration(Registry.CurrentUser, Environment.ProcessPath);
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
     }
 
     /// <summary>Remove only this fork's registration, leaving other apps and UserChoice alone.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    public static void RemoveRegistration(RegistryKey user)
+    public static void RemoveRegistration(RegistryKey user, string? executable = null)
     {
         foreach (var extension in Extensions)
         {
@@ -156,6 +235,14 @@ public static class ForkFileAssociations
         }
         user.DeleteSubKeyTree(@"Software\Classes\" + ProgId, false);
         user.DeleteSubKeyTree(@"Software\Classes\Applications\" + ForkAssociationLauncher.FileName, false);
+        if (executable != null)
+            foreach (var name in LegacyApplicationExecutables.Append(Path.GetFileName(executable)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var application = @"Software\Classes\Applications\" + name;
+                using var command = user.OpenSubKey(application + @"\shell\open\command");
+                if (IsOpenCommandFor(command?.GetValue("") as string, executable))
+                    user.DeleteSubKeyTree(application, false);
+            }
         user.DeleteSubKeyTree(@"Software\NxFileViewerFork\Capabilities", false);
         using var applications = user.OpenSubKey(@"Software\RegisteredApplications", true);
         applications?.DeleteValue(ApplicationName, false);

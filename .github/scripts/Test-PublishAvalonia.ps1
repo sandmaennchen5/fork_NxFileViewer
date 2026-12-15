@@ -40,7 +40,7 @@ try {
                 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
                 $expectedExecutable = $packagePrefix + $(if ($rid.StartsWith('win-')) { '.exe' })
                 if (!$archive.GetEntry($expectedExecutable)) { $archive.Dispose(); throw "Missing $expectedExecutable in $zip" }
-                try { if ($archive.Entries.Count -ne $(if($rid.StartsWith('linux-')){3}elseif($app -eq 'NxFileViewerFork' -and $rid.StartsWith('win-')){3}else{2})) { throw "Unexpected package contents: $zip" }; if($rid.StartsWith('linux-')) { if ($archive.Entries.FullName -like '*.sh') { throw 'Unexpected Linux helper script.' }; if (!$archive.GetEntry('nxfv-icon.png')) { throw 'Linux icon missing.' }; foreach($entry in $archive.Entries | Where-Object { $_.FullName.EndsWith('.sh') -or $_.FullName -in @('NXForge','NXForge.LogViewer') }) { if((($entry.ExternalAttributes -shr 16) -band 511) -ne 493) { throw 'Linux executable permissions missing.' } } } }
+                try { if ($archive.Entries.Count -ne $(if($rid.StartsWith('linux-')){3}else{2})) { throw "Unexpected package contents: $zip" }; if($rid.StartsWith('linux-')) { if ($archive.Entries.FullName -like '*.sh') { throw 'Unexpected Linux helper script.' }; if (!$archive.GetEntry('nxfv-icon.png')) { throw 'Linux icon missing.' }; foreach($entry in $archive.Entries | Where-Object { $_.FullName.EndsWith('.sh') -or $_.FullName -in @('NXForge','NXForge.LogViewer') }) { if((($entry.ExternalAttributes -shr 16) -band 511) -ne 493) { throw 'Linux executable permissions missing.' } } } }
                 finally { $archive.Dispose() }
             }
         }
@@ -88,6 +88,19 @@ try {
     if (@(Get-ChildItem -LiteralPath $copyOutput -File).Count -ne 2) { throw 'Both selected executables must be copied.' }
     $exeReport = @(Get-Content -LiteralPath (Join-Path $exeOutput 'publish-sizes-v4.1.1-beta9.txt'))
     if ($exeReport.Count -ne 6 -or @($exeReport | Select-Object -Skip 2 | Where-Object { ($_ -split "`t")[3].Trim() -ne '-' }).Count) { throw 'Executable-only report should have four variants and no ZIP sizes.' }
+    $savedTag = $env:NXFORGE_RELEASE_TAG
+    try {
+        $env:NXFORGE_RELEASE_TAG = 'nxforge-v4.1.1-beta9'
+        $output = Join-Path $root 'transition'
+        & (Join-Path $PSScriptRoot '../../tools/Publish-Applications.ps1') -Framework Avalonia -Applications Viewer -Version '4.1.1-beta9' -OutputDirectory $output -RuntimeIdentifiers win-x64 -RuntimeVariants @($true) -SkipFirmwareHashes -AllTargets -NoCopy
+        $archive = [IO.Compression.ZipFile]::OpenRead((Join-Path $output 'NxFileViewerFork_v4.1.1-beta9_win-x64-with-net.zip'))
+        try {
+            if (!$archive.GetEntry('nxfileviewer-package.json') -or !$archive.GetEntry('nxfileviewer-viewer.json')) {
+                throw 'The Windows transition ZIP must keep both manifests.'
+            }
+        } finally { $archive.Dispose() }
+    } finally { $env:NXFORGE_RELEASE_TAG = $savedTag }
+
     Write-Host 'Avalonia packaging passed: 7 runtimes, 28 packages, release version and staging cleanup.'
 }
 finally {
